@@ -10,7 +10,25 @@
 
 ---
 
-## [V61.0] — 2026-12-04 (`feat/v61-arch-perf`, PR 검토 대기)
+## [V61.1] — 2026-12-04 (`feat/v61.1-mobile-webkit-perf`, PR 검토 대기)
+
+### Performance & Architecture ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md))
+- **모바일 강제 동기 리플로 제거**: `index.html` `show()`의 레거시 V1 모바일 가로 스트립 스크롤(`offsetLeft`/`clientWidth`/`offsetWidth`) 제거 및 `scripts/fi-workspace.js` `syncNavUi()`의 `void els[0].offsetWidth` 제거(`animationend` `{once:true}` 정리 기반 무리플로 전환).
+- **연구 UI 지연 초기화 (`index.html`)**: `fi13Script`의 초기 10개 `*Clear()` 호출 및 `<select>` 채우기를 최초 연구 탭 진입 시 1회 실행(`ensureFi13Ui`, `fi13ViewClean`, `f13LastProjHtml` 중복 쓰기 방지)으로 지연하고, `fi39Navigation`의 중복 `.fi39-nav-label` 생성 제거 및 `.fi39-research-groups` 지연 생성·위임 클릭 동기화로 전환(자체 테스트 전역·금융 계산 무변경).
+- **활성 페이지 범위 옵저버 생명주기 (`scripts/fi-workspace.js`)**: 단일 12대상 영구 `MutationObserver`를 경량 `headerMo`(4대상) + 활성 페이지 전용 `pageMo`(이탈 시 `disconnect()`, 진입 시 재바인딩)로 분리하고 `pagehide`/`pageshow` 정리 및 초기 중복 `scheduleRefresh()` 제거.
+- **안전 CSS Containment (`styles/fi-theme.css`)**: `.tablewrap`, `.fi59-header-strip`, `.fi59-waterfall`, `#fi13Panel [data-f13view]`에 `contain: layout style` 적용(V60.1 팔레트/레이아웃 무변경).
+
+### Verified Benchmarks (5회 반복 중앙값, V61.0 `0462037` vs V61.1)
+- **Mobile WebKit (`390×844`)**: `DCL/load` `208ms / 212ms` → **`123ms / 148ms`** (`-40.9% / -30.2%`), 초기 스크립트 합계 `146ms` → **`70ms`** (`-52.1%`), 연구 전환 `69ms` → **`33ms`** (`-52.2%`), 가치평가 전환+DCF `110ms` → **`49ms`** (`-55.5%`), `#demo` 동기 `34ms` → **`16ms`** (`-52.9%`).
+- **Desktop WebKit (`1440×900`)**: `DCL/load` `238ms / 242ms` → **`117ms / 138ms`** (`-50.8% / -43.0%`).
+- **Mobile Chromium (`390×844`)**: `DCL/load` `336ms / 337ms` → **`247ms / 265ms`** (`-26.5% / -21.4%`), `fi13Script` 초기 실행 `24.1ms` → **`10.6ms`** (`-56.0%`).
+
+### Changed
+- 버전 표시 `V61.0` → `V61.1`(`index.html`, `package.json`, `tests/builtin-tests.spec.js`, `tests/browser-smoke.spec.js`), `tests/perf-v61.spec.js` V61.1 지연 초기화·옵저버 생명주기 테스트 추가(**Playwright CI 64/64 PASS**).
+
+---
+
+## [V61.0] — 2026-12-04 (`0462037`, PR #6 병합 완료)
 
 ### Added (No-Build Modularization Phase 1 · Active-Page Lazy Refresh · ADR-001)
 - **`docs/ADR-001-no-build-modularization.md`**: GitHub Pages 무빌드 정적 파일 점진 분리 및 활성 페이지 지연 갱신 아키텍처 의사결정 기록(`fi13Script` 분리는 Phase 2 보류).

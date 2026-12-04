@@ -166,3 +166,23 @@
 - **다음 재개 지점**:
   1. `feat/v61-arch-perf` PR 검토, GitHub Actions CI(60건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정, 운영자 Supabase 점검 및 Phase 2(`fi13Script`) 진행 여부 결정.
+
+
+### 2026-12-04 | Antigravity | `feat/v61.1-mobile-webkit-perf`
+- **기준 커밋**: `main` (`0462037`, PR #6 병합 후) 기준 분기
+- **완료 작업**:
+  - `docs/ADR-002-v61-1-mobile-webkit-perf.md` 작성(Mobile WebKit 잔여 병목 프로파일링 근거 및 V61.1 최적화 의사결정 기록).
+  - `index.html`: V1 레거시 모바일 가로 스트립 강제 리플로 제거, `fi13Script` 연구 UI 지연 초기화(`ensureFi13Ui`/`fi13ViewClean`/`f13LastProjHtml`), `fi39Navigation` 중복 `.fi39-nav-label` 제거·`.fi39-research-groups` 지연 초기화 및 `MutationObserver` → 위임 클릭 전환, 버전 `V61.1` 갱신.
+  - `scripts/fi-workspace.js`: `void els[0].offsetWidth` 강제 리플로 제거, `headerMo` + 활성 페이지 전용 `pageMo` 생명주기 분리(`pagehide`/`pageshow` 정리, `window.fi61Perf.{disconnectObservers, reconnectObservers}`), 기동 중복 `scheduleRefresh()` 제거.
+  - `styles/fi-theme.css`: `.tablewrap`, `.fi59-header-strip`, `.fi59-waterfall`, `#fi13Panel [data-f13view]`에 `contain: layout style` 적용(V60.1 팔레트·금융 계산·보고서 내보내기·저장소 키·Supabase 동기화·`cloud-config.js`·`README.md` 보존).
+  - `tests/perf-v61.spec.js` V61.1 테스트 추가, `package.json`·`CHANGELOG.md`·`PROJECT_STATE.md`·`AI_HANDOFF.md` 동기화.
+- **검증 결과 및 전후 성능 (5회 반복 중앙값)**:
+  - Playwright CI (Chromium + WebKit, PC·모바일): **64/64 PASS** (JS 오류 0건, 가로 오버플로 0px).
+  - **Mobile WebKit (`390×844`)**: `DCL/load` `208ms / 212ms` → **`123ms / 148ms`** (`-40.9% / -30.2%`), 초기 스크립트 `146ms` → **`70ms`** (`-52.1%`), 연구 전환 `69ms` → **`33ms`** (`-52.2%`), 가치평가 전환+DCF `110ms` → **`49ms`** (`-55.5%`).
+  - **Mobile Chromium (`390×844`)**: `DCL/load` `336ms / 337ms` → **`247ms / 265ms`** (`-26.5% / -21.4%`), `fi13Script` 초기 실행 `24.1ms` → **`10.6ms`** (`-56.0%`).
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - Supabase 서버 측 RLS 정책 및 Edge Function(`fi-api`) 설정은 저장소 외부 관리로 운영자 직접 점검 필요.
+- **다음 재개 지점**:
+  1. `feat/v61.1-mobile-webkit-perf` PR 검토, GitHub Actions CI(64건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.

@@ -14,19 +14,19 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V61.0** (`<title>FINANCIAL INTELLIGENCE · V61.0</title>`, `feat/v61-arch-perf` PR 대기) |
-| `main` 최신 커밋 | `1a7179f` (PR #5 병합 완료, 2026-12-04) |
-| 활성 작업 브랜치 | `feat/v61-arch-perf` (`1a7179f` 기준 분기) |
+| 운영 기준 버전 | **V61.1** (`<title>FINANCIAL INTELLIGENCE · V61.1</title>`, `feat/v61.1-mobile-webkit-perf` PR 대기) |
+| `main` 최신 커밋 | `0462037` (PR #6 병합 완료, 2026-12-04) |
+| 활성 작업 브랜치 | `feat/v61.1-mobile-webkit-perf` (`0462037` 기준 분기) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 60건 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 64건 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
 
 ### 저장소 파일 구성
-- 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md)):
+- 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
-  - `index.html` (1,756줄, 약 752 KB, `<body>` `<style>` 0개, V61.0 표시 갱신; 금융 계산·`fi601Search`·저장소 키·Supabase 동기화 보존)
-  - `styles/fi-theme.css` (`fi13css`·`fi39Design`·`fi42Buttons`·`fi59Design`·`fi601Theme` 원본 캐스케이드 순서 보존 통합)
-  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.0 활성 페이지 지연 갱신 `window.fi61Perf`, `defer`)
+  - `index.html` (V61.1, `<body>` `<style>` 0개, 모바일 강제 리플로 제거·`fi13Script`/`fi39Navigation` 연구 UI 지연 초기화; 금융 계산·`fi601Search`·저장소 키·Supabase 동기화 보존)
+  - `styles/fi-theme.css` (V60.1 원본 캐스케이드 보존 + V61.1 안전 CSS containment `contain: layout style`)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.0 지연 갱신 + V61.1 활성 페이지 범위 옵저버 생명주기·무리플로 전환 `window.fi61Perf`, `defer`)
   - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
@@ -45,7 +45,7 @@
 
 | 영역 | 상태 | 확인된 범위 / 비고 |
 | --- | :---: | --- |
-| 무빌드 점진 모듈화 · 활성 페이지 지연 갱신 | **구현됨 (V61.0 Phase 1)** | `styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js` 분리, Mobile WebKit `DCL/load` `-26.6%` (`1,216ms→893ms`), `fi13Script` 분리는 Phase 2 보류 |
+| 무빌드 점진 모듈화 · Mobile WebKit 최적화 · 옵저버 생명주기 | **구현됨 (V61.1)** | 강제 동기 리플로 제거, 연구 UI 지연 초기화(`ensureFi13Ui`/`fi61InitResearchTabs`), `headerMo`/`pageMo` 생명주기, CSS containment — Mobile WebKit `DCL` `-40.9%` (`208ms→123ms`), 연구/가치평가 전환 `-52%`/`-55%` ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)) |
 | 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | 구현됨 (V60.1 UX 보존) | V58 차콜/뉴트럴 팔레트 + V59 PC 7그룹·모바일 앱형 내비게이션(44px+) + Apple 스타일 전환 |
 | 기업 검색 최적화 (`fi601Search`) | 구현됨 (V60.1 보존) | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회 분리 |
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
@@ -53,7 +53,7 @@
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score** | **미구현** | `index.html` 내 관련 구현 없음 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 Playwright CI** | **구현됨 (V61.0 확장)** | Chromium + WebKit, PC·모바일 **60/60 PASS** (오버플로 0px, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 Playwright CI** | **구현됨 (V61.1 확장)** | Chromium + WebKit, PC·모바일 **64/64 PASS** (오버플로 0px, 오류 0건) |
 | **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 감사표 기준 운영자 별도 점검 필요 |
 | **실서비스(DART/Supabase) 자동 통합 테스트** | **미구현** | 로컬·합성 데이터 검증에 한정 (`*.supabase.co` 요청 차단 격리) |
 | **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
@@ -72,7 +72,7 @@
 
 ## 4. 다음 세션 재개 지점 (Resume Point)
 
-1. **현재 PR 검토 및 승인 대기**: `feat/v61-arch-perf` PR의 CI 결과(Chromium + WebKit 60건), [ADR-001](docs/ADR-001-no-build-modularization.md), 무빌드 모듈화 및 지연 갱신 벤치마크 확인 → 사용자 승인 후 `main` 병합.
+1. **현재 PR 검토 및 승인 대기**: `feat/v61.1-mobile-webkit-perf` PR의 CI 결과(Chromium + WebKit 64건), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md), 전후 성능 실측 확인 → 사용자 승인 후 `main` 병합.
 2. **병합 직후 권장 조치**:
    - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙(PR 필수 + `playwright-validation` Status Check 필수) 활성화.
    - 운영자가 Supabase 대시보드에서 [SECURITY.md](SECURITY.md) 2.3항 미검증 항목(RLS, `fi-api` JWT/CORS/Rate Limit) 직접 점검.

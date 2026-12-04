@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('V61.0 No-Build Modularization, Active-Page Lazy Refresh & Report Integrity', () => {
+test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observer Lifecycle & Report Integrity', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/*.supabase.co/**', (route) => route.abort());
     await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
@@ -109,6 +109,64 @@ test.describe('V61.0 No-Build Modularization, Active-Page Lazy Refresh & Report 
     expect(reportCheck.visible).toBe(true);
     expect(reportCheck.hasNarrative).toBe(true);
     expect(reportCheck.hasExportBtns).toBe(true);
+    expect(jsErrors).toEqual([]);
+  });
+
+  test('3. V61.1 lazy research init, scoped observer lifecycle & teardown/reconnect', async ({ page }) => {
+    const jsErrors = [];
+    page.on('pageerror', (e) => jsErrors.push(e.message));
+
+    await page.goto('/', { waitUntil: 'load' });
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+
+    // Before entering research: research tab groups & WP selects are lazily deferred, activePageTargets is 0 on overview
+    const beforeResearch = await page.evaluate(() => ({
+      hasResearchGroups: Boolean(document.querySelector('#fi13Panel .fi39-research-groups')),
+      wpSelectOptions: document.getElementById('f13WPType')?.options.length || 0,
+      activePageTargets: window.fi61Perf.stats.activePageTargets,
+      forcedReflowAvoided: window.fi61Perf.stats.forcedReflowAvoided,
+    }));
+    expect(beforeResearch.hasResearchGroups).toBe(false);
+    expect(beforeResearch.wpSelectOptions).toBe(0);
+    expect(beforeResearch.activePageTargets).toBe(0);
+    expect(beforeResearch.forcedReflowAvoided).toBeGreaterThanOrEqual(1);
+
+    // Navigate to research -> lazy init populates groups & selects, binds 4 research observer targets
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="research"]')?.click());
+    await page.waitForSelector('#fi13Panel .fi39-research-groups button');
+    await page.waitForSelector('#fi59ResearchProgress #fi59NextStepBtn');
+
+    const onResearch = await page.evaluate(() => ({
+      groupCount: document.querySelectorAll('#fi13Panel .fi39-research-groups button').length,
+      wpSelectOptions: document.getElementById('f13WPType')?.options.length || 0,
+      activePageTargets: window.fi61Perf.stats.activePageTargets,
+      observerRebinds: window.fi61Perf.stats.observerRebinds,
+    }));
+    expect(onResearch.groupCount).toBe(5);
+    expect(onResearch.wpSelectOptions).toBeGreaterThan(5);
+    expect(onResearch.activePageTargets).toBe(4);
+    expect(onResearch.observerRebinds).toBeGreaterThanOrEqual(2);
+
+    // Navigate to overview -> page observer disconnects cleanly (0 active page targets)
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="overview"]')?.click());
+    await page.waitForTimeout(40);
+    const backOverview = await page.evaluate(() => ({
+      activePageTargets: window.fi61Perf.stats.activePageTargets,
+      observerDisconnects: window.fi61Perf.stats.observerDisconnects,
+    }));
+    expect(backOverview.activePageTargets).toBe(0);
+    expect(backOverview.observerDisconnects).toBeGreaterThanOrEqual(2);
+
+    // Explicit lifecycle disconnect & reconnect (BFCache / pagehide safety)
+    const lifecycle = await page.evaluate(() => {
+      const before = window.fi61Perf.stats.observerDisconnects;
+      window.fi61Perf.disconnectObservers();
+      const afterDisc = window.fi61Perf.stats.observerDisconnects;
+      window.fi61Perf.reconnectObservers();
+      return { before, afterDisc, activeAfter: window.fi61Perf.stats.activePageTargets };
+    });
+    expect(lifecycle.afterDisc).toBeGreaterThan(lifecycle.before);
+    expect(lifecycle.activeAfter).toBe(0);
     expect(jsErrors).toEqual([]);
   });
 });
