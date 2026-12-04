@@ -1,0 +1,437 @@
+{
+  "meta": {
+    "schema": "FI_VALIDATION_FIXTURE_V62",
+    "origin": "synthetic",
+    "note": "100% synthetic V62 test data; independent exact BigInt rational verification (15-digit precision). No real company data."
+  },
+  "piotroski": {
+    "strong9of9": {
+      "rows": [
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Assets",
+          "account_nm": "자산총계",
+          "thstrm_amount": "220000000000",
+          "frmtrm_amount": "200000000000",
+          "bfefrmtrm_amount": "190000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Liabilities",
+          "account_nm": "부채총계",
+          "thstrm_amount": "80000000000",
+          "frmtrm_amount": "85000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_NoncurrentLiabilities",
+          "account_nm": "비유동부채",
+          "thstrm_amount": "33000000000",
+          "frmtrm_amount": "40000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentAssets",
+          "account_nm": "유동자산",
+          "thstrm_amount": "90000000000",
+          "frmtrm_amount": "75000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentLiabilities",
+          "account_nm": "유동부채",
+          "thstrm_amount": "30000000000",
+          "frmtrm_amount": "30000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_Revenue",
+          "account_nm": "매출액",
+          "thstrm_amount": "200000000000",
+          "frmtrm_amount": "171000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_GrossProfit",
+          "account_nm": "매출총이익",
+          "thstrm_amount": "80000000000",
+          "frmtrm_amount": "59850000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_ProfitLoss",
+          "account_nm": "당기순이익",
+          "thstrm_amount": "20000000000",
+          "frmtrm_amount": "15200000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "CF",
+          "account_id": "ifrs-full_CashFlowsFromUsedInOperatingActivities",
+          "account_nm": "영업활동현금흐름",
+          "thstrm_amount": "26000000000",
+          "frmtrm_amount": "18000000000",
+          "currency": "KRW"
+        }
+      ],
+      "opts": {
+        "sharesCurrent": 10000000,
+        "sharesPrior": 10000000
+      },
+      "expected": {
+        "score": 9,
+        "available": 9,
+        "missingCount": 0,
+        "complete": true,
+        "roaCur": 0.1,
+        "roaPrev": 0.08,
+        "cfoCur": 0.13,
+        "levCur": 0.15,
+        "levPrev": 0.2,
+        "liqCur": 3,
+        "liqPrev": 2.5,
+        "gmCur": 0.4,
+        "gmPrev": 0.35,
+        "turnCur": 1,
+        "turnPrev": 0.9
+      }
+    },
+    "weak2of9": {
+      "rows": [
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Assets",
+          "account_nm": "자산총계",
+          "thstrm_amount": "200000000000",
+          "frmtrm_amount": "200000000000",
+          "bfefrmtrm_amount": "200000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Liabilities",
+          "account_nm": "부채총계",
+          "thstrm_amount": "120000000000",
+          "frmtrm_amount": "100000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_NoncurrentLiabilities",
+          "account_nm": "비유동부채",
+          "thstrm_amount": "60000000000",
+          "frmtrm_amount": "40000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentAssets",
+          "account_nm": "유동자산",
+          "thstrm_amount": "45000000000",
+          "frmtrm_amount": "60000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentLiabilities",
+          "account_nm": "유동부채",
+          "thstrm_amount": "50000000000",
+          "frmtrm_amount": "40000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_Revenue",
+          "account_nm": "매출액",
+          "thstrm_amount": "140000000000",
+          "frmtrm_amount": "160000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_GrossProfit",
+          "account_nm": "매출총이익",
+          "thstrm_amount": "28000000000",
+          "frmtrm_amount": "40000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_ProfitLoss",
+          "account_nm": "당기순이익",
+          "thstrm_amount": "-5000000000",
+          "frmtrm_amount": "10000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "CF",
+          "account_id": "ifrs-full_CashFlowsFromUsedInOperatingActivities",
+          "account_nm": "영업활동현금흐름",
+          "thstrm_amount": "2000000000",
+          "frmtrm_amount": "12000000000",
+          "currency": "KRW"
+        }
+      ],
+      "opts": {
+        "sharesCurrent": 12000000,
+        "sharesPrior": 10000000
+      },
+      "expected": {
+        "score": 2,
+        "available": 9,
+        "missingCount": 0,
+        "complete": true,
+        "passedIds": [
+          "F_CFO",
+          "F_ACCRUAL"
+        ]
+      }
+    },
+    "partialMissingNoImpute": {
+      "rows": [
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Assets",
+          "account_nm": "자산총계",
+          "thstrm_amount": "220000000000",
+          "frmtrm_amount": "200000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_Liabilities",
+          "account_nm": "부채총계",
+          "thstrm_amount": "80000000000",
+          "frmtrm_amount": "85000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_NoncurrentLiabilities",
+          "account_nm": "비유동부채",
+          "thstrm_amount": "33000000000",
+          "frmtrm_amount": "40000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentAssets",
+          "account_nm": "유동자산",
+          "thstrm_amount": "90000000000",
+          "frmtrm_amount": "75000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "BS",
+          "account_id": "ifrs-full_CurrentLiabilities",
+          "account_nm": "유동부채",
+          "thstrm_amount": "30000000000",
+          "frmtrm_amount": "30000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_Revenue",
+          "account_nm": "매출액",
+          "thstrm_amount": "200000000000",
+          "frmtrm_amount": "171000000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_GrossProfit",
+          "account_nm": "매출총이익",
+          "thstrm_amount": "80000000000",
+          "frmtrm_amount": "59850000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "IS",
+          "account_id": "ifrs-full_ProfitLoss",
+          "account_nm": "당기순이익",
+          "thstrm_amount": "20000000000",
+          "frmtrm_amount": "15200000000",
+          "currency": "KRW"
+        },
+        {
+          "sj_div": "CF",
+          "account_id": "ifrs-full_CashFlowsFromUsedInOperatingActivities",
+          "account_nm": "영업활동현금흐름",
+          "thstrm_amount": "26000000000",
+          "frmtrm_amount": "18000000000",
+          "currency": "KRW"
+        }
+      ],
+      "opts": {},
+      "expected": {
+        "score": 6,
+        "available": 6,
+        "missingCount": 3,
+        "complete": false,
+        "missingIds": [
+          "F_DROA",
+          "F_EQ_OFFER",
+          "F_DTURN"
+        ]
+      }
+    }
+  },
+  "dcfSensitivityAndScenarios": {
+    "base": {
+      "rev": 100000000000,
+      "op": 15000000000,
+      "name": "합성 제조기업 V62",
+      "year": 2025,
+      "fs": "CFS",
+      "currency": "KRW",
+      "source": "합성 검증"
+    },
+    "baseParams": {
+      "growth": 10,
+      "margin": 15,
+      "tax": 20,
+      "da": 4,
+      "capex": 6,
+      "nwc": 10,
+      "rf": 3,
+      "erp": 5,
+      "beta": 1.2,
+      "kd": 5,
+      "dw": 20,
+      "tg": 2,
+      "debt": 200,
+      "nonop": 100,
+      "claims": 0,
+      "shares": 10000000,
+      "price": 10000,
+      "earn": null,
+      "book": null,
+      "histda": null,
+      "peerper": null,
+      "peerpbr": null,
+      "peerev": null
+    },
+    "bullParams": {
+      "growth": 12,
+      "margin": 17,
+      "tax": 20,
+      "da": 4,
+      "capex": 5,
+      "nwc": 8,
+      "rf": 3,
+      "erp": 5,
+      "beta": 1.2,
+      "kd": 5,
+      "dw": 20,
+      "tg": 2,
+      "debt": 200,
+      "nonop": 100,
+      "claims": 0,
+      "shares": 10000000,
+      "price": 10000,
+      "earn": null,
+      "book": null,
+      "histda": null,
+      "peerper": null,
+      "peerpbr": null,
+      "peerev": null
+    },
+    "bearParams": {
+      "growth": 8,
+      "margin": 13,
+      "tax": 20,
+      "da": 4,
+      "capex": 7,
+      "nwc": 12,
+      "rf": 3,
+      "erp": 5,
+      "beta": 1.2,
+      "kd": 5,
+      "dw": 20,
+      "tg": 2,
+      "debt": 200,
+      "nonop": 100,
+      "claims": 0,
+      "shares": 10000000,
+      "price": 10000,
+      "earn": null,
+      "book": null,
+      "histda": null,
+      "peerper": null,
+      "peerpbr": null,
+      "peerev": null
+    },
+    "expected": {
+      "base": {
+        "wacc": 0.08,
+        "pv": 480.43022327414906,
+        "tv": 1693.9511599211005,
+        "ev": 2174.38138319525,
+        "equity": 2074.38138319525,
+        "price": 20743.813831952495,
+        "fcff5": 146.41
+      },
+      "marginPlus2CapexMinus2": {
+        "wacc": 0.08,
+        "pv": 670.680591690712,
+        "tv": 2364.7558192498564,
+        "ev": 3035.4364109405687,
+        "equity": 2935.4364109405687,
+        "price": 29354.364109405684,
+        "fcff5": 204.38836
+      },
+      "marginMinus2CapexPlus2": {
+        "wacc": 0.08,
+        "pv": 290.17985485758607,
+        "tv": 1023.1465005923449,
+        "ev": 1313.3263554499308,
+        "equity": 1213.3263554499308,
+        "price": 12133.263554499308,
+        "fcff5": 88.43164
+      },
+      "marginPlus1NwcMinus4": {
+        "wacc": 0.08,
+        "pv": 541.9252918532401,
+        "tv": 1910.7769083910016,
+        "ev": 2452.7022002442413,
+        "equity": 2352.7022002442413,
+        "price": 23527.022002442416,
+        "fcff5": 165.15048
+      },
+      "bull": {
+        "wacc": 0.08,
+        "pv": 655.6934105155187,
+        "tv": 2394.3852849558507,
+        "ev": 3050.0786954713694,
+        "equity": 2950.0786954713694,
+        "price": 29500.786954713694,
+        "fcff5": 206.9492662272
+      },
+      "bear": {
+        "wacc": 0.08,
+        "pv": 325.5555555555556,
+        "tv": 1106.888888888889,
+        "ev": 1432.4444444444443,
+        "equity": 1332.4444444444443,
+        "price": 13324.444444444445,
+        "fcff5": 95.6695836672
+      },
+      "bullEvDelta": 875.6973122761196,
+      "bearEvDelta": -741.9369387508054,
+      "bullAttribution": {
+        "growth": 144.71738160962332,
+        "margin": 382.69112344236373,
+        "capex": 239.18195215147716,
+        "nwc": 43.48762766390473
+      },
+      "bullInteractionResidual": 65.6192274087507
+    }
+  }
+}

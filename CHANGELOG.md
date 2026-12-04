@@ -10,7 +10,20 @@
 
 ---
 
-## [V61.1] — 2026-12-04 (`feat/v61.1-mobile-webkit-perf`, PR 검토 대기)
+## [V62.0] — 2026-12-04 (`feat/v62-advanced-financial-analysis`, PR 검토 대기)
+
+### Added (Advanced Financial Analysis — `scripts/fi-advanced.js`, `defer`)
+- **Piotroski F-Score (`window.fi62Advanced.piotroski`)**: Piotroski(2000) 9개 신호(수익성 4, 레버리지·유동성 3, 영업효율성 2)를 기존 `pickFrom` 계정 매핑 및 파생 매출총이익(매출액−매출원가)으로 산출. 결측 항목은 0점으로 보간하지 않고 `score / available` 및 누락 사유를 명시하며, 복수 통화·회계 경계 조건 경고와 발행주식수/전기초 자산 수동 입력(출처 구분) 지원(`deep` 페이지 지연 렌더).
+- **확장 DCF 민감도 (`window.fi62Advanced.dcfSensitivity`)**: 기존 `valModel(p, base)`을 그대로 재사용하여 **EBIT 마진 × CAPEX(5×5)**, **EBIT 마진 × 운전자본 ΔNWC(5×5)**, **요인별 1-Way Tornado 영향도**를 산출하고 경계 위반 셀은 `null`/`—` 처리(`valuation` 페이지 지연 렌더).
+- **감사 추적 계산 분해 및 시나리오 요인 분해 (`dcfBreakdown`, `compareScenarios`)**: WACC(CAPM)·5개년 FCFF·할인계수·영구가치·EV→Equity 브릿지의 단계별 수식/중간값 표 및 감사 추적 JSON 내보내기(`FI_V62_AUDIT_BREAKDOWN_1`) 추가. 기존 `fi.valuation.scenarios.v1` 시나리오(또는 즉시 3시나리오 비교) 기반 **Base 대비 Δ 및 성장률·마진·CAPEX·운전자본·할인율 단독 요인 분해 + 상호작용 잔차** 제공.
+- **독립 고정밀 검증 Fixture 및 CI (`tests/fixtures/v62-advanced-validation.json`, `tests/advanced-analysis-v62.spec.js`)**: BigInt 정확 유리수 연산(15자리 정밀도) 기반 독립 검산 fixture 추가 및 Desktop/Mobile Chromium + WebKit **72/72 PASS** 확인.
+
+### Changed
+- `index.html`(`fi62Advanced` `defer` 로드, 버전 `V62.0`), `scripts/fi-workspace.js`(활성 페이지 `onPageFlush` 연동 및 `scCompare` 관찰), `styles/fi-theme.css`(V60.1 팔레트 보존 V62 카드 스타일), `package.json`(`62.0.0`, `test:v62`), `playwright.config.js`, `AGENTS.md`, `PROJECT_STATE.md`, `AI_HANDOFF.md` 동기화.
+
+---
+
+## [V61.1] — 2026-12-04 (`cdf1bbd`, PR #7 병합 완료)
 
 ### Performance & Architecture ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md))
 - **모바일 강제 동기 리플로 제거**: `index.html` `show()`의 레거시 V1 모바일 가로 스트립 스크롤(`offsetLeft`/`clientWidth`/`offsetWidth`) 제거 및 `scripts/fi-workspace.js` `syncNavUi()`의 `void els[0].offsetWidth` 제거(`animationend` `{once:true}` 정리 기반 무리플로 전환).

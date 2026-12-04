@@ -14,20 +14,21 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V61.1** (`<title>FINANCIAL INTELLIGENCE · V61.1</title>`, `feat/v61.1-mobile-webkit-perf` PR 대기) |
-| `main` 최신 커밋 | `0462037` (PR #6 병합 완료, 2026-12-04) |
-| 활성 작업 브랜치 | `feat/v61.1-mobile-webkit-perf` (`0462037` 기준 분기) |
+| 운영 기준 버전 | **V62.0** (`<title>FINANCIAL INTELLIGENCE · V62.0</title>`, `feat/v62-advanced-financial-analysis` PR 대기) |
+| `main` 최신 커밋 | `cdf1bbd` (PR #7 병합 완료, 2026-12-04) |
+| 활성 작업 브랜치 | `feat/v62-advanced-financial-analysis` (`cdf1bbd` 기준 분기) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 64건 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 72건 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
 
 ### 저장소 파일 구성
 - 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
-  - `index.html` (V61.1, `<body>` `<style>` 0개, 모바일 강제 리플로 제거·`fi13Script`/`fi39Navigation` 연구 UI 지연 초기화; 금융 계산·`fi601Search`·저장소 키·Supabase 동기화 보존)
-  - `styles/fi-theme.css` (V60.1 원본 캐스케이드 보존 + V61.1 안전 CSS containment `contain: layout style`)
-  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.0 지연 갱신 + V61.1 활성 페이지 범위 옵저버 생명주기·무리플로 전환 `window.fi61Perf`, `defer`)
+  - `index.html` (V62.0, `<body>` `<style>` 0개, V61.1 지연 초기화·무리플로 전환 보존 + `fi62Advanced` `defer` 로드)
+  - `styles/fi-theme.css` (V60.1 원본 캐스케이드 + V61.1 안전 CSS containment + V62.0 고급 분석 카드 스타일)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 활성 페이지 범위 옵저버 생명주기·지연 플러시 `window.fi61Perf`, `defer`)
   - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
+  - `scripts/fi-advanced.js` (V62.0 Piotroski F-Score·확장 DCF 민감도·감사 추적 계산 분해·시나리오 요인 분해 `window.fi62Advanced`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
   - `package.json`, `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
@@ -51,9 +52,9 @@
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
 | 백업 호환성·원자적 복원·충돌/오프라인 격리 | 구현됨 (V60.0 보존) | `FI_WORKSPACE_V1`·`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 롤백, 오프라인 가드, 리비전 충돌 보호 |
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
-| **Piotroski F-Score** | **미구현** | `index.html` 내 관련 구현 없음 |
+| **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 Playwright CI** | **구현됨 (V61.1 확장)** | Chromium + WebKit, PC·모바일 **64/64 PASS** (오버플로 0px, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 Playwright CI** | **구현됨 (V62.0 확장)** | Chromium + WebKit, PC·모바일 **72/72 PASS** (오버플로 0px, 오류 0건) |
 | **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 감사표 기준 운영자 별도 점검 필요 |
 | **실서비스(DART/Supabase) 자동 통합 테스트** | **미구현** | 로컬·합성 데이터 검증에 한정 (`*.supabase.co` 요청 차단 격리) |
 | **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
@@ -72,7 +73,7 @@
 
 ## 4. 다음 세션 재개 지점 (Resume Point)
 
-1. **현재 PR 검토 및 승인 대기**: `feat/v61.1-mobile-webkit-perf` PR의 CI 결과(Chromium + WebKit 64건), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md), 전후 성능 실측 확인 → 사용자 승인 후 `main` 병합.
+1. **현재 PR 검토 및 승인 대기**: `feat/v62-advanced-financial-analysis` PR의 CI 결과(Chromium + WebKit 72건) 및 독립 검증 fixture(`tests/fixtures/v62-advanced-validation.json`) 확인 → 사용자 승인 후 `main` 병합.
 2. **병합 직후 권장 조치**:
    - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙(PR 필수 + `playwright-validation` Status Check 필수) 활성화.
    - 운영자가 Supabase 대시보드에서 [SECURITY.md](SECURITY.md) 2.3항 미검증 항목(RLS, `fi-api` JWT/CORS/Rate Limit) 직접 점검.

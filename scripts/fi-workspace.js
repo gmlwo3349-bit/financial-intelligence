@@ -341,6 +341,7 @@
    stats.skippedAudit++;
   }
   refreshActiveCells(cur);
+  if(window.fi62Advanced?.onPageFlush)window.fi62Advanced.onPageFlush(cur);
  }
 
  function flushAll(){
@@ -449,7 +450,7 @@
   else{dirty.header=true;queueFlush();}
  });
  const pageTargets={
-  valuation:['valCards','valSensitivity'],
+  valuation:['valCards','valSensitivity','scCompare'],
   research:['zsensitivity','f13Status','f42Status','x50TestStatus'],
   auditRisk:['altStatus','msStatus']
  };
