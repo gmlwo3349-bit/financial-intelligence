@@ -10,7 +10,24 @@
 
 ---
 
-## [V58.0] — 2026-12-03 (`feat/v58-financial-validation`, PR 검토 대기)
+## [V59.0] — 2026-12-04 (`feat/v59-premium-ui-ux`, PR 검토 대기)
+
+### Added (Premium Financial Research Terminal UI/UX · Chromium/WebKit 검증)
+- **`fi59Design` & `fi59Workspace` (`index.html` L1792–2374)**:
+  - Deep Navy(`#0b192c`)·Steel Blue(`#2e5b88`)·Sage(`#2f6f5e`)·Cloud Gray(`#f4f6f9`) 디자인 토큰, `Pretendard`·`Inter`·`tabular-nums` 숫자 정렬, `160–200ms` GPU 전환 및 `prefers-reduced-motion` 지원.
+  - 기존 14개 페이지 DOM 계약 유지 + 목적별 7그룹 접이식 PC 사이드바 + 모바일 앱형 내비게이션(드로어·형제 서브바·하단 5탭 바, 터치 영역 `44–46px`).
+  - 통합 기업 KPI 헤더(`#fi59HeaderKpis`)·동기화 상태 배지(`#fi59SyncBadge`)·확정/추정/결측(`—`) 구분 범례, 연구 프로젝트 4단계 진행 배너(`#fi59ResearchProgress`), DCF 가정/결과 분리·워터폴(`#fi59ValWaterfall`)·5×5 민감도 히트맵, DuPont 연산자 연결 및 감사 구간 강조.
+  - 마이크로태스크 병합(`scheduleRefresh`)으로 중복 렌더링·깜빡임 방지 및 WebKit 호환성 확보.
+- **`tests/ui-ux-v59.spec.js` & WebKit 확장**: `playwright.config.js`·`.github/workflows/ci-validation.yml`에 Desktop/Mobile WebKit 프로젝트를 추가해 총 32건(Chromium + WebKit, `1440/1024/430/390/320px`) 자동 검증 구축.
+
+### Changed
+- `index.html`: 버전 표시 5곳 `V58.0` → `V59.0` 갱신(**금융 계산 로직·`localStorage` 키·Supabase 동기화·`cloud-config.js`·`README.md` 무변경 보존**).
+- `package.json`: `59.0.0` 및 `test:ui` 스크립트 추가.
+- 문서 정합성 갱신: `AGENTS.md`, `AI_HANDOFF.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`.
+
+---
+
+## [V58.0] — 2026-12-04 (`4dcbf52`, PR #2 병합 완료)
 
 ### Fixed (검증된 계산 경계 오류 2건 최소 수정)
 - **`valModel(p, base)` (`index.html` L379)**: `base.rev <= 0` 또는 비유한 값 입력 시 양수 기준 매출 검증이 누락되어 `base.rev === 0`에서 `ev: 0`을 반환하거나 음수 매출·음수 마진 조합에서 양수 영업가치가 산출되던 경계 오류를 수정(`if(!base||!Number.isFinite(base.rev)||base.rev<=0)throw Error(...)`).

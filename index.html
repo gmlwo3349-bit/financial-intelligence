@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>FINANCIAL INTELLIGENCE · V58.0</title><style>
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>FINANCIAL INTELLIGENCE · V59.0</title><style>
 :root{color-scheme:light;--navy:#282828;--blue:#575757;--muted:#757575;--line:#e6e6e6;--bg:#f6f6f6;--white:#fff}*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#292929;background:var(--bg)}header{background:var(--navy);color:white;padding:24px max(18px,calc((100vw - 1160px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{font-size:clamp(19px,3vw,28px);letter-spacing:1.1px;margin:0}header small{color:#c3c3c3}main{max-width:1196px;margin:auto;padding:22px 18px 48px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>label{flex:1;min-width:130px}label{font-size:12px;font-weight:650;color:var(--muted);display:block}input,select,button{font:inherit;padding:10px 12px;border:1px solid #d4d4d4;border-radius:8px;background:white;color:#292929;max-width:100%}input,select{display:block;width:100%;margin-top:4px}button{cursor:pointer;font-weight:650}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(.94)}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}.muted,small{color:var(--muted)}.badge{display:inline-block;padding:4px 10px;border:1px solid #e2e2e2;background:#efefef;border-radius:20px;font-size:12px;color:#565656}.notice{padding:10px 12px;border-radius:8px;background:#f5f5f5;font-size:13px;margin:12px 0;color:#4f4f4f}.error{color:#9b2e23;background:#fff1ef}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:16px}.metric strong{display:block;font-size:clamp(20px,3vw,29px);color:var(--navy);margin:5px 0;font-variant-numeric:tabular-nums}.metric small{display:block;font-size:11px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.tablewrap{overflow:auto;max-height:540px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{background:#f7f7f7;position:sticky;top:0;color:#646464}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.tabs button.active{background:var(--navy);color:white}.results{display:grid;gap:6px;margin-top:10px;max-height:240px;overflow:auto}.results button{text-align:left}.bars{display:grid;gap:12px}.barrow{display:grid;grid-template-columns:76px 1fr 82px;align-items:center;gap:8px;font-size:12px}.bartrack{background:#f1f1f1;height:13px;border-radius:4px;overflow:hidden}.bar{height:100%;background:#797979}.bar.neg{background:#b8584d}.right{text-align:right}.empty{padding:24px;text-align:center;color:var(--muted)}a{color:var(--blue)}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}.panel{padding:14px}.row>label{min-width:110px}header{padding:18px}main{padding:14px 12px 35px}} 
 .trend-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.trend-head h2{margin:0}.trend-chart{min-height:220px;margin:14px 0}.trend-chart svg{display:block;width:100%;height:auto;max-height:310px}.trend-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.trend-controls select{width:auto;margin:0}.trend-table{max-height:none}.trend-table th:first-child{min-width:125px}.audit-table td{white-space:normal;overflow-wrap:anywhere;min-width:100px}.audit-table td:nth-child(2){text-align:left}.audit-table td:nth-child(3){text-align:left}.audit-table td:nth-child(4){text-align:left}.audit-table td small{display:block}.trend-chart text{font-family:system-ui,sans-serif}.trend-chart .gridline{stroke:#e6e6e6}.trend-chart .axislabel{fill:#757575;font-size:12px}.trend-chart .pointlabel{fill:#282828;font-size:12px;font-weight:650}.trend-chart .line{stroke:#575757;stroke-width:2.5;fill:none}.trend-chart .point{fill:#575757;stroke:white;stroke-width:2}.trend-controls button{white-space:nowrap}.trend-table td:first-child{font-weight:600}.notice.warn{background:#fff7e5;color:#805c20}@media(max-width:700px){.trend-chart{min-height:150px}.trend-head button{width:100%}.trend-controls select{width:100%}}
 .cmp-picks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.cmp-pick{background:#f5f5f5;border-radius:9px;padding:14px;border-left:4px solid #575757}.cmp-pick.cmp-b{border-color:#43877c}.cmp-pick strong{display:block;margin-top:5px}.cmp-bars{display:grid;gap:15px;margin:12px 0 22px}.cmp-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,3fr) minmax(80px,1fr);gap:10px;align-items:center;font-size:13px}.cmp-bar-row strong{text-align:right}.cmp-track{height:22px;background:#f1f1f1;position:relative;border-radius:5px}.cmp-track i{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#949494}.cmp-bar{position:absolute;top:2px;bottom:2px;border-radius:3px;background:#575757}.cmp-bar.b{background:#43877c}@media(max-width:700px){.cmp-picks{grid-template-columns:1fr}.cmp-bar-row{grid-template-columns:1fr auto}.cmp-track{grid-row:2;grid-column:1/-1}.cmp-bar-row strong{grid-row:1;grid-column:2}}
@@ -60,7 +60,7 @@ label{font-size:12px;color:#4b4b4b;font-weight:500}input,select,button,textarea{
 </style><style id="fi421-square-ui">/* V42.1: square corners throughout the application interface. */
 html,body,body :where(*):not(svg):not(svg *),body :where(*)::before,body :where(*)::after {border-radius:0!important;}
 </style>
-</head><body><aside class="sidebar"><div class="brand"><div aria-hidden="true" class="brand-mark"><svg fill="none" viewbox="0 0 36 36"><path d="M9 27V9h18M9 18h13M18 27V18h9" stroke="currentColor" stroke-linecap="square" stroke-width="2.5"></path></svg></div><div><strong>FINANCIAL INTELLIGENCE</strong><small></small></div></div><div class="nav-caption">WORKSPACE</div><nav aria-label="분석 메뉴"><button class="nav-item" data-target="research" type="button"><span>연구 프로젝트</span></button><button aria-current="page" class="nav-item" data-target="overview" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><rect height="7" rx="1.2" width="7" x="3" y="3"></rect><rect height="7" rx="1.2" width="7" x="14" y="3"></rect><rect height="7" rx="1.2" width="7" x="3" y="14"></rect><rect height="7" rx="1.2" width="7" x="14" y="14"></rect></svg><span>기업 개요</span></button><button class="nav-item" data-target="statements" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"></path></svg><span>재무제표</span></button><button class="nav-item" data-target="common" type="button"><span>공통형·추세형</span></button><button class="nav-item" data-target="trend" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 3v18h18M6 16l5-5 4 3 6-8"></path></svg><span>추세 분석</span></button><button class="nav-item" data-target="quarter" type="button"><span>분기·TTM</span></button><button class="nav-item" data-target="compare" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M4 20V10h5v10M15 20V4h5v16M2 20h20"></path></svg><span>기업 비교</span></button><button class="nav-item" data-target="peers" type="button"><span>산업 비교</span></button><button class="nav-item" data-target="deep" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5M8 11h6M11 8v6"></path></svg><span>심층 분석</span></button><button class="nav-item" data-target="auditRisk" type="button"><span>감사 분석</span></button><button class="nav-item" data-target="market" type="button"><span>주가·시장지표</span></button><button class="nav-item" data-target="valuation" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><rect height="20" rx="2" width="14" x="5" y="2"></rect><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"></path></svg><span>가치평가</span></button><button class="nav-item" data-target="report" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M8 3h12v18H4V3h4M8 3v4h8V3M8 11h8M8 15h8M8 18h5"></path></svg><span>분석 보고서</span></button><button class="nav-item" data-target="library" type="button"><span>관심기업·이력</span></button></nav><div class="sidebar-foot"><span class="foot-line"></span><small>OPEN DART 기반 분석</small><span>V58.0</span></div></aside><header class="topbar"><div class="topbar-left"><span class="topbar-kicker">RESEARCH / COMPANY ANALYSIS</span><h1 id="pageTitle">기업 개요</h1><p id="pageDesc">핵심 재무성과와 재무구조를 한눈에 확인합니다.</p></div><span id="conn">연결 확인 중</span></header><main><details class="fi-cloud-panel" id="fiCloudPanel"><summary><span>계정 · 동기화</span><span id="fiCloudMode"></span> <span id="fiCloudAccount"></span></summary><div class="fi-cloud-inner"><form id="fiLogin" hidden><label>이메일<input id="fiEmail" type="email" autocomplete="username" required></label><label>비밀번호<input id="fiPassword" type="password" autocomplete="current-password" required></label><button id="fiLoginBtn" type="submit" class="primary">로그인</button></form><div class="fi-cloud-actions"><button id="fiCloudSync" type="button" hidden>지금 동기화</button><button id="fiExport" type="button">기록 백업</button><button id="fiImport" type="button">백업 가져오기</button><button id="fiLogout" type="button" hidden>로그아웃</button><input id="fiBackupFile" type="file" accept=".json,application/json" hidden></div><p id="fiCloudStatus" role="status" aria-live="polite"></p><div class="fi-sync-meta" id="fiSyncMeta" hidden><span id="fiSyncState">—</span><span id="fiSyncLast">최근 동기화 —</span><span id="fiSyncCounts">—</span></div><p id="fiStorageWarning" role="alert" hidden></p><details id="fiRecovery" class="fi-recovery" hidden><summary>복구 기록 (이 기기)</summary><p>최근 5개 변경 전·동기화 기록을 이 브라우저에 보관합니다. 인증키와 토큰은 저장하지 않습니다. 브라우저 데이터 삭제 시 함께 지워지므로 파일 백업도 권장합니다.</p><div class="fi-cloud-actions"><select id="fiRecoverySelect" aria-label="복구 기록 선택"></select><button id="fiRecoveryExport" type="button">선택 기록 백업</button><button id="fiRecoveryRestore" type="button">선택 기록 복원</button></div></details><div id="fiCloudConflict" hidden><p>충돌 발생: 먼저 이 기기의 기록을 백업하세요. 아래 선택은 전체 기록에 적용됩니다.</p><button id="fiUseRemote" type="button">클라우드 기록 유지</button> <button id="fiKeepLocal" type="button">이 기기의 기록 유지</button></div></div></details>
+</head><body><aside class="sidebar"><div class="brand"><div aria-hidden="true" class="brand-mark"><svg fill="none" viewbox="0 0 36 36"><path d="M9 27V9h18M9 18h13M18 27V18h9" stroke="currentColor" stroke-linecap="square" stroke-width="2.5"></path></svg></div><div><strong>FINANCIAL INTELLIGENCE</strong><small></small></div></div><div class="nav-caption">WORKSPACE</div><nav aria-label="분석 메뉴"><button class="nav-item" data-target="research" type="button"><span>연구 프로젝트</span></button><button aria-current="page" class="nav-item" data-target="overview" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><rect height="7" rx="1.2" width="7" x="3" y="3"></rect><rect height="7" rx="1.2" width="7" x="14" y="3"></rect><rect height="7" rx="1.2" width="7" x="3" y="14"></rect><rect height="7" rx="1.2" width="7" x="14" y="14"></rect></svg><span>기업 개요</span></button><button class="nav-item" data-target="statements" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"></path></svg><span>재무제표</span></button><button class="nav-item" data-target="common" type="button"><span>공통형·추세형</span></button><button class="nav-item" data-target="trend" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M3 3v18h18M6 16l5-5 4 3 6-8"></path></svg><span>추세 분석</span></button><button class="nav-item" data-target="quarter" type="button"><span>분기·TTM</span></button><button class="nav-item" data-target="compare" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M4 20V10h5v10M15 20V4h5v16M2 20h20"></path></svg><span>기업 비교</span></button><button class="nav-item" data-target="peers" type="button"><span>산업 비교</span></button><button class="nav-item" data-target="deep" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5M8 11h6M11 8v6"></path></svg><span>심층 분석</span></button><button class="nav-item" data-target="auditRisk" type="button"><span>감사 분석</span></button><button class="nav-item" data-target="market" type="button"><span>주가·시장지표</span></button><button class="nav-item" data-target="valuation" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><rect height="20" rx="2" width="14" x="5" y="2"></rect><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"></path></svg><span>가치평가</span></button><button class="nav-item" data-target="report" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewbox="0 0 24 24"><path d="M8 3h12v18H4V3h4M8 3v4h8V3M8 11h8M8 15h8M8 18h5"></path></svg><span>분석 보고서</span></button><button class="nav-item" data-target="library" type="button"><span>관심기업·이력</span></button></nav><div class="sidebar-foot"><span class="foot-line"></span><small>OPEN DART 기반 분석</small><span>V59.0</span></div></aside><header class="topbar"><div class="topbar-left"><span class="topbar-kicker">RESEARCH / COMPANY ANALYSIS</span><h1 id="pageTitle">기업 개요</h1><p id="pageDesc">핵심 재무성과와 재무구조를 한눈에 확인합니다.</p></div><span id="conn">연결 확인 중</span></header><main><details class="fi-cloud-panel" id="fiCloudPanel"><summary><span>계정 · 동기화</span><span id="fiCloudMode"></span> <span id="fiCloudAccount"></span></summary><div class="fi-cloud-inner"><form id="fiLogin" hidden><label>이메일<input id="fiEmail" type="email" autocomplete="username" required></label><label>비밀번호<input id="fiPassword" type="password" autocomplete="current-password" required></label><button id="fiLoginBtn" type="submit" class="primary">로그인</button></form><div class="fi-cloud-actions"><button id="fiCloudSync" type="button" hidden>지금 동기화</button><button id="fiExport" type="button">기록 백업</button><button id="fiImport" type="button">백업 가져오기</button><button id="fiLogout" type="button" hidden>로그아웃</button><input id="fiBackupFile" type="file" accept=".json,application/json" hidden></div><p id="fiCloudStatus" role="status" aria-live="polite"></p><div class="fi-sync-meta" id="fiSyncMeta" hidden><span id="fiSyncState">—</span><span id="fiSyncLast">최근 동기화 —</span><span id="fiSyncCounts">—</span></div><p id="fiStorageWarning" role="alert" hidden></p><details id="fiRecovery" class="fi-recovery" hidden><summary>복구 기록 (이 기기)</summary><p>최근 5개 변경 전·동기화 기록을 이 브라우저에 보관합니다. 인증키와 토큰은 저장하지 않습니다. 브라우저 데이터 삭제 시 함께 지워지므로 파일 백업도 권장합니다.</p><div class="fi-cloud-actions"><select id="fiRecoverySelect" aria-label="복구 기록 선택"></select><button id="fiRecoveryExport" type="button">선택 기록 백업</button><button id="fiRecoveryRestore" type="button">선택 기록 복원</button></div></details><div id="fiCloudConflict" hidden><p>충돌 발생: 먼저 이 기기의 기록을 백업하세요. 아래 선택은 전체 기록에 적용됩니다.</p><button id="fiUseRemote" type="button">클라우드 기록 유지</button> <button id="fiKeepLocal" type="button">이 기기의 기록 유지</button></div></div></details>
 <div class="company-context"><div class="context-name"><h2 class="context-title" id="title">가상 제조기업 A</h2><small id="meta">2025년 사업보고서 · 연결 · KRW</small></div><span class="badge" id="source">가상 데이터</span><button aria-controls="companyPanel" aria-expanded="true" class="context-toggle" id="companyToggle" type="button">기업 조회 접기 <span aria-hidden="true">⌃</span></button></div><section class="panel company-panel" id="companyPanel"><h2 class="company-heading">기업 조회</h2><form class="row" id="searchForm"><label>기업명 또는 종목코드<input autocomplete="off" id="query" placeholder="삼성전자 또는 005930"/></label><button class="primary" id="searchBtn" type="submit">기업 검색</button></form><div class="results" id="results"></div><div class="row" style="margin-top:12px"><label>선택 기업<input id="chosen" readonly="" value="가상 제조기업 A"/></label><label>사업연도<select id="year"></select></label><label>재무제표 구분<select id="fs"><option value="CFS">연결 (CFS)</option><option value="OFS">별도 (OFS)</option></select></label><button class="primary" id="loadBtn">공시 조회</button></div><div class="row secondary-actions" style="margin-top:12px"><button id="demo">샘플 보기</button><button id="importBtn">DART JSON 가져오기</button><input accept=".json,application/json" hidden="" id="file" style="display:none" type="file"/><button id="exportBtn">재무비율 CSV</button><button id="libFavorite" type="button" disabled>관심기업 등록</button></div><div class="notice" id="message" role="status">샘플은 실제 공시가 아닌 가상 데이터입니다.</div></section>
 <section class="panel ov-panel" data-page="overview" id="ovPerformance"><div class="ov-head"><h2>주요 경영성과</h2><small id="ovPeriod"></small></div><div class="ov-kpis" id="ovKpis"></div><div class="ov-foot">증감률 = (당기 − 전기) ÷ 전기. 전기 값이 0 이하이면 금액 증감과 흑자·적자 전환만 표시합니다.</div></section>
 <div class="ov-two" data-page="overview"><section class="panel ov-panel"><div class="ov-head"><h2>경영성과 추세</h2><div class="ov-actions"><button id="ovFetch" type="button">5개년 조회</button><button type="button" class="ov-link" data-ov-target="trend">상세 분석</button></div></div><div class="ov-foot" id="ovTrendStatus" role="status"></div><div class="ov-charts" id="ovCharts"></div><div class="ov-foot">지표별 독립 축 · 누락 연도는 연결하지 않음 · 연간 공시 기준</div></section><section class="panel ov-panel"><div class="ov-head"><h2>재무구조</h2><button type="button" class="ov-link" data-ov-target="statements">재무제표</button></div><div id="ovStructure"></div></section></div>
@@ -157,7 +157,7 @@ html,body,body :where(*):not(svg):not(svg *),body :where(*)::before,body :where(
 #fi13Panel{--f13border:#e3e3e3}#fi13Panel h3{margin:0 0 10px}#fi13Panel .f13-block{border:1px solid var(--f13border);border-radius:10px;padding:16px;margin:12px 0;overflow:hidden}#fi13Panel .f13-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}#fi13Panel label{display:flex;flex-direction:column;gap:5px;min-width:0}#fi13Panel textarea{width:100%;min-height:85px;box-sizing:border-box}#fi13Panel .f13-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#fi13Panel .f13-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}#fi13Panel .f13-tabs button[aria-selected=true]{background:#2f2f2f;color:white}#fi13Panel .f13-section[hidden]{display:none!important}#fi13Panel .f13-scroll{overflow:auto}#fi13Panel table{width:100%;border-collapse:collapse;font-size:13px}#fi13Panel td,#fi13Panel th{text-align:left;padding:8px;border-bottom:1px solid var(--f13border);vertical-align:top}#fi13Panel .f13-out{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:10px 0}#fi13Panel .f13-ok{color:#16754c}#fi13Panel .f13-warn{color:#a65b0a}#fi13Panel .f13-bar{height:8px;background:#eaeaea;border-radius:8px;overflow:hidden}#fi13Panel .f13-bar i{display:block;background:#6b6b6b;height:100%}#fi13Panel .f13-note{font-size:12px;color:#727272}#fi13Panel input,#fi13Panel select{max-width:100%;box-sizing:border-box}#fi13Panel summary{cursor:pointer}#fi13Panel .f13-kpi{font-size:21px;font-weight:700}#fi13Panel .f13-danger{color:#b33f36}#fi13Panel [data-f13view]{min-width:0}@media(max-width:600px){#fi13Panel .f13-block{padding:10px}#fi13Panel .f13-grid{grid-template-columns:1fr 1fr}#fi13Panel .f13-actions button{flex:1 1 auto}}
 </style>
 <section class="panel" id="fi13Panel" data-page="research" hidden>
-<div class="trend-head"><div><h2>연구 프로젝트 <small>V58.0</small></h2><small>기업별 연구 · 데이터 검증 · 심층 분석 · 감사 계획 · 감사조서 · 가치평가</small></div></div>
+<div class="trend-head"><div><h2>연구 프로젝트 <small>V59.0</small></h2><small>기업별 연구 · 데이터 검증 · 심층 분석 · 감사 계획 · 감사조서 · 가치평가</small></div></div>
 <div class="notice" id="f13Status" role="status">기업 공시를 조회한 후 연구를 시작하세요.</div><details class="f13-block" id="f41Panel"><summary>연구 클라우드 동기화</summary><p class="f13-note">기존 로그인 계정 전용. 양쪽 자료를 조회하고 올리기 또는 내려받기를 직접 선택합니다. 충돌 시 자동 병합하지 않습니다. 이동 전 JSON 외부 백업을 권장합니다. 최초 설치 시 별도 연구 테이블 SQL이 필요합니다.</p><div class="notice" id="f41Status" role="status">양쪽 자료 확인 후 사용하세요.</div><div class="f13-grid"><label>이 기기<output id="f41Local">—</output></label><label>클라우드<output id="f41Remote">—</output></label></div><div class="f13-actions"><button type="button" id="f41Check">양쪽 자료 확인</button><button type="button" id="f41Push" disabled>클라우드에 올리기</button><button type="button" id="f41Pull" disabled>이 기기로 내려받기</button></div></details><details id="f40Panel" class="f13-block"><summary>연구 백업 및 복구</summary><p class="f13-note">현재 연구 저장소는 기존 방식으로 유지합니다. 저장할 때 변경 전·후 자료를 IndexedDB에 최대 16개 보존합니다. 같은 내용은 중복 저장하지 않습니다. 이 기기 및 계정 전용이며 브라우저 데이터 삭제 시 사라질 수 있으므로 JSON 외부 백업을 병행하세요.</p><div id="f40Status" class="notice" role="status">복구 지점 확인 중</div><label>복구 지점<select id="f40List"><option value="">복구 지점 선택</option></select></label><div class="f13-actions"><button type="button" id="f40Save">현재 상태 백업</button><button type="button" id="f40Refresh">목록 갱신</button><button type="button" id="f40Export">선택 JSON 다운로드</button><button type="button" id="f40Restore">선택 지점 복원</button></div></details>
 <details id="f51Panel" class="f13-block"><summary>V51 · 선택 복구 및 저장 상태</summary><p class="f13-note">현재 기록을 덮어쓰지 않고 누락 연구·조서·호환 감사 데이터·세부테스트만 추가합니다. 충돌은 보류하며, 기존 동기화 및 전체 복원은 그대로 사용합니다. 복구 전 별도 JSON 백업을 권장합니다.</p><div id="f51Local" class="notice">저장 상태 조회 전</div><div class="f13-actions"><button type="button" id="f51Refresh">저장 상태 확인</button><button type="button" id="f51FileBtn">백업 JSON 비교</button><input type="file" id="f51File" accept=".json,application/json" hidden><button type="button" id="f51Point">위 복구 지점 비교</button></div><div id="f51Status" class="notice" role="status">비교할 백업을 선택하세요.</div><div id="f51Rows" style="max-height:360px;overflow:auto"></div><button type="button" class="primary" id="f51Apply" disabled>선택 항목 복구</button></details>
 <p class="f13-note">신규 연구는 이 기기·로그인 계정별 저장(자동 스냅샷은 활성화 시만). 기존 관심기업·시나리오 Supabase 동기화는 그대로 유지됩니다. 신규 연구의 기기 간 이동은 JSON 백업/복원으로 지원합니다. 실제 감사 및 투자 판단을 대체하지 않습니다.</p>
@@ -1085,7 +1085,7 @@ function wpSave(){const p=curr(),k=B('f13WPType').value;const w=Object.fromEntri
 function valuationInput(p){ensure(p);const basis=B('f13VBase').value,date=B('f13VDate').value,marketDate=B('f13VMDate').value;required(date,'평가 기준일 입력 필요');const q=p.modules.quarter?.value;let rev=amount(p,'rev'),op=amount(p,'op'),period=p.meta.year+'-12-31';if(basis==='ttm'){required(q&&q.cur==='KRW'&&F(q.ttm?.rev)&&q.ttm.rev>0,'동일 기업의 TTM 저장 자료 필요');rev=q.ttm.rev/1e8;op=F(q.ttm.op)?q.ttm.op/1e8:null;period=q.y+'-'+['','03-31','06-30','09-30','12-31'][Number(q.end)];}required(date===period,'연말 할인 모형의 기준일은 선택 기준 기간 종료일 '+period+'로 설정하세요.');required(!marketDate||marketDate===date,'시세 기준일과 평가 기준일이 다릅니다. 비교하지 않거나 동일 기준일을 입력하세요.');const params=JSON.parse(B('f13VP').value);required(params&&typeof params==='object'&&!Array.isArray(params),'가정 JSON 확인');for(const [k] of allValFields)if(params[k]===undefined)params[k]=null;required(F(rev)&&rev>0,'기준 매출 부족');const base={rev:rev*1e8,op:F(op)?op*1e8:null};return {basis,date,marketDate,params,base};}
 function dcfCalc(reverse=false){const p=curr(),x=valuationInput(p);const r=valModel(x.params,x.base);const text=`${x.basis.toUpperCase()} · ${x.date} · 기준 매출 ${N(x.base.rev/1e8)}억\nWACC ${N(r.w.wacc*100)}% / EV ${N(r.ev)}억 / 지분가치 ${N(r.equity)}억 / 주당가치 ${N(r.price)}원\n5개년 FCFF + 영구가치, 연말 할인. 가정값 기반 추정.`;const result={...x,ev:r.ev,equity:r.equity,price:r.price,wacc:r.w.wacc,forecast:r.forecast,tv:r.tv,text};if(!reverse){commit(p,'dcf',result);return;}const target=inNum('f13Target'),low=inNum('f13Low'),high=inNum('f13High');required(vals(target,low,high)&&target>0&&low>-100&&high>low&&high<=300&&x.marketDate===x.date,'양수 목표주가·동일 기준일·성장률 탐색 범위를 확인하세요.');const fn=g=>{const m=valModel({...x.params,growth:g},x.base);required(F(m.price),'주당 가치 산출에 필요한 가정 확인');return m.price-target;};let a=low,b=high,fa=fn(a),fb=fn(b);required(fa===0||fb===0||fa*fb<0,'탐색 범위에서 목표 주가를 끼우는 해를 찾지 못했습니다.');let last=fa;for(let i=1;i<=20;i++){const next=fn(low+(high-low)*i/20);required((fb>=fa?next>=last-1e-6:next<=last+1e-6),'표본 점검에서 단조성 미확인. 범위를 조정하세요.');last=next;}for(let i=0;i<80;i++){const mid=(a+b)/2,f=fn(mid);if(Math.abs(f)<.001){a=b=mid;break;}if(fa*f<=0){b=mid;}else{a=mid;fa=f;}}const growth=(a+b)/2;commit(p,'reverse',{...x,target,low,high,growth,modelPrice:fn(growth)+target,text:`목표 ${N(target)}원 · 역산 매출성장률 ${N(growth)}%\n다른 가정 고정 / 탐색 범위 ${low}%~${high}% / 유일해 또는 시장 예측 보장 없음.`});}
 function peerCalc(){const p=curr();ensure(p);const input=B('f13Peers').value,reference=B('f13PeerRef').value.trim(),rs=csvRows(input);required(reference&&rs.length&&rs.every(r=>r.length===7&&r[0]),'비교기업 7개 열과 기준/출처 필요');required(new Set(rs.map(r=>r[0])).size===rs.length,'중복 비교기업');const rows=rs.map(r=>{const [cap,debt,claims,nonop,op,da]=r.slice(1).map(num),ev=vals(cap,debt,claims,nonop)&&[cap,debt,claims,nonop].every(x=>x>=0)?cap+debt+claims-nonop:null,ebitda=vals(op,da)&&da>=0?op+da:null;return {name:r[0],cap,debt,claims,nonop,op,da,ev,ebitda,multiple:vals(ev,ebitda)&&ev>0&&ebitda>0?ev/ebitda:null};});const a=rows.map(r=>r.multiple).filter(F).sort((a,b)=>a-b),m=a.length?(a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2:null;commit(p,'peers',{input,reference,rows,median:m,text:rows.map(r=>`${r.name}: EV ${N(r.ev)}억 / EBITDA ${N(r.ebitda)}억 / ${N(r.multiple)}배`).join('\n')+`\n중앙값 ${N(m)}배 (유효 ${a.length}/${rows.length})\n${reference} · 사용자 입력 범위/출처 확인 필요`});}
-function report(p){const lines=[`FINANCIAL INTELLIGENCE V58.0 | ${p.meta.name} 연구`,`${p.meta.year} ${p.meta.fs} · ${p.meta.source} · ${p.meta.currency} · ${p.meta.url||'공시번호 미확인'}`,`프로젝트 수정 ${p.updated}`, '공개정보 기반 학습용. 각 항목은 독립 캡처이며 원문 검증 및 감사의견을 대신하지 않음.','', '■ 분석 포함 범위'];for(const [k,n] of Object.entries(names)){const x=p.modules[k];lines.push(`${n}: ${x?x.state+' / '+x.at:'미포함 (미실행·자료 부족·조건 불일치 가능)'}`);}for(const s of p.baseSections||[]){if(/^[56]\. /.test(s.title))continue;lines.push('',s.title,...s.lines,...s.rows.map(r=>r.join(' | ')));}for(const [k,x] of Object.entries(p.modules)){lines.push('',`■ ${names[k]} — ${x.at} / ${x.state}`);if(k==='trend'){lines.push('연도별 추세 (원자료 단위/비율은 기존 분석 정의 참조)',...x.value.rows.map(r=>`${r.year} | ${r.error||Object.entries(r.values).map(([n,v])=>n+': '+N(v)).join(' / ')} | ${r.url||'출처 미확인'}`));}if(k==='peer'){lines.push('비교기업: '+x.value.name,...x.value.values.map(r=>`${r.label} | 대상 ${N(r.a)} / 비교 ${N(r.b)} / 차이 ${N(r.difference)} (${r.kind})`),...x.value.urls.filter(Boolean));}for(const s of x.sections||[]){lines.push(s.title,...s.lines,...(s.heads?.length?[s.heads.join(' | ')]:[]),...s.rows.map(r=>r.join(' | ')));}}for(const [k,x] of Object.entries(p.extras)){if(k==='transactions'){lines.push('','■ 거래 자료 등록 현황',...Object.values(f15Data(p)).map(d=>f15Format(d,p.meta.year)));}else if(k!=='integrity'&&x.text)lines.push('',`■ ${k} · ${x.at}`,x.text);}if(p.extras.transactions)lines.push('', '■ 거래 검증 및 대사',f16Text(f16Result(p)));if(p.extras.journalTest)lines.push('', '■ 분개 테스트',f17Text(f17Result(p)));if(p.extras.statisticalTest)lines.push('', '■ 통계적 이상거래 탐지',f18Text(f18Result(p)));if(p.extras.riskAnalytics)lines.push('', '■ 위험 기반 감사 분석',f19Text(p));if(p.extras.sampling)lines.push('', '■ 감사 표본 선정',f20Text(p));if(p.extras.detailTesting)lines.push('', '■ 증빙 검토 및 세부테스트',f21Text(p));if(p.extras.controls)lines.push('', '■ 내부통제 평가 및 RCM',f22Text(p));lines.push('', '■ 사용자 등록 근거',...p.evidence.map(x=>`${x.label} | ${N(x.amount)}원 | ${x.fs} ${x.year} | ${x.reference} | ${x.status}`),'','■ 감사조서');for(const [k,n] of Object.entries(wpDefs)){const w=p.wp[k];lines.push(k+' '+n,w?Object.entries(w).map(([k,v])=>k+': '+v).join('\n'):'미작성');}return lines.join('\n')+zreport(p)+'\n\n■ 감사 업무 현황 (V46)\n'+JSON.stringify(a46Model(p),null,2);}
+function report(p){const lines=[`FINANCIAL INTELLIGENCE V59.0 | ${p.meta.name} 연구`,`${p.meta.year} ${p.meta.fs} · ${p.meta.source} · ${p.meta.currency} · ${p.meta.url||'공시번호 미확인'}`,`프로젝트 수정 ${p.updated}`, '공개정보 기반 학습용. 각 항목은 독립 캡처이며 원문 검증 및 감사의견을 대신하지 않음.','', '■ 분석 포함 범위'];for(const [k,n] of Object.entries(names)){const x=p.modules[k];lines.push(`${n}: ${x?x.state+' / '+x.at:'미포함 (미실행·자료 부족·조건 불일치 가능)'}`);}for(const s of p.baseSections||[]){if(/^[56]\. /.test(s.title))continue;lines.push('',s.title,...s.lines,...s.rows.map(r=>r.join(' | ')));}for(const [k,x] of Object.entries(p.modules)){lines.push('',`■ ${names[k]} — ${x.at} / ${x.state}`);if(k==='trend'){lines.push('연도별 추세 (원자료 단위/비율은 기존 분석 정의 참조)',...x.value.rows.map(r=>`${r.year} | ${r.error||Object.entries(r.values).map(([n,v])=>n+': '+N(v)).join(' / ')} | ${r.url||'출처 미확인'}`));}if(k==='peer'){lines.push('비교기업: '+x.value.name,...x.value.values.map(r=>`${r.label} | 대상 ${N(r.a)} / 비교 ${N(r.b)} / 차이 ${N(r.difference)} (${r.kind})`),...x.value.urls.filter(Boolean));}for(const s of x.sections||[]){lines.push(s.title,...s.lines,...(s.heads?.length?[s.heads.join(' | ')]:[]),...s.rows.map(r=>r.join(' | ')));}}for(const [k,x] of Object.entries(p.extras)){if(k==='transactions'){lines.push('','■ 거래 자료 등록 현황',...Object.values(f15Data(p)).map(d=>f15Format(d,p.meta.year)));}else if(k!=='integrity'&&x.text)lines.push('',`■ ${k} · ${x.at}`,x.text);}if(p.extras.transactions)lines.push('', '■ 거래 검증 및 대사',f16Text(f16Result(p)));if(p.extras.journalTest)lines.push('', '■ 분개 테스트',f17Text(f17Result(p)));if(p.extras.statisticalTest)lines.push('', '■ 통계적 이상거래 탐지',f18Text(f18Result(p)));if(p.extras.riskAnalytics)lines.push('', '■ 위험 기반 감사 분석',f19Text(p));if(p.extras.sampling)lines.push('', '■ 감사 표본 선정',f20Text(p));if(p.extras.detailTesting)lines.push('', '■ 증빙 검토 및 세부테스트',f21Text(p));if(p.extras.controls)lines.push('', '■ 내부통제 평가 및 RCM',f22Text(p));lines.push('', '■ 사용자 등록 근거',...p.evidence.map(x=>`${x.label} | ${N(x.amount)}원 | ${x.fs} ${x.year} | ${x.reference} | ${x.status}`),'','■ 감사조서');for(const [k,n] of Object.entries(wpDefs)){const w=p.wp[k];lines.push(k+' '+n,w?Object.entries(w).map(([k,v])=>k+': '+v).join('\n'):'미작성');}return lines.join('\n')+zreport(p)+'\n\n■ 감사 업무 현황 (V46)\n'+JSON.stringify(a46Model(p),null,2);}
 function tests(){const lines=[],test=(n,v,expected,tol)=>{const pass=F(v)&&Math.abs(v-expected)<=tol;lines.push(`${pass?'PASS':'FAIL'} ${n}: ${N(v)} / 기준 ${N(expected)}`);};const exp=821854634614*345406334314/601787883332/1e8;test('기대 원가 (억원)',exp,4717.1737,.0001);test('차이 (억원)',518411171206/1e8-exp,466.938,.0001);test('현금전환율 (%)',1243.33/1605.63*100,77.44,.01);test('매출 CAGR (%)',((8218.55/1939)**.25-1)*100,43.48,.01);test('정상화 순이익',normalMath(1605.63,1243.33,5538.5,731.6,25).adjusted,1056.93,.00001);const m=mixMath([['재화','3917.54','1603.93','4990.64','2536.79'],['용역','2100.34','1850.14','3227.90','2647.32']]);const vp={growth:8,margin:18,tax:25,da:2.59,capex:2.74,nwc:3,rf:3.385,erp:5.5,beta:1.1,kd:4,dw:.4,tg:2,debt:93.46486,nonop:4156.12,claims:43.49808,shares:33133059,price:72600,earn:1605.61918471,book:6205.97911262,histda:null,peerper:null,peerpbr:null,peerev:null};const vm=valModel(vp,{rev:821854634614,op:155246000000});test('DCF WACC (%)',vm.w.wacc*100,9.40926,.00001);test('DCF 주당 가치 (원)',vm.price,69807.83957455,.01);test('차이 분해 잔차',m.residual,0,.00001);test('원가 구성효과',m.mix,169.48,.03);test('재화 원가율 효과',m.effects[0].effect,493.51,.03);test('용역 원가율 효과',m.effects[1].effect,-196.06,.03);txt('f13Tests',lines.join('\n')+'\n고정 연구 수치 재현 테스트 · 원문 신뢰성 검증 아님');return lines;}
 function bind(id,fn){B(id).addEventListener('click',async()=>{try{await fn();}catch(e){status(e.message||String(e),true);}});}
 function open(){const s=scope();selected=B('f13Projects').value;selectedScope=s;auto=false;B('f13Auto').checked=false;renderAll(true);status('저장 연구 열기 완료 · 원래 조회 화면을 변경하지 않았습니다.');}
@@ -1546,7 +1546,7 @@ function x50Report(p,type){required(['financial','valuation','audit'].includes(t
  if(type==='valuation'){add('02. DCF 결과 및 가정',['ID','WACC (%)','g (%)','ROIC (%)','EV (억원)','지분가치 (억원)','주당 가치 (원)','기준일 / 근거'],v.runs.map(r=>[r.id,N(r.r.wacc*100),r.a.g,r.a.roic,N(r.r.ev),N(r.r.equity),N(r.r.price),(r.a.date||r.a.valDate||'기준일 원본 확인')+' / '+(r.a.source||'저장 평가 원본')]));for(const r of v.runs){add(r.id+' · 연도별 예측 (억원)',['연도','매출','EBIT','NOPAT','D&A','CAPEX','ΔNWC','FCFF','PV'],r.r.forecast.map(f=>[f.year,...['rev','ebit','nopat','da','capex','nwc','fcff','pv'].map(k=>N(f[k]))]));add(r.id+' · 입력 가정',['연도','성장률 %','마진 %','세율 %','D&A %','CAPEX %','ΔNWC/Δ매출 %'],r.a.rows.map((f,i)=>[i+1,f.growth,f.margin,f.tax,f.da,f.capex,f.nwc]));}add('03. 금융·SOTP',['평가','지분가치 (억원)','주당 가치 (원)','근거'],[...v.financial.map((r,i)=>['금융 '+(i+1),N(r.equity),'—',r.source||'저장 가정']),...v.sotp.map((r,i)=>['SOTP '+(i+1),N(r.equity),N(r.price),r.source||'저장 가정'])]);for(const [i,r] of v.sotp.entries())add('SOTP '+(i+1)+' · 부문별 가치',['부문','구분','지분율 %','100% 지분가치','귀속 가치','출처'],r.segments.map(s=>[s.name,s.mode,s.ownership,N(s.equity),N(s.attributable),s.source]));}
  if(type==='audit'){add('02. 위험 및 대응',['위험','계정·주장','우선순위','조서','현재 표본','통제','발견사항'],d.risks.map(r=>[r.risk,r.account+' / '+r.assertion,r.priority,r.wp+' / '+r.wpState,r.plans.join(', '),r.controls.join(', '),r.findings.join(', ')]));add('03. 왜곡표시 (원; 자료 범위별)',['기업 / 범위','현재 미수정','재검토','잠정','중요성','판정 참고'],d.totals.map(t=>[t.entity+' / '+t.origin,t.remaining,t.staleRemaining,t.provisional,t.threshold??'미설정',t.comparison]));add('04. 미해결 업무',['참조','범위','확인 사항'],d.issues.map(r=>[r.ref,r.scope,r.reason]));add('05. 조서 상태',['참조','상태','작성시각'],Object.entries(p.wp).map(([id,w])=>[id,w.status||'미확인',w.at||'미확인']).concat([[d.draft.id||'종합 조서',d.draft.current?'현재 기준':'미작성/과거 기준',d.draft.review]]));}
  add('검산 및 한계',['항목','결과','근거'],qa42Review(p));add('AI 검토 기록 (의견은 미검증)',['시각','일치','미인용','현재 수치 기준'],(p.extras.aiReview50||[]).map(r=>[r.at,r.result.matched+'/'+r.result.results.length,r.result.missing.length,v53Fresh(p,r.packet)?'동일':'변경']));return {title:reportType,sections,limit:'저장 자료 기반 학습용 연구. 공시 원문 및 시장자료의 독립 확인, 미래 가정 적정성, 내부 증빙의 충분성과 적합성은 별도 검토 필요. 감사의견·투자의견·보증을 제공하지 않습니다. 미기록은 정상 또는 완료를 뜻하지 않습니다.'};}
-function x50Body(r){return '<h1>'+E(r.title)+'</h1><p class="lead">FINANCIAL INTELLIGENCE · V58.0 / 학습용</p><p>'+E(r.limit)+'</p>'+r.sections.map(s=>'<section><h2>'+E(s.title)+'</h2>'+(s.rows.length?table(s.head,s.rows):'<p>미기록 / 미포함</p>')+'</section>').join('');}
+function x50Body(r){return '<h1>'+E(r.title)+'</h1><p class="lead">FINANCIAL INTELLIGENCE · V59.0 / 학습용</p><p>'+E(r.limit)+'</p>'+r.sections.map(s=>'<section><h2>'+E(s.title)+'</h2>'+(s.rows.length?table(s.head,s.rows):'<p>미기록 / 미포함</p>')+'</section>').join('');}
 function x50HTML(r){return '<!doctype html><html lang="ko"><meta charset="utf-8"><title>'+E(r.title)+'</title><style>body{font:14px/1.6 system-ui,sans-serif;color:#292929;max-width:1000px;margin:36px auto;padding:0 24px}h1{font-size:26px;border-bottom:2px solid #333;padding-bottom:10px}h2{font-size:16px;margin:25px 0 8px;break-after:avoid}.lead{font-size:12px;color:#666}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11px}th,td{padding:6px 7px;border-bottom:1px solid #ddd;overflow-wrap:anywhere;text-align:left;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}@page{size:A4;margin:15mm}@media print{body{margin:0;padding:0;max-width:none}h1{font-size:22px}}</style><body>'+x50Body(r)+'</body></html>';}
 function x50Fixture(){const rows=[f15Header.join(',')],truth=[];const put=(id,date,amt,d,c,typ='auto',approved='U2',time='10:00:00',doc='DOC-'+id)=>{const names={'1100':'매출채권','4100':'매출','5200':'비용','2100':'미지급금'};rows.push([id,1,date,d,names[d],amt,0,'가상 거래','U1',approved,doc,typ,date+'T'+time+'+09:00'].join(','),[id,2,date,c,names[c],0,amt,'가상 거래','U1',approved,doc,typ,date+'T'+time+'+09:00'].join(','));};const days=[];for(let i=1;i<=31;i++){const d=new Date(Date.UTC(2025,2,i));if(d.getUTCMonth()===2&&![0,6].includes(d.getUTCDay()))days.push(d.toISOString().slice(0,10));}for(let i=0;i<120;i++)put('JE-'+String(i+1).padStart(4,'0'),days[i%days.length],100003+i*317,'1100','4100');put('JE-0121','2025-12-30',123457,'1100','4100','manual','');truth.push(['JE-0121','결산기·수기·승인정보 누락']);put('JE-0122','2025-03-03',125003,'1100','4100','auto','U2','23:30:00');truth.push(['JE-0122','심야 입력']);put('JE-0123','2025-03-04',5000000,'1100','4100');truth.push(['JE-0123','고액·정액·금액 이상치']);put('JE-0124','2025-03-05',132007,'5200','2100');truth.push(['JE-0124','희소 계정조합']);return {raw:rows.join('\r\n')+'\r\n',truth};}
 function x50Demo(){const f=x50Fixture(),d={raw:f.raw,kind:'journal',entity:'FI 가상 제조기업 A',origin:'synthetic',at:'fixture-v50',reference:'가상 원장'},rule=f17Analyze(d,2025,{kind:'journal',days:7,high:1000000,round:10000,pairs:[],reason:'가상 실습 고정 기준'}),stat=f18Analyze(d,2025,{kind:'journal',iqr:1.5,z:3,min:10,rareCount:2,rarePct:5,reason:'가상 실습 고정 기준',benAccount:'',benSide:'D',benConfirmed:false}),pred=new Set([...rule.results.filter(r=>r.flags.length).map(r=>r.id),...stat.results.map(r=>r.id)]),expected=new Set(f.truth.map(r=>r[0])),tp=[...pred].filter(id=>expected.has(id)).length,fp=pred.size-tp,fn=expected.size-tp;return {population:rule.summary.journals,lines:rule.summary.rows,rule:rule.summary.flagged,stat:stat.summary.flagged,tp,fp,fn,precision:pred.size?tp/pred.size:null,recall:tp/expected.size,detected:[...pred].sort(),truth:f.truth,integrity:f16Check(d,2025).issues.length,limit:'합성된 네 가지 선별 시나리오의 탐지 여부만 평가. 실제 부정 탐지 성능의 추정치 아님.'};}
@@ -1789,4 +1789,586 @@ button,input,select,textarea{font-family:inherit}button{background:#fff;border:1
  function sync(){let index=sections.findIndex(([,keys])=>keys.some(k=>buttons.get(k)?.getAttribute('aria-selected')==='true'));if(index<0)index=0;groupButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));wrappers.forEach((w,i)=>w.hidden=i!==index);}
  new MutationObserver(sync).observe(tabs,{subtree:true,attributes:true,attributeFilter:['aria-selected']});sync();
 })();
-</script><style id="fi42Buttons">@media screen {html body button,html body [role="button"],html body input[type="button"],html body input[type="submit"],html body input[type="reset"],html body .sidebar .nav-item,html body #fi13Panel .fi39-research-groups button,html body #fi13Panel [data-f13tab]{border-radius:0!important} }</style></body></html>
+</script><style id="fi42Buttons">@media screen {html body button,html body [role="button"],html body input[type="button"],html body input[type="submit"],html body input[type="reset"],html body .sidebar .nav-item,html body #fi13Panel .fi39-research-groups button,html body #fi13Panel [data-f13tab]{border-radius:0!important} }</style><style id="fi59Design">
+/* V59.0 — Premium Financial Research Terminal UI/UX Layer (presentation & workspace UX only; calculations & DOM contracts preserved) */
+@media screen {
+:root{
+  --fi-navy-950:#0b192c;
+  --fi-navy-900:#10243e;
+  --fi-navy-800:#183458;
+  --fi-navy-700:#214570;
+  --fi-steel-600:#2e5b88;
+  --fi-steel-500:#3d73a8;
+  --fi-steel-100:#ebf2f9;
+  --fi-sage-700:#225547;
+  --fi-sage-600:#2f6f5e;
+  --fi-sage-100:#e8f3ef;
+  --fi-cloud-50:#f4f6f9;
+  --fi-cloud-100:#e9eef4;
+  --fi-cloud-200:#d7e0ea;
+  --fi-cloud-300:#c2cfde;
+  --fi-ink-900:#111c2d;
+  --fi-ink-700:#29394f;
+  --fi-ink-600:#4a5b73;
+  --fi-ink-400:#7b8ba1;
+  --fi-amber-700:#8c520a;
+  --fi-amber-600:#b4690e;
+  --fi-amber-100:#fdf3e3;
+  --fi-rose-700:#94292e;
+  --fi-rose-600:#b4363c;
+  --fi-rose-100:#fcebec;
+  --fi-white:#ffffff;
+  --fi-radius-xs:4px;
+  --fi-radius-sm:6px;
+  --fi-radius-md:10px;
+  --fi-radius-lg:12px;
+  --fi-radius-pill:999px;
+  --fi-shadow-xs:0 1px 2px rgba(11,25,44,.05);
+  --fi-shadow-sm:0 2px 8px rgba(11,25,44,.06),0 1px 2px rgba(11,25,44,.04);
+  --fi-shadow-md:0 8px 24px rgba(11,25,44,.12);
+  --fi-dur-fast:160ms;
+  --fi-dur-base:200ms;
+  --fi-ease:cubic-bezier(.22,1,.36,1);
+  --fi-font-sans:"Pretendard Variable","Pretendard","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;
+  --fi-font-num:"Inter","Pretendard Variable","Pretendard",ui-sans-serif,system-ui,sans-serif;
+  --sidebar:248px;
+  --bg:var(--fi-cloud-50);
+  --line:var(--fi-cloud-200);
+  --ink:var(--fi-ink-900);
+  --muted:var(--fi-ink-600);
+  --navy:var(--fi-navy-950);
+  --blue:var(--fi-steel-600);
+  --fi-accent:var(--fi-steel-600);
+}
+html,body{font-family:var(--fi-font-sans);background:var(--fi-cloud-50);color:var(--fi-ink-900);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+html body .panel,html body .company-context,html body .fi-cloud-panel,html body #fi13Panel .f13-block,html body .fi59-card{border-radius:var(--fi-radius-lg)!important}
+html body .tablewrap,html body .f13-scroll,html body .metrics,html body .ov-kpis,html body .ar-summary,html body .notice,html body .fi59-waterfall,html body .fi59-progress{border-radius:var(--fi-radius-md)!important}
+html body button,html body [role="button"],html body input[type="button"],html body input[type="submit"],html body input[type="reset"],html body input,html body select,html body textarea{border-radius:var(--fi-radius-sm)!important}
+html body .sidebar .nav-item,html body #fi13Panel .fi39-research-groups button,html body #fi13Panel [data-f13tab]{border-radius:var(--fi-radius-sm)!important}
+html body .badge,html body .fi59-pill,html body #conn{border-radius:var(--fi-radius-pill)!important}
+
+/* Tabular numbers everywhere financial figures appear */
+table,td,th,.metric strong,.ov-kpi strong,.ar-summary strong,.fi59-kpi-val,.fi59-wf-val,.f13-kpi{font-family:var(--fi-font-num);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1}
+
+/* Sidebar: Deep Navy Institutional Rail (7 groups) */
+.sidebar{width:var(--sidebar);background:linear-gradient(180deg,var(--fi-navy-950) 0%,var(--fi-navy-900) 100%);color:#cbd6e4;border-right:1px solid var(--fi-navy-800);box-shadow:2px 0 12px rgba(11,25,44,.08);display:flex;flex-direction:column;transition:transform var(--fi-dur-base) var(--fi-ease)}
+.sidebar .brand{padding:16px 16px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar .brand-mark{background:var(--fi-steel-600);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:var(--fi-radius-sm)!important;width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center}
+.sidebar .brand strong{color:#f8fafc;letter-spacing:.03em;font-size:13px;font-weight:700}
+.sidebar .nav-caption{display:none!important}
+.sidebar nav{padding:8px 10px 14px;gap:2px;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
+.sidebar .fi59-group{margin:6px 0 4px}
+.sidebar .fi59-group-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px;border:0!important;background:transparent!important;color:#8fa6c2;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;min-height:26px;cursor:pointer;transition:color var(--fi-dur-fast) var(--fi-ease)}
+.sidebar .fi59-group-head:hover{color:#dbe6f3;background:transparent!important}
+.sidebar .fi59-group-head .fi59-chev{font-size:10px;opacity:.7;transition:transform var(--fi-dur-fast) var(--fi-ease)}
+.sidebar .fi59-group[data-collapsed="true"] .fi59-chev{transform:rotate(-90deg)}
+.sidebar .fi59-group-items{display:grid;gap:2px;transition:opacity var(--fi-dur-fast) var(--fi-ease)}
+.sidebar .fi59-group[data-collapsed="true"] .fi59-group-items{display:none}
+.sidebar .nav-item{position:relative;width:100%;min-height:36px;padding:7px 10px 7px 12px;color:#c9d6e6;font-size:13px;font-weight:500;gap:9px;border:0!important;background:transparent;transition:background-color var(--fi-dur-fast) var(--fi-ease),color var(--fi-dur-fast) var(--fi-ease),transform var(--fi-dur-fast) var(--fi-ease)}
+.sidebar .nav-item svg{color:#8fa6c2;transition:color var(--fi-dur-fast) var(--fi-ease)}
+.sidebar .nav-item:hover:not(:disabled){background:rgba(61,115,168,.24);color:#ffffff;transform:translateX(2px)}
+.sidebar .nav-item:hover:not(:disabled) svg{color:#e2ecf7}
+.sidebar .nav-item[aria-current="page"],.sidebar .nav-item[aria-current="page"]:hover{background:var(--fi-steel-600);color:#ffffff;font-weight:650;transform:none;box-shadow:inset 3px 0 0 #8ec5ff}
+.sidebar .nav-item[aria-current="page"] svg{color:#ffffff}
+.sidebar-foot{padding:12px 14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(7,17,31,.45)}
+.sidebar-foot .foot-line{display:none}
+.sidebar-foot small{color:#8fa6c2;font-size:11px}
+.sidebar-foot>span:last-child{color:#e2ecf7;font-family:var(--fi-font-num);font-weight:700;font-size:11.5px;background:rgba(46,91,136,.45);padding:2px 7px;border-radius:var(--fi-radius-pill)!important}
+
+/* Topbar & Main Canvas */
+header.topbar{margin:0 0 0 var(--sidebar);padding:16px 26px 14px;background:var(--fi-white);border-bottom:1px solid var(--fi-cloud-200);min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:var(--fi-shadow-xs)}
+.topbar-kicker{display:inline-block!important;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--fi-steel-600);text-transform:uppercase;margin-bottom:2px}
+header.topbar h1{font-family:var(--fi-font-sans);font-size:21px;font-weight:700;letter-spacing:-.03em;color:var(--fi-navy-950);margin:0}
+header.topbar p{font-size:12.5px;color:var(--fi-ink-600);margin:2px 0 0}
+#conn{background:var(--fi-cloud-100);color:var(--fi-ink-700);border:1px solid var(--fi-cloud-200);padding:5px 11px;font-size:11.5px;font-weight:600;white-space:nowrap}
+main{margin:0 0 0 var(--sidebar);padding:18px 26px 52px;min-width:0}
+main>*{max-width:1520px}
+
+/* Smooth GPU page reveal & reduced-motion compliance */
+@keyframes fi59PageEnter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.fi59-page-enter{animation:fi59PageEnter var(--fi-dur-base) var(--fi-ease) both}
+
+/* Unified Buttons, Inputs, Focus & Loading Feedback */
+button{font-family:var(--fi-font-sans);background:var(--fi-white);border:1px solid var(--fi-cloud-300);color:var(--fi-ink-700);padding:7px 13px;min-height:36px;font-size:12.5px;font-weight:600;transition:background-color var(--fi-dur-fast) var(--fi-ease),border-color var(--fi-dur-fast) var(--fi-ease),color var(--fi-dur-fast) var(--fi-ease),transform var(--fi-dur-fast) var(--fi-ease),box-shadow var(--fi-dur-fast) var(--fi-ease);touch-action:manipulation}
+button:hover:not(:disabled){background:var(--fi-steel-100);border-color:var(--fi-steel-500);color:var(--fi-navy-950);filter:none}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(46,91,136,.28);border-color:var(--fi-steel-600)}
+button.primary{background:var(--fi-navy-900);border-color:var(--fi-navy-900);color:#ffffff}
+button.primary:hover:not(:disabled){background:var(--fi-steel-600);border-color:var(--fi-steel-600);color:#ffffff}
+button:disabled{opacity:.52;cursor:not-allowed}
+button.fi59-loading{position:relative;padding-right:28px}
+button.fi59-loading::after{content:"";position:absolute;right:10px;top:50%;width:12px;height:12px;margin-top:-6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%!important;animation:fi59Spin .65s linear infinite}
+@keyframes fi59Spin{to{transform:rotate(360deg)}}
+input,select,textarea{border:1px solid var(--fi-cloud-300);background:var(--fi-white);color:var(--fi-ink-900);transition:border-color var(--fi-dur-fast) var(--fi-ease),box-shadow var(--fi-dur-fast) var(--fi-ease)}
+input:hover:not(:disabled),select:hover:not(:disabled),textarea:hover:not(:disabled){border-color:var(--fi-steel-500)}
+label{color:var(--fi-ink-600);font-weight:600;font-size:12px}
+
+/* Panels, Accordions, Notices, Skeletons & Empty States */
+.panel{background:var(--fi-white);border:1px solid var(--fi-cloud-200);box-shadow:var(--fi-shadow-sm);padding:20px 22px;margin-bottom:16px}
+.trend-head,.ov-head{border-bottom:1px solid var(--fi-cloud-200);padding-bottom:12px;margin-bottom:14px}
+h2,.trend-head h2,.ov-head h2{color:var(--fi-navy-950);font-size:17px;font-weight:700;letter-spacing:-.025em}
+h3{color:var(--fi-navy-900);font-size:14.5px;font-weight:700}
+details>summary{cursor:pointer;list-style-position:inside;transition:color var(--fi-dur-fast) var(--fi-ease)}
+details[open]>*:not(summary){animation:fi59PageEnter var(--fi-dur-fast) var(--fi-ease) both}
+.notice{background:var(--fi-cloud-50);border:1px solid var(--fi-cloud-200);border-left:3px solid var(--fi-steel-600);color:var(--fi-ink-700);padding:10px 13px;font-size:12.5px;line-height:1.6}
+.notice.warn{background:var(--fi-amber-100);border-color:#efd4a8;border-left-color:var(--fi-amber-600);color:var(--fi-amber-700)}
+.notice.error{background:var(--fi-rose-100);border-color:#f0c2c5;border-left-color:var(--fi-rose-600);color:var(--fi-rose-700)}
+.empty{background:var(--fi-cloud-50);border:1px dashed var(--fi-cloud-300);border-radius:var(--fi-radius-md)!important;color:var(--fi-ink-600);padding:26px 18px}
+.fi59-skeleton{background:linear-gradient(90deg,var(--fi-cloud-100) 25%,var(--fi-cloud-50) 50%,var(--fi-cloud-100) 75%);background-size:200% 100%;animation:fi59Shimmer 1.2s ease infinite;min-height:18px;border-radius:var(--fi-radius-xs)!important}
+@keyframes fi59Shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* Unified Company Masthead + KPI Strip + Provenance & Sync Pills */
+.company-context{background:linear-gradient(135deg,#ffffff 0%,#f7f9fc 100%);border:1px solid var(--fi-cloud-200);border-top:3px solid var(--fi-navy-900);box-shadow:var(--fi-shadow-sm);padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.context-title{color:var(--fi-navy-950);font-size:22px;font-weight:750;letter-spacing:-.03em}
+.context-name small{color:var(--fi-ink-600);font-size:12.5px}
+.badge{background:var(--fi-steel-100);border:1px solid #c9dcef;color:var(--fi-steel-600);font-weight:650;font-size:11.5px;padding:4px 10px}
+.fi59-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-size:11px;font-weight:650;border:1px solid transparent;white-space:nowrap}
+.fi59-pill-confirmed{background:var(--fi-sage-100);color:var(--fi-sage-700);border-color:#c1dfd5}
+.fi59-pill-estimated{background:var(--fi-amber-100);color:var(--fi-amber-700);border-color:#edd3a6}
+.fi59-pill-missing{background:var(--fi-cloud-100);color:var(--fi-ink-600);border-color:var(--fi-cloud-200)}
+.fi59-pill-risk{background:var(--fi-rose-100);color:var(--fi-rose-700);border-color:#efc2c5}
+.fi59-pill-sync{background:var(--fi-steel-100);color:var(--fi-steel-600);border-color:#c9dcef}
+.fi59-header-strip{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:12px;margin-top:4px;border-top:1px solid var(--fi-cloud-200)}
+.fi59-kpi-box{background:var(--fi-white);border:1px solid var(--fi-cloud-200);border-radius:var(--fi-radius-sm)!important;padding:9px 12px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fi59-kpi-box span{font-size:11px;color:var(--fi-ink-600);font-weight:600}
+.fi59-kpi-val{font-size:16px;font-weight:700;color:var(--fi-navy-950)}
+.fi59-kpi-val.fi59-missing{color:var(--fi-ink-400)}
+.fi59-legend-row{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;color:var(--fi-ink-600)}
+
+/* Metrics, Tables, DuPont & Charts */
+.metrics,.ov-kpis,.ar-summary{border:1px solid var(--fi-cloud-200);background:var(--fi-white);box-shadow:var(--fi-shadow-xs)}
+.metric,.ov-kpi,.ar-summary>div{border-color:var(--fi-cloud-200)!important;transition:background-color var(--fi-dur-fast) var(--fi-ease)}
+.metric:hover,.ov-kpi:hover{background:#fafcff}
+.metric strong,.ov-kpi strong,.ar-summary strong{color:var(--fi-navy-950)}
+.tablewrap,.f13-scroll{border:1px solid var(--fi-cloud-200);background:var(--fi-white);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tablewrap th,.f13-scroll th{background:var(--fi-cloud-100);color:var(--fi-navy-900);font-weight:700;font-size:12px;border-bottom:1px solid var(--fi-cloud-300)}
+.tablewrap tbody tr:nth-child(even),.f13-scroll tbody tr:nth-child(even){background:#fafbfd}
+.tablewrap tbody tr:hover,.f13-scroll tbody tr:hover{background:var(--fi-steel-100)}
+td.fi59-missing,strong.fi59-missing{color:var(--fi-ink-400)!important}
+td.fi59-neg{color:var(--fi-rose-700)}
+.trend-chart .line{stroke:var(--fi-steel-600);stroke-width:2.6}
+.trend-chart .point{fill:var(--fi-navy-900);stroke:#fff;stroke-width:2}
+.cmp-bar{background:var(--fi-steel-600)}.cmp-bar.b{background:var(--fi-sage-600)}
+.cmp-pick{background:var(--fi-cloud-50);border-left-color:var(--fi-steel-600)}.cmp-pick.cmp-b{border-left-color:var(--fi-sage-600)}
+#dupont .metric{position:relative}
+#dupont .metric:nth-child(1)::after,#dupont .metric:nth-child(2)::after{content:"×";position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;display:grid;place-items:center;background:var(--fi-steel-100);color:var(--fi-steel-600);font-size:11px;font-weight:700;border-radius:50%!important;z-index:2}
+#dupont .metric:nth-child(3)::after{content:"=";position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;display:grid;place-items:center;background:var(--fi-sage-100);color:var(--fi-sage-700);font-size:11px;font-weight:700;border-radius:50%!important;z-index:2}
+
+/* Valuation Workspace: Assumptions vs Outputs, Waterfall & Sensitivity Heatmap */
+#valInputs{background:var(--fi-cloud-50);border:1px solid var(--fi-cloud-200);border-radius:var(--fi-radius-md)!important;padding:16px;margin-top:14px}
+#valInputs::before{content:"추정 · 입력 가정 (Assumptions)";display:inline-flex;align-items:center;padding:3px 10px;margin-bottom:10px;background:var(--fi-amber-100);color:var(--fi-amber-700);border:1px solid #edd3a6;border-radius:var(--fi-radius-pill)!important;font-size:11px;font-weight:700}
+#valOutput{margin-top:18px;padding-top:14px;border-top:2px solid var(--fi-steel-600)}
+#valOutput::before{content:"산출 결과 · 민감도 · 브리지 (Outputs)";display:inline-flex;align-items:center;padding:3px 10px;margin-bottom:10px;background:var(--fi-steel-100);color:var(--fi-steel-600);border:1px solid #c9dcef;border-radius:var(--fi-radius-pill)!important;font-size:11px;font-weight:700}
+.fi59-waterfall{background:var(--fi-cloud-50);border:1px solid var(--fi-cloud-200);padding:14px 16px;margin:14px 0}
+.fi59-waterfall-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.fi59-waterfall-head h4{margin:0;font-size:13.5px;color:var(--fi-navy-950);font-weight:700}
+.fi59-wf-rows{display:grid;gap:7px}
+.fi59-wf-row{display:grid;grid-template-columns:minmax(108px,145px) minmax(0,1fr) minmax(78px,100px);align-items:center;gap:10px;font-size:12px}
+.fi59-wf-label{color:var(--fi-ink-700);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi59-wf-track{height:14px;background:var(--fi-cloud-100);border-radius:var(--fi-radius-xs)!important;overflow:hidden;position:relative}
+.fi59-wf-bar{height:100%;border-radius:var(--fi-radius-xs)!important;transition:width var(--fi-dur-base) var(--fi-ease)}
+.fi59-wf-bar.pos{background:var(--fi-steel-600)}
+.fi59-wf-bar.add{background:var(--fi-sage-600)}
+.fi59-wf-bar.sub{background:var(--fi-rose-600)}
+.fi59-wf-bar.tot{background:var(--fi-navy-950)}
+.fi59-wf-val{text-align:right;font-weight:700;color:var(--fi-navy-950)}
+#valSensitivity td.center,#zsensitivity td.fi59-hm-base{background:var(--fi-navy-900)!important;color:#ffffff!important;font-weight:700}
+#valSensitivity td.fi59-hm-high,#zsensitivity td.fi59-hm-high{background:#d4ebe3;color:var(--fi-sage-700);font-weight:600}
+#valSensitivity td.fi59-hm-up,#zsensitivity td.fi59-hm-up{background:#eaf5f1;color:var(--fi-sage-700)}
+#valSensitivity td.fi59-hm-down,#zsensitivity td.fi59-hm-down{background:#fdf0f1;color:var(--fi-rose-700)}
+#valSensitivity td.fi59-hm-low,#zsensitivity td.fi59-hm-low{background:#f8d9dc;color:var(--fi-rose-700);font-weight:600}
+#valSensitivity td.na,#zsensitivity td.fi59-hm-na{background:var(--fi-cloud-100);color:var(--fi-ink-400)}
+
+/* Research Progress & Next Action Strip */
+.fi59-progress{background:linear-gradient(135deg,#f7f9fc 0%,#edf3fa 100%);border:1px solid var(--fi-cloud-200);padding:12px 14px;margin:10px 0 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.fi59-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fi59-step{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:11.5px;font-weight:600;border-radius:var(--fi-radius-pill)!important;background:var(--fi-white);border:1px solid var(--fi-cloud-200);color:var(--fi-ink-600)}
+.fi59-step.done{background:var(--fi-sage-100);border-color:#b8dbcf;color:var(--fi-sage-700)}
+.fi59-step.active{background:var(--fi-steel-100);border-color:var(--fi-steel-500);color:var(--fi-navy-950)}
+#fi13Panel .fi39-research-groups button[aria-pressed="true"],#fi13Panel .f13-tabs button[aria-selected="true"]{background:var(--fi-navy-900);color:#fff;border-color:var(--fi-navy-900)}
+
+/* Audit Status Accenting & Cloud Panel */
+.fi-cloud-panel{border:1px solid var(--fi-cloud-200);background:var(--fi-white);box-shadow:var(--fi-shadow-xs)}
+#altStatus.fi59-zone-safe,#msStatus.fi59-zone-safe{background:var(--fi-sage-100);border-left-color:var(--fi-sage-600);color:var(--fi-sage-700)}
+#altStatus.fi59-zone-grey,#msStatus.fi59-zone-grey{background:var(--fi-amber-100);border-left-color:var(--fi-amber-600);color:var(--fi-amber-700)}
+#altStatus.fi59-zone-risk,#msStatus.fi59-zone-risk{background:var(--fi-rose-100);border-left-color:var(--fi-rose-600);color:var(--fi-rose-700)}
+
+/* Mobile App-Style Navigation Components (Hidden on Desktop) */
+.fi59-mobile-menu-btn,.fi59-bottom-nav,.fi59-subbar,.fi59-backdrop{display:none}
+
+@media(max-width:1150px){
+  :root{--sidebar:220px}
+  header.topbar{padding:14px 18px}
+  main{padding:16px 18px 44px}
+  .fi59-header-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:760px){
+  :root{--sidebar:0px}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:min(84vw,300px);max-width:300px;height:100dvh;z-index:80;transform:translateX(-105%);display:flex!important;flex-direction:column;grid-template-columns:none!important;padding:0!important;border-bottom:0;overflow:hidden!important}
+  body.fi59-drawer-open .sidebar{transform:translateX(0);box-shadow:var(--fi-shadow-md)}
+  .fi59-backdrop{position:fixed;inset:0;background:rgba(11,25,44,.48);z-index:75;opacity:0;pointer-events:none;transition:opacity var(--fi-dur-base) var(--fi-ease)}
+  body.fi59-drawer-open .fi59-backdrop{display:block;opacity:1;pointer-events:auto}
+  .sidebar .nav-item{min-height:44px!important;padding:10px 12px!important;font-size:13.5px}
+  .sidebar .fi59-group-head{min-height:36px;padding:8px 10px 4px}
+  header.topbar{position:sticky;top:0;z-index:40;margin:0;padding:10px 12px;min-height:56px;background:var(--fi-navy-950);color:#ffffff;border-bottom:1px solid var(--fi-navy-800)}
+  .topbar-kicker{color:#9ab6d6}
+  header.topbar h1{color:#ffffff;font-size:16px;line-height:1.25}
+  header.topbar p{display:none!important}
+  #conn{background:rgba(255,255,255,.12);color:#e6eef8;border-color:rgba(255,255,255,.18);font-size:10.5px;padding:4px 8px}
+  .fi59-mobile-menu-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)!important;color:#ffffff!important;flex:0 0 44px;margin-right:4px}
+  .fi59-subbar{display:flex;gap:6px;padding:8px 12px;background:var(--fi-white);border-bottom:1px solid var(--fi-cloud-200);overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+  .fi59-subbar::-webkit-scrollbar{display:none}
+  .fi59-subbar[hidden]{display:none!important}
+  .fi59-subbar button{min-height:44px;padding:8px 14px;flex:0 0 auto;font-size:12.5px;white-space:nowrap}
+  .fi59-subbar button[aria-current="page"]{background:var(--fi-navy-900);color:#ffffff;border-color:var(--fi-navy-900)}
+  main{margin:0;padding:12px 10px 88px}
+  .panel{padding:14px 12px}
+  .company-context{padding:12px}
+  .context-title{font-size:18px}
+  .fi59-header-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fi59-wf-row{grid-template-columns:minmax(84px,112px) minmax(0,1fr) minmax(66px,82px);gap:6px;font-size:11.5px}
+  button,.fi-ui-subnav button,#fi13Panel [data-f13tab],#fi13Panel .fi39-research-groups button,.tabs button{min-height:44px}
+  input,select{min-height:44px;font-size:14px}
+  #dupont .metric::after{display:none!important}
+  .fi59-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(11,25,44,.97);border-top:1px solid var(--fi-navy-800);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(11,25,44,.16)}
+  .fi59-bottom-nav button{min-height:46px;min-width:0;padding:4px 2px;border:0!important;background:transparent!important;color:#9eb5cf;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:var(--fi-radius-sm)!important}
+  .fi59-bottom-nav button svg{width:18px;height:18px;flex:0 0 18px}
+  .fi59-bottom-nav button[aria-current="true"]{color:#ffffff;background:rgba(61,115,168,.35)!important}
+}
+
+@media(max-width:360px){
+  header.topbar{padding:8px 8px;gap:6px}
+  header.topbar h1{font-size:14.5px}
+  #conn{display:none}
+  main{padding:10px 8px 86px}
+  .panel{padding:12px 10px}
+  .fi59-header-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .fi59-kpi-box{padding:7px 8px}
+  .fi59-kpi-val{font-size:14px}
+  .fi59-bottom-nav button{font-size:10px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+}
+</style><script id="fi59Workspace">(()=>{
+ 'use strict';
+ // Progressive webfont loading on HTTPS production only (zero offline/CI blocking)
+ if(location.protocol==='https:'){
+  ['https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css','https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'].forEach(href=>{
+   const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.media='print';l.onload=()=>{l.media='all';};document.head.appendChild(l);
+  });
+ }
+
+ // 1. Re-organize existing 14 nav-item buttons into 7 purpose-driven groups (preserving all DOM buttons & handlers)
+ const groups7=[
+  {id:'workspace',label:'개요 · 워크스페이스',keys:['overview','library']},
+  {id:'research',label:'연구 프로젝트',keys:['research']},
+  {id:'statements',label:'재무제표 · 구조',keys:['statements','common']},
+  {id:'timeseries',label:'시계열 · 실적',keys:['trend','quarter']},
+  {id:'comparison',label:'비교 · 심층',keys:['compare','peers','deep']},
+  {id:'valuation',label:'가치평가 · 시장',keys:['valuation','market']},
+  {id:'auditreport',label:'감사 · 보고서',keys:['auditRisk','report']}
+ ];
+ const nav=document.querySelector('.sidebar nav');
+ const navButtons=new Map();
+ if(nav){
+  [...nav.querySelectorAll('.nav-item[data-target]')].forEach(b=>navButtons.set(b.dataset.target,b));
+  [...nav.querySelectorAll('.fi39-nav-label')].forEach(el=>el.remove());
+  for(const g of groups7){
+   const wrap=document.createElement('div');
+   wrap.className='fi59-group';
+   wrap.dataset.group=g.id;
+   const head=document.createElement('button');
+   head.type='button';
+   head.className='fi59-group-head';
+   head.setAttribute('aria-expanded','true');
+   head.innerHTML=`<span>${g.label}</span><span class="fi59-chev" aria-hidden="true">▾</span>`;
+   const items=document.createElement('div');
+   items.className='fi59-group-items';
+   for(const k of g.keys){
+    const btn=navButtons.get(k);
+    if(btn)items.appendChild(btn);
+   }
+   head.addEventListener('click',()=>{
+    const collapsed=wrap.dataset.collapsed==='true';
+    wrap.dataset.collapsed=collapsed?'false':'true';
+    head.setAttribute('aria-expanded',collapsed?'true':'false');
+   });
+   wrap.append(head,items);
+   nav.appendChild(wrap);
+  }
+ }
+
+ // 2. Mobile App-Style Navigation: Drawer Toggle + Backdrop + Group Sibling Sub-bar + Bottom Tab Bar
+ const topbar=document.querySelector('header.topbar');
+ const backdrop=document.createElement('div');
+ backdrop.className='fi59-backdrop';
+ document.body.appendChild(backdrop);
+
+ const setDrawer=open=>{
+  document.body.classList.toggle('fi59-drawer-open',open);
+  menuBtn.setAttribute('aria-expanded',String(open));
+ };
+ const menuBtn=document.createElement('button');
+ menuBtn.type='button';
+ menuBtn.id='fi59DrawerToggle';
+ menuBtn.className='fi59-mobile-menu-btn';
+ menuBtn.setAttribute('aria-label','전체 메뉴 열기');
+ menuBtn.setAttribute('aria-expanded','false');
+ menuBtn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+ if(topbar)topbar.prepend(menuBtn);
+ menuBtn.addEventListener('click',()=>setDrawer(!document.body.classList.contains('fi59-drawer-open')));
+ backdrop.addEventListener('click',()=>setDrawer(false));
+
+ const subbar=document.createElement('div');
+ subbar.id='fi59SubBar';
+ subbar.className='fi59-subbar';
+ subbar.setAttribute('role','navigation');
+ subbar.setAttribute('aria-label','하위 메뉴');
+ if(topbar)topbar.after(subbar);
+
+ const bottomNav=document.createElement('nav');
+ bottomNav.id='fi59BottomNav';
+ bottomNav.className='fi59-bottom-nav';
+ bottomNav.setAttribute('aria-label','모바일 빠른 메뉴');
+ const bottomTabs=[
+  {id:'overview',label:'개요',targets:['overview','library'],icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {id:'statements',label:'재무',targets:['statements','common','trend','quarter','compare','peers','deep'],icon:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8'},
+  {id:'valuation',label:'평가',targets:['valuation','market'],icon:'M5 2h14v20H5zM8 6h8M8 11h2M14 11h2M8 15h2M14 15h2'},
+  {id:'research',label:'연구',targets:['research','auditRisk','report'],icon:'M3 7h7l2 2h9v11H3zM3 7V4h7l2 3'},
+  {id:'menu',label:'메뉴',targets:[],icon:'M4 7h16M4 12h16M4 17h16'}
+ ];
+ const bottomBtns=bottomTabs.map(t=>{
+  const b=document.createElement('button');
+  b.type='button';
+  b.dataset.fi59tab=t.id;
+  b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${t.icon}"/></svg><span>${t.label}</span>`;
+  b.addEventListener('click',()=>{
+   if(t.id==='menu'){setDrawer(!document.body.classList.contains('fi59-drawer-open'));return;}
+   setDrawer(false);
+   navButtons.get(t.id)?.click();
+  });
+  bottomNav.appendChild(b);
+  return {tab:t,el:b};
+ });
+ document.body.appendChild(bottomNav);
+
+ function activeTarget(){
+  return document.querySelector('.sidebar .nav-item[aria-current="page"]')?.dataset.target||'overview';
+ }
+ function syncNavUi(){
+  const cur=activeTarget();
+  const grp=groups7.find(g=>g.keys.includes(cur))||groups7[0];
+  // Expand active group in sidebar
+  const grpEl=document.querySelector(`.sidebar .fi59-group[data-group="${grp.id}"]`);
+  if(grpEl){grpEl.dataset.collapsed='false';grpEl.querySelector('.fi59-group-head')?.setAttribute('aria-expanded','true');}
+  // Update bottom nav active state
+  bottomBtns.forEach(({tab,el})=>el.setAttribute('aria-current',tab.targets.includes(cur)?'true':'false'));
+  // Update mobile sibling sub-bar
+  if(grp.keys.length>1){
+   subbar.hidden=false;
+   subbar.replaceChildren(...grp.keys.map(k=>{
+    const orig=navButtons.get(k);
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=orig?.textContent?.trim()||k;
+    if(k===cur)b.setAttribute('aria-current','page');
+    b.addEventListener('click',()=>orig?.click());
+    return b;
+   }));
+  }else{
+   subbar.hidden=true;
+  }
+  // Trigger subtle GPU page reveal without layout shift
+  document.querySelectorAll(`main [data-page="${cur}"]:not([hidden])`).forEach(el=>{
+   el.classList.remove('fi59-page-enter');
+   void el.offsetWidth;
+   el.classList.add('fi59-page-enter');
+  });
+ }
+
+ navButtons.forEach(b=>b.addEventListener('click',()=>{setDrawer(false);requestAnimationFrame(syncNavUi);}));
+
+ // 3. Unified Company Masthead KPI Strip + Provenance Legend + Sync Status Badge
+ const ctxBox=document.querySelector('.company-context');
+ let kpiStrip=null,syncBadge=null;
+ if(ctxBox){
+  syncBadge=document.createElement('span');
+  syncBadge.id='fi59SyncBadge';
+  syncBadge.className='fi59-pill fi59-pill-sync';
+  syncBadge.textContent='로컬 모드';
+  const toggleBtn=document.getElementById('companyToggle');
+  if(toggleBtn)ctxBox.insertBefore(syncBadge,toggleBtn); else ctxBox.appendChild(syncBadge);
+
+  const legend=document.createElement('div');
+  legend.className='fi59-legend-row';
+  legend.innerHTML='<span class="fi59-pill fi59-pill-confirmed">확정 · 공시 원자료</span><span class="fi59-pill fi59-pill-estimated">추정 · 사용자 가정</span><span class="fi59-pill fi59-pill-missing">— 결측 (0 아님)</span>';
+  ctxBox.appendChild(legend);
+
+  kpiStrip=document.createElement('div');
+  kpiStrip.id='fi59HeaderKpis';
+  kpiStrip.className='fi59-header-strip';
+  ctxBox.appendChild(kpiStrip);
+ }
+
+ function refreshHeaderKpis(){
+  if(!kpiStrip)return;
+  try{
+   const z=typeof analyze==='function'&&Array.isArray(data)?analyze(data):null;
+   const mMap=z?Object.fromEntries(z.metrics.map(([k,v])=>[k,v])):{};
+   const rev=z&&!z.mixed&&z.a?.rev?.v!=null?(info?.currency==='KRW'?(z.a.rev.v/1e8).toLocaleString('ko-KR',{maximumFractionDigits:1})+' 억원':z.a.rev.v.toLocaleString('ko-KR')):null;
+   const fmtP=v=>Number.isFinite(v)?v.toFixed(2)+'%':null;
+   const items=[
+    ['매출액 (공시)',rev],
+    ['영업이익률',fmtP(mMap['영업이익률'])],
+    ['ROE',fmtP(mMap['ROE'])],
+    ['부채비율',fmtP(mMap['부채비율'])]
+   ];
+   kpiStrip.innerHTML=items.map(([lbl,val])=>`<div class="fi59-kpi-box"><span>${lbl}</span><strong class="fi59-kpi-val${val===null?' fi59-missing':''}">${val??'—'}</strong></div>`).join('');
+  }catch{}
+  if(syncBadge){
+   const cloudMode=document.getElementById('fiCloudMode')?.textContent?.trim();
+   const cloudStat=document.getElementById('fiCloudStatus')?.textContent?.trim()||'';
+   if(cloudMode){
+    syncBadge.textContent=cloudMode;
+    syncBadge.className='fi59-pill '+(cloudMode.includes('충돌')||cloudMode.includes('오류')?'fi59-pill-risk':cloudMode.includes('오프라인')||cloudMode.includes('대기')?'fi59-pill-estimated':'fi59-pill-confirmed');
+   }else{
+    syncBadge.textContent=cloudStat.includes('로컬')?'로컬 모드 · 안전 격리':'로컬 모드';
+    syncBadge.className='fi59-pill fi59-pill-sync';
+   }
+  }
+ }
+
+ // 4. Research Project Progress & Next-Action Banner (read-only state reflection)
+ const researchPanel=document.getElementById('fi13Panel');
+ let progressEl=null;
+ if(researchPanel){
+  progressEl=document.createElement('div');
+  progressEl.id='fi59ResearchProgress';
+  progressEl.className='fi59-progress';
+  const statusEl=document.getElementById('f13Status');
+  if(statusEl)statusEl.after(progressEl);
+ }
+ function refreshResearchProgress(){
+  if(!progressEl)return;
+  const hasProj=Boolean(document.getElementById('f13Projects')?.value)||(document.getElementById('f13Status')?.textContent||'').includes('저장 완료');
+  const hasVal=(document.getElementById('f42Status')?.textContent||'').includes('일치')||(document.getElementById('x50TestStatus')?.textContent||'').includes('통과');
+  const hasAuditVal=Boolean((document.getElementById('valueOut')?.textContent||'').trim()||(document.getElementById('findingTable')?.textContent||'').trim());
+  const hasRep=Boolean((document.getElementById('x50Preview')?.textContent||'').trim()||(document.getElementById('f13ReportOut')?.textContent||'').trim());
+  const steps=[
+   {n:'① 공시 캡처',done:hasProj,action:()=>document.getElementById('f13Capture')?.click(),cta:'현재 공시 캡처 시작'},
+   {n:'② 검증·대사',done:hasVal,action:()=>document.querySelector('#fi13Panel [data-f13tab="validation"]')?.click(),cta:'데이터 검증 이동'},
+   {n:'③ 감사·평가',done:hasAuditVal,action:()=>document.querySelector('#fi13Panel [data-f13tab="advancedvalue"]')?.click(),cta:'고급 가치평가 이동'},
+   {n:'④ 최종 보고서',done:hasRep,action:()=>document.querySelector('#fi13Panel [data-f13tab="review50"]')?.click(),cta:'최종 보고서 이동'}
+  ];
+  const next=steps.find(s=>!s.done)||steps[3];
+  progressEl.innerHTML=`<div class="fi59-steps">${steps.map(s=>`<span class="fi59-step ${s.done?'done':s===next?'active':''}">${s.done?'✓ ':''}${s.n}</span>`).join('')}</div><button type="button" class="primary" id="fi59NextStepBtn">${next.cta}</button>`;
+  document.getElementById('fi59NextStepBtn')?.addEventListener('click',next.action);
+ }
+
+ // 5. DCF Waterfall (read-only from computed valResult) & Sensitivity Heatmap (preserves exact text)
+ function refreshValuationVisuals(){
+  const valOut=document.getElementById('valOutput');
+  if(valOut&&!valOut.hidden&&typeof valResult==='object'&&valResult){
+   let wf=document.getElementById('fi59ValWaterfall');
+   if(!wf){
+    wf=document.createElement('div');
+    wf.id='fi59ValWaterfall';
+    wf.className='fi59-waterfall';
+    const cards=document.getElementById('valCards');
+    if(cards)cards.after(wf);
+   }
+   const r=valResult,p=r.p||{};
+   const rows=[
+    {label:'명시적 FCFF PV',val:r.pv,cls:'pos'},
+    {label:'영구가치 PV',val:r.tv,cls:'pos'},
+    {label:'영업가치 (EV)',val:r.ev,cls:'tot'}
+   ];
+   if(r.bridge){
+    rows.push(
+     {label:'(−) 이자부채',val:-p.debt,cls:'sub'},
+     {label:'(+) 비영업자산',val:p.nonop,cls:'add'},
+     {label:'(−) 기타 청구권',val:-p.claims,cls:'sub'},
+     {label:'보통주 지분가치',val:r.equity,cls:'tot'}
+    );
+   }
+   const maxAbs=Math.max(1,...rows.map(x=>Math.abs(x.val||0)));
+   const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})+'억':'—';
+   wf.innerHTML=`<div class="fi59-waterfall-head"><h4>DCF 영업가치 → 보통주 지분가치 워터폴</h4><span class="fi59-pill fi59-pill-estimated">단위: 억원 · 가정 기반 추정</span></div><div class="fi59-wf-rows">${rows.map(x=>`<div class="fi59-wf-row"><span class="fi59-wf-label">${x.label}</span><div class="fi59-wf-track"><div class="fi59-wf-bar ${x.cls}" style="width:${Math.min(100,Math.max(2,Math.abs(x.val||0)/maxAbs*100)).toFixed(1)}%"></div></div><span class="fi59-wf-val">${fmt(x.val)}</span></div>`).join('')}</div>`;
+  }
+  applyHeatmap(document.getElementById('valSensitivity'));
+  applyHeatmap(document.getElementById('zsensitivity'));
+ }
+
+ function parseKoNum(txt){
+  const t=String(txt||'').trim();
+  if(!t||t==='—'||t==='부적합')return null;
+  const n=Number(t.replace(/,/g,''));
+  return Number.isFinite(n)?n:null;
+ }
+ function applyHeatmap(container){
+  if(!container)return;
+  const rows=[...container.querySelectorAll('tbody tr')];
+  if(!rows.length)return;
+  const centerCell=container.querySelector('td.center')||rows[Math.floor(rows.length/2)]?.querySelectorAll('td')?.[Math.floor((rows[0]?.querySelectorAll('td')?.length||1)/2)];
+  const baseVal=centerCell?parseKoNum(centerCell.textContent):null;
+  if(centerCell&&!centerCell.classList.contains('center'))centerCell.classList.add('fi59-hm-base');
+  rows.forEach(tr=>{
+   tr.querySelectorAll('td').forEach(td=>{
+    td.classList.remove('fi59-hm-high','fi59-hm-up','fi59-hm-down','fi59-hm-low','fi59-hm-na');
+    if(td===centerCell)return;
+    const v=parseKoNum(td.textContent);
+    if(v===null){td.classList.add('fi59-hm-na');return;}
+    if(baseVal===null||baseVal===0)return;
+    const diff=(v-baseVal)/Math.abs(baseVal);
+    if(diff>=0.12)td.classList.add('fi59-hm-high');
+    else if(diff>0.01)td.classList.add('fi59-hm-up');
+    else if(diff<=-0.12)td.classList.add('fi59-hm-low');
+    else if(diff<-0.01)td.classList.add('fi59-hm-down');
+   });
+  });
+ }
+
+ // 6. Audit Zone & Missing Value Visual Styling
+ function refreshAuditAndCells(){
+  for(const id of ['altStatus','msStatus']){
+   const el=document.getElementById(id);
+   if(!el)continue;
+   const t=el.textContent||'';
+   el.classList.remove('fi59-zone-safe','fi59-zone-grey','fi59-zone-risk');
+   if(t.includes('저위험')||t.includes('기준 이내'))el.classList.add('fi59-zone-safe');
+   else if(t.includes('회색')||t.includes('보류'))el.classList.add('fi59-zone-grey');
+   else if(t.includes('부실')||t.includes('초과'))el.classList.add('fi59-zone-risk');
+  }
+  document.querySelectorAll('.tablewrap td,.metric strong,.ov-kpi strong').forEach(el=>{
+   const t=(el.textContent||'').trim();
+   el.classList.toggle('fi59-missing',t==='—');
+   if(el.tagName==='TD')el.classList.toggle('fi59-neg',/^[-−]\d/.test(t));
+  });
+ }
+
+ // Coalesced microtask observer (flushes before paint with zero flicker, zero duplicate renders, and full WebKit reliability)
+ let pending=false;
+ function scheduleRefresh(){
+  if(pending)return;
+  pending=true;
+  Promise.resolve().then(()=>{
+   pending=false;
+   refreshHeaderKpis();
+   refreshResearchProgress();
+   refreshValuationVisuals();
+   refreshAuditAndCells();
+  });
+ }
+ const mo=new MutationObserver(scheduleRefresh);
+ ['title','ovKpis','valCards','valSensitivity','zsensitivity','f13Status','f42Status','x50TestStatus','altStatus','msStatus','fiCloudStatus','fiCloudMode'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)mo.observe(el,{childList:true,subtree:true,characterData:true});
+ });
+ syncNavUi();
+ scheduleRefresh();
+})();
+</script></body></html>

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
 
-본 문서는 `FINANCIAL INTELLIGENCE · V58.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V59.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
 
 ---
 
@@ -20,21 +20,27 @@
 ```
 
 ### 구현 특성
-- **단일 파일 SPA**: `index.html`(1,792줄, 약 779 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`), 독립 IIFE `<script>` 블록이 순차 적재된다.
+- **단일 파일 SPA**: `index.html`(2,374줄, 약 803 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`, `fi59Design`), 독립 IIFE `<script>` 블록(`fi39Navigation`, `fi59Workspace` 등)이 순차 적재된다.
 - **무빌드 구조**: Node/Vite/Webpack 번들러 없이 브라우저가 직접 실행한다(**모듈화 빌드 파이프라인 미구현**).
 
 ---
 
 ## 2. UI 내비게이션 및 주요 기능 영역
 
-`V39` 내비게이션 레이어(`fi39Navigation`, `index.html` L1777~1791)가 14개 최상위 페이지(`pages`, L500)를 4개 그룹으로 구성한다.
+`V59.0` 프레젠테이션·워크스페이스 레이어(`fi59Design`, `fi59Workspace`, `index.html` L1792~2374)가 기존 14개 페이지(`pages`, L500)와 DOM 계약을 보존한 채 목적별 7개 그룹으로 재구성한다.
 
-| 사이드바 그룹 | 페이지 키 (`data-page`) | 패널 ID / 주요 역할 |
+| 사이드바 7그룹 | 페이지 키 (`data-page`) | 패널 ID / 주요 역할 |
 | --- | --- | --- |
-| **워크스페이스** | `overview`, `research`, `library` | 기업 개요(`ovPerformance`), 연구 프로젝트·모의감사(`fi13Panel`), 관심기업·이력(`libPanel`) |
-| **재무 분석** | `statements`, `common`, `trend`, `quarter`, `compare`, `peers`, `deep` | 원자료 재무제표·계정 매핑, 공통형·추세형(`csPanel`), 5개년 추세(`trendPanel`), 분기(`quarterPanel`), 비교(`comparePanel`), 동종기업(`peerPanel`), 심화 분석(`advancedPanel`) |
-| **감사 및 가치평가** | `auditRisk`, `market`, `valuation` | 감사위험·Altman/Beneish(`auditRiskPanel`), 시장/주가(`marketPanel`), DCF·상대가치·시나리오(`valPanel`) |
-| **문서** | `report` | 통합 보고서 미리보기·인쇄·HTML 내보내기(`reportPanel`) |
+| **개요 · 워크스페이스** | `overview`, `library` | 기업 개요(`ovPerformance`), 관심기업·이력(`libPanel`) |
+| **연구 프로젝트** | `research` | 연구 프로젝트·모의감사·진행 상태 배너(`fi13Panel`) |
+| **재무제표 · 구조** | `statements`, `common` | 원자료 재무제표·계정 매핑, 공통형·추세형(`csPanel`) |
+| **시계열 · 실적** | `trend`, `quarter` | 5개년 추세(`trendPanel`), 분기·TTM(`quarterPanel`) |
+| **비교 · 심층** | `compare`, `peers`, `deep` | 기업 비교(`comparePanel`), 산업 비교(`peerPanel`), 심층·DuPont(`advancedPanel`) |
+| **가치평가 · 시장** | `valuation`, `market` | DCF·워터폴·5×5 민감도 히트맵(`valPanel`), 주가·시장지표(`marketPanel`) |
+| **감사 · 보고서** | `auditRisk`, `report` | 감사위험·Altman/Beneish(`auditRiskPanel`), 통합 보고서(`reportPanel`) |
+
+- **모바일 앱형 내비게이션 (`≤760px`)**: 상단 드로어 토글(`#fi59DrawerToggle`), 그룹 형제 서브바(`#fi59SubBar`), 하단 5탭 바(`#fi59BottomNav`), 터치 영역 44px 이상.
+- **마이크로태스크 병합 (`scheduleRefresh`)**: `MutationObserver` 변경을 단일 마이크로태스크로 병합해 헤더 KPI(`#fi59HeaderKpis`), 연구 진행 바(`#fi59ResearchProgress`), DCF 워터폴(`#fi59ValWaterfall`), 민감도 히트맵을 중복 렌더링·깜빡임 없이 동기화한다.
 
 ### 연구 프로젝트(`#fi13Panel`) 내부 업무 그룹
 - **연구·데이터**: `coverage`, `validation`, `analysis`
@@ -62,11 +68,11 @@
 | V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
 | V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
 
-### 자동 회귀 검증 계층 (V58.0 추가)
-- `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Playwright 테스트 구성 (`*.supabase.co` 요청 차단으로 운영 DB 격리).
+### 자동 회귀 검증 계층 (V58.0 구축 · V59.0 확장)
+- `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit Playwright 테스트 구성 (`*.supabase.co` 요청 차단으로 운영 DB 격리).
 - `tests/fixtures/financial-validation.json`: 100% 합성 데이터 + 독립 수기 검산값(Python `Decimal`).
-- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, PC/모바일 오류 및 레이아웃 검증.
-- `.github/workflows/ci-validation.yml`: PR·Push 시 자동 실행 CI.
+- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, V59.0 UI/UX·멀티 뷰포트(`1440/1024/430/390/320px`)·모바일 터치 44px+·reduced-motion 검증.
+- `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 32건 자동 실행 CI.
 
 ### 미구현 기능 (명시적 구분)
 - **Piotroski F-Score**: 미구현
