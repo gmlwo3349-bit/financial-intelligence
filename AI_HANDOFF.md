@@ -144,3 +144,25 @@
 - **다음 재개 지점**:
   1. `feat/v60.1-palette-search-transitions` PR 검토, GitHub Actions CI(52건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 대시보드 점검 수행.
+
+### 2026-12-04 | Antigravity | `feat/v61-arch-perf`
+- **기준 커밋**: `main` (`1a7179f`, PR #5 병합 후) 기준 분기
+- **완료 작업**:
+  - `docs/ADR-001-no-build-modularization.md` 작성(무빌드 정적 파일 점진 분리 및 활성 페이지 지연 갱신, `fi13Script` 분리는 Phase 2 보류).
+  - `styles/fi-theme.css`: `<body>` 내 5개 `<style>` 블록(`fi13css` → `fi39Design` → `fi42Buttons` → `fi59Design` → `fi601Theme`)을 원본 캐스케이드 순서대로 통합하여 `<head>` 단일 로드(`<body>` `<style>` 0개).
+  - `scripts/fi-workspace.js`: `fi59Workspace` 외부화(`defer`) + 활성 페이지 지연 갱신(`window.fi61Perf`), 동일 HTML 쓰기 생략, 동일 그룹 서브바 버튼 재사용, 활성 페이지 범위 셀 스캔.
+  - `scripts/fi-integrity.js`: `fi60Integrity` 무변경 외부화(`defer`).
+  - `tests/perf-v61.spec.js` 추가 및 WebKit CI 포함(총 60건 CI 통합).
+  - `index.html` 경량화(`2,571줄 833 KB` → `1,756줄 770 KB`), 버전 `V61.0` 및 문서 6종 동기화(V60.1 색상/UX·금융 계산·`fi601Search`·저장소 키·`cloud-config.js`·`README.md` 보존).
+- **검증 결과 및 전후 성능 (3회 반복 중앙값)**:
+  - `npm test` (Chromium + WebKit, PC·모바일): **60/60 PASS** (`1.4m`, JS/콘솔 오류 0건).
+  - **Mobile WebKit (`390×844`)**: 초기 기동 `DCL/load` `1,216ms / 1,216ms` → **`893ms / 898ms`** (`-26.6%`).
+  - **Desktop Chromium (`1440×900`)**: `DCL/load` `359ms / 378ms` → **`335ms / 347ms`** (`-6.7% / -8.2%`), `#demo` 렌더 완료 `45.5ms` → **`38.6ms`** (`-15.2%`), 5페이지 연속 전환 `72.8ms` → **`66.3ms`** (`-8.9%`).
+  - **DOM `innerHTML` 쓰기**: 부트 `67회 (45,418 B)` → `66회 (45,146 B)`, `#demo` 로드 `55회 (42,066 B)` → `53회 (41,416 B)`(숨김 패널 갱신 생략).
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - Supabase 서버 측 RLS 정책 및 Edge Function(`fi-api`) 설정은 저장소 외부 관리로 운영자 직접 점검 필요.
+  - `fi13Script`(`274 KB`) 지연 초기화·모듈 분리는 Phase 2(별도 승인 후) 대상.
+- **다음 재개 지점**:
+  1. `feat/v61-arch-perf` PR 검토, GitHub Actions CI(60건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정, 운영자 Supabase 점검 및 Phase 2(`fi13Script`) 진행 여부 결정.

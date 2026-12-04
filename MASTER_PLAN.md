@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V60.1`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V60.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V61.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V61.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -24,24 +24,24 @@
 
 ---
 
-## Phase 2. 데이터 무결성·보안 경계·복구 신뢰성 및 검색/테마 정제 (V60.0 병합 · V60.1 PR 대기)
+## Phase 2. 데이터 무결성·보안 경계·복구 신뢰성 및 검색/테마 정제 (V60.0–V60.1 병합 완료)
 
 목표: 공시 무결성, 백업/복원 원자성, 동기화 실패·오프라인 격리를 강화하고 V58 팔레트 복원 및 기업 검색 응답 지연을 최적화한다.
 
 - [x] **데이터 무결성·복구·보안 경계 감사 (V60.0, `8b17871`, PR #4 병합)**: `fi60ValidateFiling`, `apply()` 원자적 롤백, 오프라인/BOM 가드, [SECURITY.md](SECURITY.md) 2.3항 감사표 및 44/44 CI.
-- [x] **V58 팔레트 복원·기업 검색 최적화·Apple 스타일 전환 (V60.1, PR 대기)**: V58 차콜/뉴트럴 팔레트 복원(V59 7그룹·모바일 레이아웃 유지), `fi601Search` 캐시(`<100ms`)·디바운스·정확 일치 랭킹·stale 차단·재무 조회 분리 및 52/52 CI.
+- [x] **V58 팔레트 복원·기업 검색 최적화·Apple 스타일 전환 (V60.1, `1a7179f`, PR #5 병합)**: V58 차콜/뉴트럴 팔레트 복원(V59 7그룹·모바일 레이아웃 유지), `fi601Search` 캐시(`<100ms`)·디바운스·정확 일치 랭킹·stale 차단·재무 조회 분리 및 52/52 CI.
 - [ ] **운영자 Supabase 대시보드 직접 점검**: 실제 DB RLS 정책 및 `fi-api` Edge Function JWT/CORS/Rate Limit 확인(저장소 외부)
 - [ ] **실서비스 연동 수동 스모크 테스트 절차 정립**: Open DART 조회·로그인·동기화 배포 전 점검 체크리스트
 
 ---
 
-## Phase 3. 단일 파일 구조(`index.html`) 점진적 모듈화 검토 (미구현 · 사전 합의 필요)
+## Phase 3. 무빌드 점진적 모듈화 및 성능 최적화 (V61.0 Phase 1 PR 대기)
 
-목표: 779 KB 단일 파일의 유지보수 및 충돌 리스크를 완화하되, GitHub Pages 무빌드 배포의 단순성을 해치지 않는 방안을 검토한다.
+목표: GitHub Pages 무빌드 배포의 단순성을 유지하면서 테마·워크스페이스·무결성 레이어를 점진 분리하고 Mobile WebKit 초기 기동 및 비활성 패널 갱신 비용을 절감한다.
 
-- [ ] **아키텍처 의사결정(ADR)**: 무빌드 ES Modules 분리 vs 경량 번들러 도입 여부 결정 (사용자 승인 필수)
-- [ ] **단계적 분리 후보** (Phase 1 CI 확보 이후에만 착수):
-  1. 스타일 레이어 분리 (`styles/`)
+- [x] **아키텍처 의사결정([ADR-001](docs/ADR-001-no-build-modularization.md))**: 무빌드 정적 파일 점진 분리 채택 및 Phase 1 구현 (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js`, 활성 페이지 지연 갱신, 60/60 CI)
+- [ ] **Phase 2 후보 (별도 승인 후 착수)**:
+  1. 연구 엔진(`fi13Script`, 274 KB) 지연 초기화 및 모듈 분리 검토
   2. 순수 금융 계산 엔진 분리 (`valModel`, `zwacc`/`zdcf`, `altCalculate`, `msRun` 등)
   3. 모의감사·테스트 모듈 분리 (`f15`~`f22`, `v54Model`, `x50*`)
   4. 클라우드 동기화 모듈 분리 (`fi_workspace`, `fi_research_workspace_v41`, `fiCloudApi`)

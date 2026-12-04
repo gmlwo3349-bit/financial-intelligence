@@ -10,7 +10,27 @@
 
 ---
 
-## [V60.1] — 2026-12-04 (`feat/v60.1-palette-search-transitions`, PR 검토 대기)
+## [V61.0] — 2026-12-04 (`feat/v61-arch-perf`, PR 검토 대기)
+
+### Added (No-Build Modularization Phase 1 · Active-Page Lazy Refresh · ADR-001)
+- **`docs/ADR-001-no-build-modularization.md`**: GitHub Pages 무빌드 정적 파일 점진 분리 및 활성 페이지 지연 갱신 아키텍처 의사결정 기록(`fi13Script` 분리는 Phase 2 보류).
+- **`styles/fi-theme.css`**: `<body>` 내 5개 `<style>` 블록(`fi13css` → `fi39Design` → `fi42Buttons` → `fi59Design` → `fi601Theme`)을 원본 캐스케이드 순서대로 통합하여 `<head>`에서 단일 로드(`<body>` `<style>` 0개).
+- **`scripts/fi-workspace.js`**: `fi59Workspace` 외부화(`defer`) + 활성 페이지 지연 갱신(`window.fi61Perf`), 동일 HTML 문자열 쓰기 생략, 동일 그룹 내 모바일 서브바 버튼 재사용, 활성 페이지 범위 셀 스캔.
+- **`scripts/fi-integrity.js`**: V60.0 `fi60Integrity`(`window.fi60ValidateFiling`, `window.fi60Audit`) 무변경 외부화(`defer`).
+- **`tests/perf-v61.spec.js`**: 외부 CSS/JS 로드, `<body>` `<style>` 0개, CSS 캐스케이드·전역 API 보존, 숨김 패널 지연 갱신·전환 시 플러시 및 보고서/내보내기 정합성 회귀 테스트(Chromium + WebKit, 총 60건 CI 통합).
+
+### Performance (3회 반복 중앙값, `BEFORE_V60.1` vs `AFTER_V61.0`)
+- **Mobile WebKit (`390×844`)**: 초기 기동 `DCL/load` `1,216ms / 1,216ms` → **`893ms / 898ms`** (`-26.6%`).
+- **Desktop Chromium (`1440×900`)**: `DCL/load` `359ms / 378ms` → **`335ms / 347ms`** (`-6.7% / -8.2%`), `#demo` 렌더 완료 `45.5ms` → **`38.6ms`** (`-15.2%`), 5페이지 연속 전환 `72.8ms` → **`66.3ms`** (`-8.9%`).
+- **DOM `innerHTML` 쓰기**: 부트 `67회 (45,418 B)` → `66회 (45,146 B)`, `#demo` 로드 `55회 (42,066 B)` → `53회 (41,416 B)`(숨김 패널 `research`/`valuation`/`auditRisk` 갱신 생략).
+
+### Changed
+- `index.html`: `2,571줄 (833 KB)` → `1,756줄 (770 KB)` 경량화 및 버전 표시 5곳 `V60.1` → `V61.0` 갱신(**V60.1 색상/UX·금융 계산·`fi601Search`·저장소 키·Supabase 동기화·`cloud-config.js`·`README.md` 보존**).
+- `package.json`(`61.0.0`, `test:perf`), `playwright.config.js`(WebKit에 V61 테스트 포함), `AGENTS.md`, `AI_HANDOFF.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md` 동기화.
+
+---
+
+## [V60.1] — 2026-12-04 (`1a7179f`, PR #5 병합 완료)
 
 ### Added (V58 Palette Restoration · Optimized Company Search · Apple-inspired Transitions)
 - **`fi601Theme` (`index.html`)**: V59 7그룹 PC 사이드바·모바일 앱형 내비게이션 레이아웃을 유지한 채 V58 차콜/뉴트럴 팔레트(`#292929`, `#282828`, `#464646`, `#555555`, `#f0f0f0`, `#dcdcdc`, `#43877c`, 활성 탭 `#ffffff` 배경 / `#2a2a2a` 텍스트) 복원 및 `cubic-bezier(0.16, 1, 0.3, 1)` 기반 전환(`170ms`/`210ms`)·스켈레톤·`prefers-reduced-motion` 정제.
