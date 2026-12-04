@@ -14,25 +14,28 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V60.1** (`<title>FINANCIAL INTELLIGENCE · V60.1</title>`, `feat/v60.1-palette-search-transitions` PR 대기) |
-| `main` 최신 커밋 | `8b17871` (PR #4 병합 완료, 2026-12-04) |
-| 활성 작업 브랜치 | `feat/v60.1-palette-search-transitions` (`8b17871` 기준 분기) |
+| 운영 기준 버전 | **V61.0** (`<title>FINANCIAL INTELLIGENCE · V61.0</title>`, `feat/v61-arch-perf` PR 대기) |
+| `main` 최신 커밋 | `1a7179f` (PR #5 병합 완료, 2026-12-04) |
+| 활성 작업 브랜치 | `feat/v61-arch-perf` (`1a7179f` 기준 분기) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 52건 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 60건 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
 
 ### 저장소 파일 구성
-- 애플리케이션 파일:
+- 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md)):
   - `README.md` (미수정)
-  - `index.html` (2,570줄, V60.1 표시 갱신 + `fi601Theme` V58 팔레트 복원·전환 정제 + `fi601Search` 캐시/디바운스/정확도 랭킹/stale 차단; V59 7그룹·모바일 레이아웃, V60 무결성, 금융 계산·저장소 키·Supabase 동기화 보존)
+  - `index.html` (1,756줄, 약 752 KB, `<body>` `<style>` 0개, V61.0 표시 갱신; 금융 계산·`fi601Search`·저장소 키·Supabase 동기화 보존)
+  - `styles/fi-theme.css` (`fi13css`·`fi39Design`·`fi42Buttons`·`fi59Design`·`fi601Theme` 원본 캐스케이드 순서 보존 통합)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.0 활성 페이지 지연 갱신 `window.fi61Perf`, `defer`)
+  - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
   - `package.json`, `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`
   - `.github/workflows/ci-validation.yml`
-- 인수인계·거버넌스 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `.github/pull_request_template.md`, `.gitignore`
+- 인수인계·거버넌스·아키텍처 문서:
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
@@ -42,17 +45,18 @@
 
 | 영역 | 상태 | 확인된 범위 / 비고 |
 | --- | :---: | --- |
-| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | 구현됨 (V60.1 정제) | V58 차콜/뉴트럴 팔레트 복원 + V59 PC 7그룹·모바일 앱형 내비게이션(44px+) + Apple 스타일 전환 |
-| 기업 검색 최적화 (`fi601Search`) | **구현됨 (V60.1)** | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회(`/api/financials`) 분리 |
+| 무빌드 점진 모듈화 · 활성 페이지 지연 갱신 | **구현됨 (V61.0 Phase 1)** | `styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js` 분리, Mobile WebKit `DCL/load` `-26.6%` (`1,216ms→893ms`), `fi13Script` 분리는 Phase 2 보류 |
+| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | 구현됨 (V60.1 UX 보존) | V58 차콜/뉴트럴 팔레트 + V59 PC 7그룹·모바일 앱형 내비게이션(44px+) + Apple 스타일 전환 |
+| 기업 검색 최적화 (`fi601Search`) | 구현됨 (V60.1 보존) | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회 분리 |
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
 | 백업 호환성·원자적 복원·충돌/오프라인 격리 | 구현됨 (V60.0 보존) | `FI_WORKSPACE_V1`·`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 롤백, 오프라인 가드, 리비전 충돌 보호 |
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score** | **미구현** | `index.html` 내 관련 구현 없음 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색/팔레트 Playwright CI** | **구현됨 (V60.1 확장)** | Chromium + WebKit, PC·모바일 **52/52 PASS** (오버플로 0px, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 Playwright CI** | **구현됨 (V61.0 확장)** | Chromium + WebKit, PC·모바일 **60/60 PASS** (오버플로 0px, 오류 0건) |
 | **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 감사표 기준 운영자 별도 점검 필요 |
 | **실서비스(DART/Supabase) 자동 통합 테스트** | **미구현** | 로컬·합성 데이터 검증에 한정 (`*.supabase.co` 요청 차단 격리) |
-| **모듈화 번들러/빌드 파이프라인** | **미구현** | 단일 `index.html` 무빌드 정적 배포 구조 유지 |
+| **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
 
 ---
 
@@ -60,7 +64,7 @@
 
 1. **`main` 브랜치 보호 미설정 (높음)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, GitHub Settings에서 PR 필수 및 `Playwright Financial & UI/UX Validation (Chromium + WebKit, PC + Mobile)` 필수 체크 설정이 필요함.
 2. **외부 백엔드 설정 미검증 (높음)**: `fi_workspace`/`fi_research_workspace_v41` DB RLS 정책과 `functions/v1/fi-api` JWT/CORS/Rate Limit/DART 키 보관은 저장소 외부 관리로 코드·CI 검증 불가([SECURITY.md](SECURITY.md) 참조).
-3. **단일 파일(`index.html`, 약 814 KB) 유지보수 리스크 (중간)**: 구조 분리는 사용자 승인(Phase 3 ADR) 전 보류 상태.
+3. **`fi13Script`(`274 KB`) 잔여 결합 리스크 (중간)**: Phase 1에서는 의도적으로 보류하였으며, Phase 2(사용자 승인 후)에 지연 초기화·모듈 분리를 검토한다.
 4. **실서비스 연동 자동 테스트 부재 (낮음)**: Open DART 공시 조회 및 운영 Supabase 동기화는 수동 스모크 테스트 대상.
 5. **과거 Git 이력 제한 (낮음)**: `V9.3.1` 이전 및 일부 중간 버전은 과거 웹 업로드 방식으로 줄 단위 Diff 추적 불가.
 
@@ -68,7 +72,7 @@
 
 ## 4. 다음 세션 재개 지점 (Resume Point)
 
-1. **현재 PR 검토 및 승인 대기**: `feat/v60.1-palette-search-transitions` PR의 CI 결과(Chromium + WebKit 52건), V58 팔레트 복원·검색 지연 단축·전환 효과 확인 → 사용자 승인 후 `main` 병합.
+1. **현재 PR 검토 및 승인 대기**: `feat/v61-arch-perf` PR의 CI 결과(Chromium + WebKit 60건), [ADR-001](docs/ADR-001-no-build-modularization.md), 무빌드 모듈화 및 지연 갱신 벤치마크 확인 → 사용자 승인 후 `main` 병합.
 2. **병합 직후 권장 조치**:
    - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙(PR 필수 + `playwright-validation` Status Check 필수) 활성화.
    - 운영자가 Supabase 대시보드에서 [SECURITY.md](SECURITY.md) 2.3항 미검증 항목(RLS, `fi-api` JWT/CORS/Rate Limit) 직접 점검.
