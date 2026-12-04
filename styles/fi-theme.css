@@ -385,3 +385,11 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
   button:active:not(:disabled){transform:none!important}
 }
 }
+
+/* V61.1 — Safe CSS layout/style containment for Mobile WebKit rendering isolation */
+.tablewrap,
+.fi59-header-strip,
+.fi59-waterfall,
+#fi13Panel [data-f13view] {
+  contain: layout style;
+}

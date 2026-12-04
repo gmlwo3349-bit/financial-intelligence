@@ -1,4 +1,4 @@
-/* FI V59.0–V61.0 — Workspace Navigation & Active-Page Lazy Refresh (extracted per ADR-001) */
+/* FI V59.0–V61.1 — Workspace Navigation, Active-Page Lazy Refresh & Observer Lifecycle (ADR-001/002) */
 (()=>{
  'use strict';
  // Progressive webfont loading on HTTPS production only (zero offline/CI blocking)
@@ -128,7 +128,7 @@
   ctxBox.appendChild(kpiStrip);
  }
 
- // V61.0 Active-page lazy refresh state & telemetry
+ // V61.0–V61.1 Active-page lazy refresh & observer lifecycle telemetry
  const stats={
   flushes:0,
   skippedResearch:0,
@@ -137,7 +137,11 @@
   skippedKpiWrite:0,
   skippedProgressWrite:0,
   skippedWfWrite:0,
-  navSyncs:0
+  navSyncs:0,
+  observerDisconnects:0,
+  observerRebinds:0,
+  activePageTargets:0,
+  forcedReflowAvoided:0
  };
  const dirty={header:true,research:true,valuation:true,audit:true};
  const cellsCleanPages=new Set();
@@ -389,33 +393,37 @@
    subbar.hidden=true;
    lastSubbarGrp='';
   }
-  // Flush any deferred updates for the newly activated page before paint
+  // Rebind active-page MutationObserver & flush deferred updates before paint
+  bindPageObserver(cur);
   flushForPage(cur);
-  // Subtle GPU page reveal (avoid forced reflow when page unchanged)
-  if(cur!==lastEnteredPage){
+  // Subtle GPU page reveal without forced synchronous reflow (V61.1)
+  if(!lastEnteredPage){
    lastEnteredPage=cur;
+   stats.forcedReflowAvoided++;
+  }else if(cur!==lastEnteredPage){
+   const prev=lastEnteredPage;
+   lastEnteredPage=cur;
+   document.querySelectorAll(`main [data-page="${prev}"].fi59-page-enter`).forEach(el=>el.classList.remove('fi59-page-enter'));
    const els=document.querySelectorAll(`main [data-page="${cur}"]:not([hidden])`);
-   els.forEach(el=>el.classList.remove('fi59-page-enter'));
-   if(els.length)void els[0].offsetWidth;
-   els.forEach(el=>el.classList.add('fi59-page-enter'));
+   els.forEach(el=>{
+    el.classList.add('fi59-page-enter');
+    el.addEventListener('animationend',()=>el.classList.remove('fi59-page-enter'),{once:true});
+   });
+   stats.forcedReflowAvoided++;
   }
  }
 
  let rafNav=0;
  navButtons.forEach(b=>b.addEventListener('click',()=>{
   setDrawer(false);
+  if(b.dataset.target)bindPageObserver(b.dataset.target);
   if(rafNav)cancelAnimationFrame(rafNav);
   rafNav=requestAnimationFrame(()=>{rafNav=0;syncNavUi();});
  }));
 
- // Coalesced microtask observer (flushes active page only; hidden panels update on navigation)
- let pending=false;
- function scheduleRefresh(){
-  dirty.header=true;
-  dirty.research=true;
-  dirty.valuation=true;
-  dirty.audit=true;
-  cellsCleanPages.clear();
+ // V61.1 Scoped observer lifecycle: lightweight headerMo + active-page-only pageMo
+ let pending=false,observedPage='',observersConnected=false;
+ function queueFlush(){
   if(pending)return;
   pending=true;
   Promise.resolve().then(()=>{
@@ -423,12 +431,72 @@
    flushForPage(activeTarget());
   });
  }
- const mo=new MutationObserver(scheduleRefresh);
- ['title','ovKpis','valCards','valSensitivity','zsensitivity','f13Status','f42Status','x50TestStatus','altStatus','msStatus','fiCloudStatus','fiCloudMode'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(el)mo.observe(el,{childList:true,subtree:true,characterData:true});
+ function markAllDirty(){
+  dirty.header=true;
+  dirty.research=true;
+  dirty.valuation=true;
+  dirty.audit=true;
+  cellsCleanPages.clear();
+  queueFlush();
+ }
+ const headerMo=new MutationObserver(records=>{
+  let dataChanged=false;
+  for(let i=0;i<records.length;i++){
+   const id=records[i].target?.id;
+   if(id==='title'||id==='ovKpis'){dataChanged=true;break;}
+  }
+  if(dataChanged)markAllDirty();
+  else{dirty.header=true;queueFlush();}
  });
- window.fi61Perf={stats,flushAll};
+ const pageTargets={
+  valuation:['valCards','valSensitivity'],
+  research:['zsensitivity','f13Status','f42Status','x50TestStatus'],
+  auditRisk:['altStatus','msStatus']
+ };
+ const pageMo=new MutationObserver(()=>{
+  const cur=observedPage||activeTarget();
+  if(cur==='valuation'){dirty.valuation=true;cellsCleanPages.delete('valuation');}
+  else if(cur==='research'){dirty.research=true;dirty.valuation=true;cellsCleanPages.delete('research');}
+  else if(cur==='auditRisk'){dirty.audit=true;cellsCleanPages.delete('auditRisk');}
+  queueFlush();
+ });
+ function bindHeaderObserver(){
+  if(observersConnected)return;
+  observersConnected=true;
+  ['title','ovKpis','fiCloudStatus','fiCloudMode'].forEach(id=>{
+   const el=document.getElementById(id);
+   if(el)headerMo.observe(el,{childList:true,characterData:true});
+  });
+ }
+ function bindPageObserver(cur){
+  if(cur===observedPage)return;
+  if(observedPage){pageMo.disconnect();stats.observerDisconnects++;}
+  observedPage=cur;
+  if(cur==='valuation')dirty.valuation=true;
+  else if(cur==='research'){dirty.research=true;dirty.valuation=true;}
+  else if(cur==='auditRisk')dirty.audit=true;
+  const ids=pageTargets[cur];
+  let count=0;
+  if(ids){
+   for(const id of ids){
+    const el=document.getElementById(id);
+    if(el){pageMo.observe(el,{childList:true,subtree:true,characterData:true});count++;}
+   }
+  }
+  stats.activePageTargets=count;
+  stats.observerRebinds++;
+ }
+ function disconnectObservers(){
+  if(observersConnected){headerMo.disconnect();observersConnected=false;stats.observerDisconnects++;}
+  if(observedPage){pageMo.disconnect();observedPage='';stats.activePageTargets=0;stats.observerDisconnects++;}
+ }
+ function reconnectObservers(){
+  bindHeaderObserver();
+  bindPageObserver(activeTarget());
+ }
+ window.addEventListener('pagehide',disconnectObservers);
+ window.addEventListener('pageshow',e=>{if(e.persisted){reconnectObservers();markAllDirty();}});
+ window.fi61Perf={stats,flushAll,disconnectObservers,reconnectObservers};
+ bindHeaderObserver();
  syncNavUi();
- scheduleRefresh();
 })();
