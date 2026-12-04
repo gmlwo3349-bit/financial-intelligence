@@ -10,7 +10,21 @@
 
 ---
 
-## [V62.0] — 2026-12-04 (`feat/v62-advanced-financial-analysis`, PR 검토 대기)
+## [V62.1] — 2026-12-04 (`feat/v62.1-premium-design`, PR 검토 대기)
+
+### UI/UX & Design System (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `index.html`)
+- **Apple 스타일 프로페셔널 금융 터미널 재설계**: V60.1 차콜/뉴트럴 팔레트(`#292929`, `#282828`, `#f0f0f0`, `#dcdcdc`, `#555555`, `#43877c`)를 100% 보존하면서 공유 토큰(`--fi-surface-elevated/subtle/track`, `--fi-hairline`, `--fi-elev-1/2/popover`, `--fi-radius-card/ctrl`) 기반의 카드·계층·타이포그래피·스티키 테이블 헤더·세그먼티드 탭(`.fi62-tabs`, `.tabs`)·모달(`<dialog>`) 정제.
+- **대시보드 계층 및 간결 영문/한국어 병기 라벨**: 반투명 블러 스티키 상단바(`FI TERMINAL · RESEARCH`), 7개 사이드바 그룹 영문 라벨(`Workspace`~`Audit & Report`, 한국어 툴팁 유지), 모바일 하단 탭(`Overview`~`Menu`), 출처 배지(`Verified · 공시 원자료` / `Estimate · 사용자 가정` / `— N/A · 결측 (0 아님)`) 적용.
+- **기업 검색 자동완성 & 키보드 터미널 UX**: `#results` 팝오버 리스트박스(`role="combobox"`/`listbox`), `ArrowDown`/`ArrowUp`/`Enter`/`Escape` 키보드 탐색, 선택 플래시 피드백(`.fi621-selected-flash`), `Ctrl/Cmd+K` 빠른 검색 포커스, `Escape` 모바일 드로어 닫기 추가(추가 `MutationObserver` 0개).
+- **모바일 접근성 및 모션 축소**: `430/390/320px` 모바일 전 버튼·링크·요약·입력창 `>= 44px` 터치 타겟 강제(44px 미만 타겟 `overview/valuation/deep` `19/35/13 → 0`), `prefers-reduced-motion: reduce` 전환/애니메이션 비활성화.
+
+### Verified Audits & Benchmarks
+- **5개 뷰포트 전후 스크린샷 감사 (`1440/1024/430/390/320px`, Chromium + WebKit)**: 전 40조합 가로 오버플로 `0px`, Mobile WebKit `DCL/load` `122ms / 144ms`로 V61.1 성능 보존.
+- **Playwright CI (`tests/design-ux-v621.spec.js` 추가)**: Desktop/Mobile Chromium + WebKit **80/80 PASS** (`--workers=2`, `1.3m`, 오류 0건).
+
+---
+
+## [V62.0] — 2026-12-04 (`d25a736`, PR #8 병합 완료)
 
 ### Added (Advanced Financial Analysis — `scripts/fi-advanced.js`, `defer`)
 - **Piotroski F-Score (`window.fi62Advanced.piotroski`)**: Piotroski(2000) 9개 신호(수익성 4, 레버리지·유동성 3, 영업효율성 2)를 기존 `pickFrom` 계정 매핑 및 파생 매출총이익(매출액−매출원가)으로 산출. 결측 항목은 0점으로 보간하지 않고 `score / available` 및 누락 사유를 명시하며, 복수 통화·회계 경계 조건 경고와 발행주식수/전기초 자산 수동 입력(출처 구분) 지원(`deep` 페이지 지연 렌더).

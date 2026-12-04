@@ -203,3 +203,18 @@
 - **다음 재개 지점**:
   1. `feat/v62-advanced-financial-analysis` PR 검토, GitHub Actions CI(72건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.
+
+
+### 2026-12-04 | Antigravity | `feat/v62.1-premium-design`
+- **기준 커밋**: `main` (`d25a736`, PR #8 병합 후) 기준 분기
+- **완료 작업**:
+  - `styles/fi-theme.css`: V60.1 팔레트 및 V61.1 containment/성능을 보존한 Apple 스타일 금융 터미널 디자인 시스템(공유 표면/헤어라인/엘리베이션 토큰, 반투명 스티키 탑바, 스티키 테이블 헤더, 세그먼티드 탭, 팝오버 자동완성, `<dialog>`, 모바일 `>=44px` 터치 타겟 및 `prefers-reduced-motion`).
+  - `scripts/fi-workspace.js`: 간결한 영문 그룹/하단탭/출처 라벨(한국어 설명·툴팁 병기), `combobox`/`listbox` ARIA 계약, `ArrowDown`/`ArrowUp`/`Enter`/`Escape` 및 `Ctrl/Cmd+K` 키보드 내비게이션, 선택 플래시 피드백.
+  - `index.html`, `package.json`(`62.1.0`, `test:v621`), `playwright.config.js`, `tests/design-ux-v621.spec.js`, `tests/builtin-tests.spec.js`, `tests/browser-smoke.spec.js` 및 문서 동기화.
+- **검증 결과**:
+  - 표적 테스트(`design-ux-v621`, `ui-ux-v59`, `search-and-palette-v601`, `perf-v61`): **40/40 PASS** (`47.4s`).
+  - 5개 뷰포트(`1440/1024/430/390/320px`) Chromium + WebKit 전후 감사: 전 40조합 오버플로 `0px`, 44px 미만 타겟 `overview/valuation/deep` `19/35/13 → 0`, Mobile WebKit `DCL/load` `122ms / 144ms` 유지.
+  - 전체 Playwright CI(Chromium + WebKit, PC·모바일): **80/80 PASS** (`--workers=2`, `1.3m`, 오류 0건).
+- **다음 재개 지점**:
+  1. `feat/v62.1-premium-design` PR 검토, GitHub Actions CI(80건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.
