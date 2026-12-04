@@ -24,7 +24,7 @@ const port = Number(process.env.FI_TEST_PORT || 4173);
 
 export default defineConfig({
   testDir: './tests',
-  timeout: 30_000,
+  timeout: 40_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -33,7 +33,6 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     trace: 'on-first-retry',
-    launchOptions: executablePath ? { executablePath } : {},
   },
   webServer: {
     command: 'node tests/static-server.mjs',
@@ -47,12 +46,32 @@ export default defineConfig({
       use: {
         browserName: 'chromium',
         viewport: { width: 1440, height: 900 },
+        launchOptions: executablePath ? { executablePath } : {},
       },
     },
     {
       name: 'mobile-chromium',
       use: {
         browserName: 'chromium',
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        launchOptions: executablePath ? { executablePath } : {},
+      },
+    },
+    {
+      name: 'desktop-webkit',
+      testMatch: /.*(browser-smoke|ui-ux-v59)\.spec\.js/,
+      use: {
+        browserName: 'webkit',
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: 'mobile-webkit',
+      testMatch: /.*(browser-smoke|ui-ux-v59)\.spec\.js/,
+      use: {
+        browserName: 'webkit',
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,

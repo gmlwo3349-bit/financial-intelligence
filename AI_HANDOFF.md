@@ -92,3 +92,20 @@
 - **다음 재개 지점**:
   1. `feat/v58-financial-validation` PR 검토, GitHub Actions CI 결과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 규칙에 `playwright-validation` 필수 체크 등록 및 Phase 2(Supabase 보안 점검) 착수 여부 확인.
+
+### 2026-12-04 | Antigravity | `feat/v59-premium-ui-ux`
+- **기준 커밋**: `main` (`4dcbf52`, PR #2 병합 후) 기준 분기
+- **완료 작업**:
+  - `index.html`에 V59.0 프레젠테이션·워크스페이스 레이어(`fi59Design`, `fi59Workspace`) 추가 및 버전 표시 5곳 `V59.0` 갱신(기존 금융 계산·DOM 계약·`localStorage` 키·Supabase 동기화·`cloud-config.js`·`README.md` 무변경 보존).
+  - 목적별 7그룹 사이드바(14페이지 유지), 모바일 앱형 내비게이션(44px+ 터치), 통합 KPI 헤더, 연구 진행 바, DCF 워터폴·5×5 민감도 히트맵, 마이크로태스크 병합 렌더링 적용.
+  - `tests/ui-ux-v59.spec.js` 추가 및 `playwright.config.js`·`.github/workflows/ci-validation.yml`에 Desktop/Mobile WebKit 확장.
+  - 문서 정합성 갱신(`AGENTS.md`, `AI_HANDOFF.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`).
+- **검증 결과**:
+  - `npm test` (Chromium + WebKit, PC·모바일): **32/32 PASS** (53.4s, JS/콘솔 오류 0건, 1440/1024/430/390/320px 오버플로 0px, 모바일 터치 44–46px).
+  - V58 금융 검산·내장 테스트(`f13Test` 11/11, `x50RunAll` 231/231, `v57Tests` 9/9, `fi41Test`, `fi42Test`) 및 `localStorage`(`fi.research.v13.local`)·동기화 훅 보존 확인.
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - 실서비스(Open DART·운영 Supabase) 자동 통합 테스트 및 서버 측 RLS/Edge Function 코드 검증은 범위 외(미구현/외부 관리).
+- **다음 재개 지점**:
+  1. `feat/v59-premium-ui-ux` PR 검토, GitHub Actions CI(Chromium + WebKit) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 규칙 활성화 및 Phase 2(Supabase 보안 점검) 착수 여부 확인.

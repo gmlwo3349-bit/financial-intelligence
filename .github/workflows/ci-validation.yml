@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   playwright-validation:
-    name: Playwright Financial & Browser Validation (PC + Mobile)
+    name: Playwright Financial & UI/UX Validation (Chromium + WebKit, PC + Mobile)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -33,8 +33,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium & WebKit
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Static security check (no leaked secrets / service_role)
         run: |
@@ -45,7 +45,7 @@ jobs:
           fi
           echo "Static security scan passed."
 
-      - name: Run Playwright validation suite (Desktop + Mobile)
+      - name: Run Playwright validation suite (Chromium + WebKit, PC + Mobile)
         run: npm test
 
       - name: Upload Playwright artifacts on failure

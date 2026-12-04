@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V58.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0/V58.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V59.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V59.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -17,13 +17,14 @@
 
 ---
 
-## Phase 1. 자동화 회귀 테스트 및 금융 검산 파이프라인 (V58.0 구축 · PR 승인 대기)
+## Phase 1. 자동화 회귀 테스트 및 금융 검산 파이프라인 (V58.0 병합 완료 · V59.0 확장)
 
 목표: `index.html`의 기존 계산 로직을 보존하면서 회귀 안전망을 확보한다.
 
-- [x] **헤드리스 브라우저 CI 구축 (GitHub Actions)**: `.github/workflows/ci-validation.yml` + `playwright.config.js`로 PR마다 PC(`1440×900`)·모바일(`390×844`)에서 `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) 및 스모크 검증 자동 실행
+- [x] **헤드리스 브라우저 CI 구축 (GitHub Actions)**: `.github/workflows/ci-validation.yml` + `playwright.config.js`로 PR마다 Chromium + WebKit(PC·모바일 32건)에서 `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건), 금융 검산 및 UI/UX 검증 자동 실행 (`4dcbf52`, PR #2 병합 후 V59.0 WebKit 확장)
 - [x] **금융·회계 골든 테스트 케이스 확충**: `tests/fixtures/financial-validation.json` 및 `tests/financial-validation.spec.js`로 재무비율·DuPont·DCF/WACC/TV/CAPEX/NWC·5×5 민감도·고급 DCF/DDM/FCFE/PBR/SOTP·Altman `Z`/`Z′`/`Z″`·Beneish M-Score 독립 수기 검산 기준(100% 합성 데이터) 구축
-- [x] **정적 안전 점검**: CI 내 비밀키(`sb_secret_`, PAT, 개인키) 스캔 및 `cloud-config.js` publishable/anon 검증 자동화
+- [x] **정적 안전 점검**: CI 내 비밀키(`sb_secret_` 등, PAT, 개인키) 스캔 및 `cloud-config.js` publishable/anon 검증 자동화
+- [x] **프리미엄 터미널 UI/UX (V59.0, PR 승인 대기)**: Deep Navy·Steel Blue·Sage·Cloud Gray 디자인 토큰, 7그룹 내비게이션, 모바일 앱형 UI(44px+ 터치), 통합 KPI 헤더, DCF 워터폴·민감도 히트맵, 마이크로태스크 병합 렌더링 적용
 
 ---
 
