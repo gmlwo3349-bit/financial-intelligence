@@ -1,4 +1,4 @@
-/* FI V59.0–V61.1 — Workspace Navigation, Active-Page Lazy Refresh & Observer Lifecycle (ADR-001/002) */
+/* FI V59.0–V62.1 — Workspace Navigation, Terminal UX, Search Combobox & Observer Lifecycle */
 (()=>{
  'use strict';
  // Progressive webfont loading on HTTPS production only (zero offline/CI blocking)
@@ -10,13 +10,13 @@
 
  // 1. Re-organize existing 14 nav-item buttons into 7 purpose-driven groups (preserving all DOM buttons & handlers)
  const groups7=[
-  {id:'workspace',label:'개요 · 워크스페이스',keys:['overview','library']},
-  {id:'research',label:'연구 프로젝트',keys:['research']},
-  {id:'statements',label:'재무제표 · 구조',keys:['statements','common']},
-  {id:'timeseries',label:'시계열 · 실적',keys:['trend','quarter']},
-  {id:'comparison',label:'비교 · 심층',keys:['compare','peers','deep']},
-  {id:'valuation',label:'가치평가 · 시장',keys:['valuation','market']},
-  {id:'auditreport',label:'감사 · 보고서',keys:['auditRisk','report']}
+  {id:'workspace',label:'Workspace',ko:'개요 · 워크스페이스',keys:['overview','library']},
+  {id:'research',label:'Research',ko:'연구 프로젝트',keys:['research']},
+  {id:'statements',label:'Statements',ko:'재무제표 · 구조',keys:['statements','common']},
+  {id:'timeseries',label:'Time Series',ko:'시계열 · 실적',keys:['trend','quarter']},
+  {id:'comparison',label:'Comparison',ko:'비교 · 심층',keys:['compare','peers','deep']},
+  {id:'valuation',label:'Valuation',ko:'가치평가 · 시장',keys:['valuation','market']},
+  {id:'auditreport',label:'Audit & Report',ko:'감사 · 보고서',keys:['auditRisk','report']}
  ];
  const nav=document.querySelector('.sidebar nav');
  const navButtons=new Map();
@@ -30,6 +30,7 @@
    const head=document.createElement('button');
    head.type='button';
    head.className='fi59-group-head';
+   head.title=g.ko;
    head.setAttribute('aria-expanded','true');
    head.innerHTML=`<span>${g.label}</span><span class="fi59-chev" aria-hidden="true">▾</span>`;
    const items=document.createElement('div');
@@ -81,16 +82,17 @@
  bottomNav.className='fi59-bottom-nav';
  bottomNav.setAttribute('aria-label','모바일 빠른 메뉴');
  const bottomTabs=[
-  {id:'overview',label:'개요',targets:['overview','library'],icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
-  {id:'statements',label:'재무',targets:['statements','common','trend','quarter','compare','peers','deep'],icon:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8'},
-  {id:'valuation',label:'평가',targets:['valuation','market'],icon:'M5 2h14v20H5zM8 6h8M8 11h2M14 11h2M8 15h2M14 15h2'},
-  {id:'research',label:'연구',targets:['research','auditRisk','report'],icon:'M3 7h7l2 2h9v11H3zM3 7V4h7l2 3'},
-  {id:'menu',label:'메뉴',targets:[],icon:'M4 7h16M4 12h16M4 17h16'}
+  {id:'overview',label:'Overview',ko:'개요',targets:['overview','library'],icon:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'},
+  {id:'statements',label:'Financials',ko:'재무',targets:['statements','common','trend','quarter','compare','peers','deep'],icon:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8'},
+  {id:'valuation',label:'Valuation',ko:'평가',targets:['valuation','market'],icon:'M5 2h14v20H5zM8 6h8M8 11h2M14 11h2M8 15h2M14 15h2'},
+  {id:'research',label:'Research',ko:'연구',targets:['research','auditRisk','report'],icon:'M3 7h7l2 2h9v11H3zM3 7V4h7l2 3'},
+  {id:'menu',label:'Menu',ko:'메뉴',targets:[],icon:'M4 7h16M4 12h16M4 17h16'}
  ];
  const bottomBtns=bottomTabs.map(t=>{
   const b=document.createElement('button');
   b.type='button';
   b.dataset.fi59tab=t.id;
+  b.title=t.ko;
   b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${t.icon}"/></svg><span>${t.label}</span>`;
   b.addEventListener('click',()=>{
    if(t.id==='menu'){setDrawer(!document.body.classList.contains('fi59-drawer-open'));return;}
@@ -119,7 +121,7 @@
 
   const legend=document.createElement('div');
   legend.className='fi59-legend-row';
-  legend.innerHTML='<span class="fi59-pill fi59-pill-confirmed">확정 · 공시 원자료</span><span class="fi59-pill fi59-pill-estimated">추정 · 사용자 가정</span><span class="fi59-pill fi59-pill-missing">— 결측 (0 아님)</span>';
+  legend.innerHTML='<span class="fi59-pill fi59-pill-confirmed">Verified · 공시 원자료</span><span class="fi59-pill fi59-pill-estimated">Estimate · 사용자 가정</span><span class="fi59-pill fi59-pill-missing">— N/A · 결측 (0 아님)</span>';
   ctxBox.appendChild(legend);
 
   kpiStrip=document.createElement('div');
@@ -495,6 +497,86 @@
   bindHeaderObserver();
   bindPageObserver(activeTarget());
  }
+ // V62.1 Company Search Combobox Keyboard Navigation & Selection Feedback (zero extra observers)
+ const qInput=document.getElementById('query');
+ const resBox=document.getElementById('results');
+ const chosenInput=document.getElementById('chosen');
+ let activeIdx=-1;
+ function getResultBtns(){
+  return resBox?[...resBox.querySelectorAll('button')]:[];
+ }
+ function setActiveResult(idx){
+  const btns=getResultBtns();
+  activeIdx=btns.length?Math.max(0,Math.min(idx,btns.length-1)):-1;
+  btns.forEach((b,i)=>{
+   const on=i===activeIdx;
+   b.classList.toggle('fi621-active',on);
+   b.setAttribute('aria-selected',String(on));
+  });
+  if(qInput){
+   qInput.setAttribute('aria-expanded',String(btns.length>0));
+   if(activeIdx>=0){
+    const target=btns[activeIdx];
+    if(!target.id)target.id='fi621Opt'+activeIdx;
+    qInput.setAttribute('aria-activedescendant',target.id);
+    target.scrollIntoView({block:'nearest'});
+   }else{
+    qInput.removeAttribute('aria-activedescendant');
+   }
+  }
+ }
+ if(qInput&&resBox){
+  qInput.setAttribute('role','combobox');
+  qInput.setAttribute('aria-autocomplete','list');
+  qInput.setAttribute('aria-controls','results');
+  qInput.setAttribute('aria-expanded','false');
+  resBox.setAttribute('role','listbox');
+  resBox.setAttribute('aria-label','기업 검색 결과');
+  qInput.addEventListener('input',()=>{activeIdx=-1;qInput.removeAttribute('aria-activedescendant');qInput.setAttribute('aria-expanded',String(getResultBtns().length>0));});
+  qInput.addEventListener('keydown',e=>{
+   const btns=getResultBtns();
+   if(e.key==='ArrowDown'&&btns.length){
+    e.preventDefault();
+    setActiveResult(activeIdx<btns.length-1?activeIdx+1:0);
+   }else if(e.key==='ArrowUp'&&btns.length){
+    e.preventDefault();
+    setActiveResult(activeIdx>0?activeIdx-1:btns.length-1);
+   }else if(e.key==='Enter'&&activeIdx>=0&&btns[activeIdx]){
+    e.preventDefault();
+    btns[activeIdx].click();
+   }else if(e.key==='Escape'&&btns.length){
+    e.preventDefault();
+    resBox.replaceChildren();
+    activeIdx=-1;
+    qInput.setAttribute('aria-expanded','false');
+    qInput.removeAttribute('aria-activedescendant');
+   }
+  });
+  resBox.addEventListener('click',e=>{
+   if(!e.target.closest('button'))return;
+   activeIdx=-1;
+   qInput.setAttribute('aria-expanded','false');
+   qInput.removeAttribute('aria-activedescendant');
+   if(chosenInput){
+    chosenInput.classList.remove('fi621-selected-flash');
+    chosenInput.classList.add('fi621-selected-flash');
+    chosenInput.addEventListener('animationend',()=>chosenInput.classList.remove('fi621-selected-flash'),{once:true});
+   }
+  });
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.body.classList.contains('fi59-drawer-open')){
+   setDrawer(false);
+   menuBtn.focus();
+  }else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+   e.preventDefault();
+   const cp=document.getElementById('companyPanel');
+   const tog=document.getElementById('companyToggle');
+   if(cp&&cp.hidden&&tog)tog.click();
+   if(qInput){qInput.focus();qInput.select();}
+  }
+ });
+
  window.addEventListener('pagehide',disconnectObservers);
  window.addEventListener('pageshow',e=>{if(e.persisted){reconnectObservers();markAllDirty();}});
  window.fi61Perf={stats,flushAll,disconnectObservers,reconnectObservers};
