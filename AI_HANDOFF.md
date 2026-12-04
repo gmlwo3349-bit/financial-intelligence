@@ -186,3 +186,20 @@
 - **다음 재개 지점**:
   1. `feat/v61.1-mobile-webkit-perf` PR 검토, GitHub Actions CI(64건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.
+
+
+### 2026-12-04 | Antigravity | `feat/v62-advanced-financial-analysis`
+- **기준 커밋**: `main` (`cdf1bbd`, PR #7 병합 후) 기준 분기
+- **완료 작업**:
+  - `scripts/fi-advanced.js` (`window.fi62Advanced`, `defer`, 활성 페이지 지연 렌더):
+    - Piotroski F-Score 9신호(결측 0점 보간 금지, 복수 통화·회계 경계 경고, 사용자 발행주식수/전기초 자산 선택 입력 및 출처 구분).
+    - 확장 DCF 민감도(기존 `valModel` 재사용: EBIT 마진 × CAPEX 5×5, EBIT 마진 × 운전자본 5×5, 요인별 1-Way Tornado).
+    - 감사 추적 가능 계산 분해(`FI_V62_AUDIT_BREAKDOWN_1` 표 및 JSON 내보내기) 및 시나리오 비교(Base 대비 Δ + 단독 요인 분해 + 상호작용 잔차).
+  - `tests/fixtures/v62-advanced-validation.json`(BigInt 정확 유리수 독립 검산) 및 `tests/advanced-analysis-v62.spec.js` 추가, `playwright.config.js` WebKit 포함.
+  - 버전 `V62.0` 및 문서(`AGENTS.md`, `PROJECT_STATE.md`, `CHANGELOG.md`, `AI_HANDOFF.md`) 동기화(V60.1 팔레트·V61.1 성능·금융 계산·저장소 키·Supabase 동기화·`cloud-config.js`·`README.md` 보존).
+- **검증 결과**:
+  - 표적 테스트(`tests/advanced-analysis-v62.spec.js`): **8/8 PASS** (`14.2s`).
+  - 전체 Playwright CI(Chromium + WebKit, PC·모바일): **72/72 PASS** (`51.2s`, JS 오류 0건, 가로 오버플로 0px).
+- **다음 재개 지점**:
+  1. `feat/v62-advanced-financial-analysis` PR 검토, GitHub Actions CI(72건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.

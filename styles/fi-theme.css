@@ -393,3 +393,52 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
 #fi13Panel [data-f13view] {
   contain: layout style;
 }
+
+/* V62.0 — Advanced Financial Analysis (Piotroski, Extended DCF Sensitivity, Breakdown & Scenarios) */
+.fi62-card {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  contain: layout style;
+}
+.fi62-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.fi62-head h3 { margin: 0; }
+.fi62-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+.fi62-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 170px;
+  flex: 1 1 180px;
+}
+.fi62-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fi62-tabs button[aria-selected="true"] {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+.fi62-card code {
+  font-size: 11px;
+  color: var(--muted);
+}
