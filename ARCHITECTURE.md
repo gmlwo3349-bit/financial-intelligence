@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
 
-본 문서는 `FINANCIAL INTELLIGENCE · V60.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V60.1` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
 
 ---
 
@@ -20,14 +20,14 @@
 ```
 
 ### 구현 특성
-- **단일 파일 SPA**: `index.html`(2,495줄, 약 808 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`, `fi59Design`), 독립 IIFE `<script>` 블록(`fi39Navigation`, `fi59Workspace`, `fi60Integrity` 등)이 순차 적재된다.
+- **단일 파일 SPA**: `index.html`(2,570줄, 약 814 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`, `fi59Design`, `fi601Theme`), 독립 IIFE `<script>` 블록(`fi39Navigation`, `fi59Workspace`, `fi60Integrity` 등)이 순차 적재된다.
 - **무빌드 구조**: Node/Vite/Webpack 번들러 없이 브라우저가 직접 실행한다(**모듈화 빌드 파이프라인 미구현**).
 
 ---
 
 ## 2. UI 내비게이션 및 주요 기능 영역
 
-`V59.0` 프레젠테이션·워크스페이스 레이어(`fi59Design`, `fi59Workspace`, `index.html` L1792~2374)가 기존 14개 페이지(`pages`, L500)와 DOM 계약을 보존한 채 목적별 7개 그룹으로 재구성한다.
+`V59.0` 프레젠테이션·워크스페이스 레이어(`fi59Design`, `fi59Workspace`)와 `V60.1` 팔레트·전환 레이어(`fi601Theme`)가 기존 14개 페이지(`pages`)와 DOM 계약을 보존한 채 목적별 7개 그룹으로 재구성하고 V58 차콜/뉴트럴 팔레트(`#292929`, `#555555`, `#f0f0f0`, `#43877c`)를 복원한다.
 
 | 사이드바 7그룹 | 페이지 키 (`data-page`) | 패널 ID / 주요 역할 |
 | --- | --- | --- |
@@ -40,6 +40,7 @@
 | **감사 · 보고서** | `auditRisk`, `report` | 감사위험·Altman/Beneish(`auditRiskPanel`), 통합 보고서(`reportPanel`) |
 
 - **모바일 앱형 내비게이션 (`≤760px`)**: 상단 드로어 토글(`#fi59DrawerToggle`), 그룹 형제 서브바(`#fi59SubBar`), 하단 5탭 바(`#fi59BottomNav`), 터치 영역 44px 이상.
+- **기업 검색 최적화 (`fi601Search`)**: 검색 결과 5분/60건 메모리 캐시, 로컬 기업 인덱스(`fi.library.v1` 관심기업·이력 포함), `180ms` 입력 디바운스(제출 시 타이머 취소), 종목코드·기업명 정확 일치 우선 랭킹, 단조 증가 `seq` 기반 stale 응답 차단, 스켈레톤 로딩 및 재무제표 조회(`/api/financials`)와의 완전 분리.
 - **마이크로태스크 병합 (`scheduleRefresh`)**: `MutationObserver` 변경을 단일 마이크로태스크로 병합해 헤더 KPI(`#fi59HeaderKpis`), 연구 진행 바(`#fi59ResearchProgress`), DCF 워터폴(`#fi59ValWaterfall`), 민감도 히트맵을 중복 렌더링·깜빡임 없이 동기화한다.
 
 ### 연구 프로젝트(`#fi13Panel`) 내부 업무 그룹
@@ -68,11 +69,11 @@
 | V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
 | V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
 
-### 자동 회귀 검증 계층 (V58.0 구축 · V59.0–V60.0 확장)
+### 자동 회귀 검증 계층 (V58.0 구축 · V59.0–V60.1 확장)
 - `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit Playwright 테스트 구성 (`*.supabase.co` 요청 차단으로 운영 DB 격리).
 - `tests/fixtures/financial-validation.json`: 100% 합성 데이터 + 독립 수기 검산값(Python `Decimal`).
-- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, V59.0 UI/UX, V60.0 공시 무결성(`fi60ValidateFiling`)·원자적 복원·충돌/오프라인 격리 검증.
-- `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 44건 자동 실행 CI.
+- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, V59.0 UI/UX, V60.0 공시 무결성(`fi60ValidateFiling`)·원자적 복원·충돌/오프라인 격리, V60.1 V58 팔레트 복원·검색 캐시(`<100ms`)·정확도 랭킹·stale 차단 검증.
+- `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 52건 자동 실행 CI.
 
 ### 미구현 기능 (명시적 구분)
 - **Piotroski F-Score**: 미구현

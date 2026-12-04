@@ -33,11 +33,11 @@ test.describe('V59.0 Premium Financial Research Terminal UI/UX', () => {
       };
     });
 
-    expect(ui.navy).toBe('#0b192c');
-    expect(ui.steel).toBe('#2e5b88');
-    expect(ui.sage).toBe('#2f6f5e');
-    expect(ui.cloud).toBe('#f4f6f9');
-    expect(ui.durBase).toBe('200ms');
+    expect(ui.navy).toBe('#292929');
+    expect(ui.steel).toBe('#555555');
+    expect(ui.sage).toBe('#43877c');
+    expect(ui.cloud).toBe('#f0f0f0');
+    expect(ui.durBase).toBe('210ms');
     expect(ui.fontSans).toContain('Pretendard');
     expect(ui.fontSans).toContain('Inter');
     expect(ui.groupCount).toBe(7);

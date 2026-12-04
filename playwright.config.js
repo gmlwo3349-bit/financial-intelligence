@@ -61,7 +61,7 @@ export default defineConfig({
     },
     {
       name: 'desktop-webkit',
-      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60)\.spec\.js/,
+      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601)\.spec\.js/,
       use: {
         browserName: 'webkit',
         viewport: { width: 1440, height: 900 },
@@ -69,7 +69,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-webkit',
-      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60)\.spec\.js/,
+      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601)\.spec\.js/,
       use: {
         browserName: 'webkit',
         viewport: { width: 390, height: 844 },
