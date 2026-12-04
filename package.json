@@ -1,0 +1,16 @@
+{
+  "name": "financial-intelligence",
+  "version": "58.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Corporate financial analysis, valuation, and validation test suite for FINANCIAL INTELLIGENCE",
+  "scripts": {
+    "test": "playwright test",
+    "test:validation": "playwright test tests/financial-validation.spec.js",
+    "test:builtin": "playwright test tests/builtin-tests.spec.js",
+    "test:browser": "playwright test tests/browser-smoke.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}

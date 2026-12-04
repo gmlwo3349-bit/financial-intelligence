@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V57.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V58.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0/V58.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -11,19 +11,19 @@
 
 ## Phase 0. 거버넌스·인수인계 및 운영 안전장치 (진행 중)
 
-- [x] `docs/ai-handoff-system` 브랜치에서 인수인계 문서 체계 9종 구축 (PR 검토 대기)
-- [ ] `main` 브랜치 보호 규칙(PR 필수, 직접 푸시 차단) 설정 — 현재 **미설정**
-- [ ] 웹 삭제·재업로드 방식 중단 및 브랜치 → PR 워크플로 정착
+- [x] `docs/ai-handoff-system` 브랜치에서 인수인계 문서 체계 9종 구축 및 `main` 병합 (`ccfea8c`, PR #1)
+- [ ] `main` 브랜치 보호 규칙(PR 필수, 직접 푸시 차단, CI 필수 체크) 설정 — 현재 **미설정**
+- [x] 웹 삭제·재업로드 방식 중단 및 브랜치 → PR 워크플로 전환
 
 ---
 
-## Phase 1. 자동화 회귀 테스트 및 금융 검산 파이프라인 (미구현)
+## Phase 1. 자동화 회귀 테스트 및 금융 검산 파이프라인 (V58.0 구축 · PR 승인 대기)
 
-목표: `index.html`의 기존 계산 로직을 건드리지 않고 회귀 안전망을 확보한다.
+목표: `index.html`의 기존 계산 로직을 보존하면서 회귀 안전망을 확보한다.
 
-- [ ] **헤드리스 브라우저 CI 구축 (GitHub Actions)**: PR마다 `index.html`을 로드하여 기존 내장 테스트(`f13Test`, `x50RunAll` 17개 모듈, `v57Tests`)를 자동 실행하고 실패 시 머지 차단
-- [ ] **금융·회계 골든 테스트 케이스 확충**: DCF/WACC/TV, 지분가치 브릿지, Altman `Z`/`Z′`/`Z″`, Beneish M-Score, SOTP, 후보/확정 왜곡표시 분리에 대한 독립 수기 검산 기준 케이스(합성 데이터 기반) 명문화
-- [ ] **정적 안전 점검**: PR 시 개인 데이터/비밀키(`service_role` 등) 유입 여부 및 HTML/JS 구문 오류 자동 체크
+- [x] **헤드리스 브라우저 CI 구축 (GitHub Actions)**: `.github/workflows/ci-validation.yml` + `playwright.config.js`로 PR마다 PC(`1440×900`)·모바일(`390×844`)에서 `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) 및 스모크 검증 자동 실행
+- [x] **금융·회계 골든 테스트 케이스 확충**: `tests/fixtures/financial-validation.json` 및 `tests/financial-validation.spec.js`로 재무비율·DuPont·DCF/WACC/TV/CAPEX/NWC·5×5 민감도·고급 DCF/DDM/FCFE/PBR/SOTP·Altman `Z`/`Z′`/`Z″`·Beneish M-Score 독립 수기 검산 기준(100% 합성 데이터) 구축
+- [x] **정적 안전 점검**: CI 내 비밀키(`sb_secret_`, PAT, 개인키) 스캔 및 `cloud-config.js` publishable/anon 검증 자동화
 
 ---
 
