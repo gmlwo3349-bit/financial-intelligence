@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V59.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V59.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V60.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V60.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -17,24 +17,22 @@
 
 ---
 
-## Phase 1. 자동화 회귀 테스트 및 금융 검산 파이프라인 (V58.0 병합 완료 · V59.0 확장)
+## Phase 1. 자동화 회귀 테스트·금융 검산·프리미엄 UI/UX (V58.0–V59.0 병합 완료)
 
-목표: `index.html`의 기존 계산 로직을 보존하면서 회귀 안전망을 확보한다.
-
-- [x] **헤드리스 브라우저 CI 구축 (GitHub Actions)**: `.github/workflows/ci-validation.yml` + `playwright.config.js`로 PR마다 Chromium + WebKit(PC·모바일 32건)에서 `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건), 금융 검산 및 UI/UX 검증 자동 실행 (`4dcbf52`, PR #2 병합 후 V59.0 WebKit 확장)
-- [x] **금융·회계 골든 테스트 케이스 확충**: `tests/fixtures/financial-validation.json` 및 `tests/financial-validation.spec.js`로 재무비율·DuPont·DCF/WACC/TV/CAPEX/NWC·5×5 민감도·고급 DCF/DDM/FCFE/PBR/SOTP·Altman `Z`/`Z′`/`Z″`·Beneish M-Score 독립 수기 검산 기준(100% 합성 데이터) 구축
-- [x] **정적 안전 점검**: CI 내 비밀키(`sb_secret_` 등, PAT, 개인키) 스캔 및 `cloud-config.js` publishable/anon 검증 자동화
-- [x] **프리미엄 터미널 UI/UX (V59.0, PR 승인 대기)**: Deep Navy·Steel Blue·Sage·Cloud Gray 디자인 토큰, 7그룹 내비게이션, 모바일 앱형 UI(44px+ 터치), 통합 KPI 헤더, DCF 워터폴·민감도 히트맵, 마이크로태스크 병합 렌더링 적용
+- [x] **헤드리스 브라우저 CI 및 금융 골든 테스트 (V58.0, `4dcbf52`, PR #2 병합)**
+- [x] **프리미엄 금융 리서치 터미널 UI/UX 및 WebKit CI 확장 (V59.0, `1325379`, PR #3 병합)**
 
 ---
 
-## Phase 2. Supabase 보안 검증 및 데이터 복구 신뢰성 강화 (미구현)
+## Phase 2. 데이터 무결성·보안 경계·복구 신뢰성 강화 (V60.0 진행 · PR 승인 대기)
 
-목표: 외부에서 관리 중인 Supabase 설정과 클라이언트 동기화 간의 경계를 명확히 한다.
+목표: 공시 무결성, 백업/복원 원자성, 동기화 실패·오프라인 격리를 강화하고 외부 Supabase 경계를 명확히 한다.
 
-- [ ] **Supabase RLS & Edge Function 점검 완료**: [SECURITY.md](SECURITY.md) 2항 체크리스트 기준 운영자 검증 및 정책 문서화(비밀값 제외)
-- [ ] **백업/복원 호환성 검증**: `FI_WORKSPACE_V1` 및 `FI_RESEARCH_V13` 포맷의 버전 호환성·충돌 해결(`revision`) 시나리오 점검
-- [ ] **실서비스 연동 점검 절차 표준화**: 로컬·합성 테스트와 별개로 배포 전 Open DART 조회·로그인·동기화 수동 스모크 테스트 체크리스트 정립
+- [x] **공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`)**: 완전성·단위/통화·중복 계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 구축
+- [x] **백업 호환성·원자적 복원·오프라인 격리 강화**: `FI_WORKSPACE_V1`/`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 부분 쓰기 실패 롤백, `fiCloudApi`/`fi41ResearchRequest` 오프라인 차단 및 회귀 테스트(`data-integrity-recovery-v60.spec.js`, 44/44 PASS)
+- [x] **Supabase RLS & Edge Function 경계 감사 문서화**: 검증된 클라이언트 통제 vs 미검증 서버 측 항목([SECURITY.md](SECURITY.md) 2.3항) 분리 기록
+- [ ] **운영자 Supabase 대시보드 직접 점검**: 실제 DB RLS 정책 및 `fi-api` Edge Function JWT/CORS/Rate Limit 확인(저장소 외부)
+- [ ] **실서비스 연동 수동 스모크 테스트 절차 정립**: Open DART 조회·로그인·동기화 배포 전 점검 체크리스트
 
 ---
 

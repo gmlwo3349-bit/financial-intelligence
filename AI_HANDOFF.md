@@ -109,3 +109,21 @@
 - **다음 재개 지점**:
   1. `feat/v59-premium-ui-ux` PR 검토, GitHub Actions CI(Chromium + WebKit) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 규칙 활성화 및 Phase 2(Supabase 보안 점검) 착수 여부 확인.
+
+### 2026-12-04 | Antigravity | `feat/v60-data-integrity-security-recovery`
+- **기준 커밋**: `main` (`1325379`, PR #3 병합 후) 기준 분기
+- **완료 작업**:
+  - 공시 무결성·출처·정정공시 검증 모듈(`fi60Integrity`: `fi60ValidateFiling`, `fi60Audit`) 추가.
+  - `apply()` 원자적 롤백 보강, `fiCloudApi`/`fi41ResearchRequest` 오프라인 가드, `FI_WORKSPACE_V1`/`FI_RESEARCH_V13` UTF-8 BOM 호환 처리.
+  - Supabase RLS·Edge Function 경계 감사표(`SECURITY.md` 2.3항) 작성(접근 불가·미검증 서버 항목 명시).
+  - `tests/data-integrity-recovery-v60.spec.js` 추가(손상 데이터, 실패 쓰기 롤백, 리비전 충돌, 오프라인 격리) 및 WebKit CI 확장.
+  - 버전 표시 `V60.0` 갱신 및 문서 7종 동기화(V59 UI·금융 계산·저장소 키·`cloud-config.js`·`README.md` 보존).
+- **검증 결과**:
+  - `npm test` (Chromium + WebKit, PC·모바일): **44/44 PASS** (`1.1m`, JS/콘솔 오류 0건).
+  - 내장 테스트(`f13Test` 11/11, `x50RunAll` 231/231, `v57Tests` 9/9, `fi41Test` 13/13, `fi42Test` 12/12) 및 V58 금융 검산·V59 UI/UX 테스트 전원 PASS.
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - Supabase 서버 측 RLS 정책(`fi_workspace`, `fi_research_workspace_v41`) 및 Edge Function(`fi-api`) JWT/CORS/Rate Limit은 저장소 외부 관리로 운영자 직접 점검 필요.
+- **다음 재개 지점**:
+  1. `feat/v60-data-integrity-security-recovery` PR 검토, GitHub Actions CI(44건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 대시보드 점검 수행.

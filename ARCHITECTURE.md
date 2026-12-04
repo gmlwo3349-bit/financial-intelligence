@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
 
-본 문서는 `FINANCIAL INTELLIGENCE · V59.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V60.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
 
 ---
 
@@ -20,7 +20,7 @@
 ```
 
 ### 구현 특성
-- **단일 파일 SPA**: `index.html`(2,374줄, 약 803 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`, `fi59Design`), 독립 IIFE `<script>` 블록(`fi39Navigation`, `fi59Workspace` 등)이 순차 적재된다.
+- **단일 파일 SPA**: `index.html`(2,495줄, 약 808 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`, `fi59Design`), 독립 IIFE `<script>` 블록(`fi39Navigation`, `fi59Workspace`, `fi60Integrity` 등)이 순차 적재된다.
 - **무빌드 구조**: Node/Vite/Webpack 번들러 없이 브라우저가 직접 실행한다(**모듈화 빌드 파이프라인 미구현**).
 
 ---
@@ -68,11 +68,11 @@
 | V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
 | V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
 
-### 자동 회귀 검증 계층 (V58.0 구축 · V59.0 확장)
+### 자동 회귀 검증 계층 (V58.0 구축 · V59.0–V60.0 확장)
 - `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit Playwright 테스트 구성 (`*.supabase.co` 요청 차단으로 운영 DB 격리).
 - `tests/fixtures/financial-validation.json`: 100% 합성 데이터 + 독립 수기 검산값(Python `Decimal`).
-- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, V59.0 UI/UX·멀티 뷰포트(`1440/1024/430/390/320px`)·모바일 터치 44px+·reduced-motion 검증.
-- `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 32건 자동 실행 CI.
+- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, V59.0 UI/UX, V60.0 공시 무결성(`fi60ValidateFiling`)·원자적 복원·충돌/오프라인 격리 검증.
+- `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 44건 자동 실행 CI.
 
 ### 미구현 기능 (명시적 구분)
 - **Piotroski F-Score**: 미구현

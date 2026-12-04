@@ -10,7 +10,26 @@
 
 ---
 
-## [V59.0] — 2026-12-04 (`feat/v59-premium-ui-ux`, PR 검토 대기)
+## [V60.0] — 2026-12-04 (`feat/v60-data-integrity-security-recovery`, PR 검토 대기)
+
+### Added (Data Integrity · Security Boundary Audit · Recovery Hardening)
+- **`fi60Integrity` (`index.html` L2375–2495)**:
+  - `window.fi60ValidateFiling(rows, meta)`: 공시 원자료 완전성(핵심 9개 계정 누락 탐지, 임의 보간 금지), 단위·복수 통화·숫자 형식 오류, 중복 계정 행, 재무상태표 등식, 출처(`Open DART` 14자리 `rcept_no`) 및 복수 정정공시(`MIXED_FILING_REVISIONS`, 최신 `latestReceipt` 식별) 검증.
+  - `window.fi60Audit`: `FI_WORKSPACE_V1` 및 `FI_RESEARCH_V13` 백업의 비파괴 사전 검증기(UTF-8 BOM 호환).
+- **`tests/data-integrity-recovery-v60.spec.js`**: 공시 무결성, UTF-8 BOM 백업 호환성, 손상 JSON 거부, `QuotaExceededError` 시 원자적 롤백, 연구 리비전 충돌 보호, 오프라인 격리 회귀 테스트(Chromium + WebKit, 총 44건 CI 통합).
+- **`SECURITY.md` 2.3항**: Supabase RLS·Edge Function 경계 감사표(검증된 클라이언트 통제 vs 저장소 외부 미검증 서버 항목 구분).
+
+### Fixed / Hardened
+- **`apply(p)` (`index.html` L683)**: `fi.library.v1` / `fi.valuation.scenarios.v1` 저장 시 부분 쓰기 실패가 발생하면 직전 스냅샷으로 자동 롤백하도록 원자적 복원 보강.
+- **오프라인 및 백업 BOM 가드**: `fiCloudApi`(L695)·`fi41ResearchRequest`(L665) 오프라인 시 즉시 명확한 오류 반환, `fiBackupFile`(L701)·`f13File`(L1097) UTF-8 BOM(`\uFEFF`) 제거 처리.
+
+### Changed
+- `index.html`: 버전 표시 5곳 `V59.0` → `V60.0` 갱신(**V59 UI·금융 계산·기존 저장소 키·Supabase 동기화·`cloud-config.js`·`README.md` 보존**).
+- `package.json`(`60.0.0`, `test:integrity`), `playwright.config.js`(WebKit에 V60 테스트 포함), `AGENTS.md`, `AI_HANDOFF.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `SECURITY.md` 동기화.
+
+---
+
+## [V59.0] — 2026-12-04 (`1325379`, PR #3 병합 완료)
 
 ### Added (Premium Financial Research Terminal UI/UX · Chromium/WebKit 검증)
 - **`fi59Design` & `fi59Workspace` (`index.html` L1792–2374)**:
