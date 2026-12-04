@@ -28,12 +28,18 @@
    - 로그아웃 시 미동기화 데이터 백업을 안내하고 `client.auth.signOut({ scope: 'local' })`으로 세션을 종료한다.
 2. **계정별 데이터 격리**:
    - 클라이언트 조회는 `user_id = user.id` 조건을 사용하며(`fi_workspace`, `fi_research_workspace_v41`), 브라우저 `localStorage` 키도 `<supabase_url>.<user.id>`로 네임스페이스를 분리한다.
-3. **서버 측 RLS 및 Edge Function 점검 의무 (외부 관리 항목)**:
-   - 본 저장소에는 Supabase DB 스키마, RLS(Row Level Security) 정책 SQL, Edge Function(`fi-api`) 소스코드가 **미포함**되어 있다.
-   - 따라서 클라이언트 측 `eq('user_id', user.id)` 필터만으로는 보안을 보장할 수 없으며, 운영자는 Supabase 대시보드에서 아래 항목을 주기적으로 직접 확인해야 한다.
-     - `fi_workspace` 및 `fi_research_workspace_v41` 테이블의 RLS 활성화 및 `auth.uid() = user_id` 정책 적용 여부
-     - `fi-api` Edge Function의 JWT 검증, CORS 출처 제한(`https://gmlwo3349-bit.github.io`), DART API 키 서버 측 Secret 보관 및 요청 속도 제한(Rate Limit)
-     - 불필요한 익명/공개 쓰기 권한 차단 여부
+3. **Supabase RLS 및 Edge Function 경계 감사 결과 (V60.0 감사 기준)**:
+   - 본 저장소에는 Supabase DB 스키마, RLS(Row Level Security) 정책 SQL, Edge Function(`functions/v1/fi-api`) 서버 소스가 **미포함**되어 있으며, CI·에이전트 환경은 운영 Supabase에 접근하지 않도록 격리되어 있다.
+
+| 보안 통제 경계 | 상태 | 확인된 근거 / 미확인·접근 불가 사유 |
+| --- | :---: | --- |
+| `cloud-config.js` 공개키 전용 검증 (`publicKey`) | **검증됨 (클라이언트)** | `sb_publishable_` 또는 `anon` JWT만 허용, `service_role` 금지 (`browser-smoke.spec.js` 자동 검증) |
+| 세션 사용자 일치 검증 (`s.user.id === user.id`) | **검증됨 (클라이언트)** | `fiCloudApi`(L695), `fi41ResearchRequest`(L666)에서 호출 전후 세션/계정 일치 확인 |
+| 낙관적 잠금 / 리비전 충돌 보호 | **검증됨 (클라이언트)** | `fi_workspace` `eq('revision', rev)` CAS, `fi_research_workspace_v41` `expected` CAS + SHA-256 검증(`fi41Test` 13/13) |
+| 오프라인 실패 격리 및 원자적 복원 롤백 | **검증됨 (V60.0)** | `fiCloudApi`·`fi41ResearchRequest` 오프라인 차단, `apply()` 부분 쓰기 실패 시 롤백(`data-integrity-recovery-v60.spec.js`) |
+| `fi_workspace` / `fi_research_workspace_v41` DB RLS 정책 | **미검증 (저장소 외부)** | 실제 PostgreSQL RLS 활성화 및 `auth.uid() = user_id` 정책은 Supabase 프로젝트 외부 관리(접근 불가) — 운영자 직접 점검 필수 |
+| `functions/v1/fi-api` JWT 검증·CORS·Rate Limit·DART 키 보관 | **미검증 (저장소 외부)** | Edge Function 서버 코드·환경변수(Secrets)는 저장소 미포함(접근 불가) — 운영자 직접 점검 필수 |
+| 익명/공개 쓰기 차단 및 API 키 로테이션 이력 | **미검증 (저장소 외부)** | Supabase 대시보드 권한·로그 접근 불가 — 운영자 직접 점검 필수 |
 
 ---
 

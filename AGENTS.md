@@ -21,9 +21,9 @@
 4. **Git Diff 보존**: 과거의 파일 삭제 후 웹 재업로드 방식 대신 일반 Git 편집·커밋으로 줄 단위 변경 이력을 보존한다.
 
 ### 1.2 범위 제한 및 호환성 보존
-1. **기존 V57.0–V59.0 기능·데이터·Supabase 동기화 보존**: 명시적 합의 없이 `index.html`의 기존 계산 로직, `localStorage` 키 체계(`fi.research.v13.*`, `fi.cloud.recovery.v1.*`, `fi.research.sync.v41.*`), Supabase 테이블(`fi_workspace`, `fi_research_workspace_v41`) 및 Edge Function(`functions/v1/fi-api`) 호환성을 깨뜨리지 않는다.
+1. **기존 V57.0–V60.0 기능·데이터·Supabase 동기화 보존**: 명시적 합의 없이 `index.html`의 기존 계산 로직, `localStorage` 키 체계(`fi.library.v1`, `fi.valuation.scenarios.v1`, `fi.research.v13.*`, `fi.cloud.recovery.v1.*`, `fi.research.sync.v41.*`), Supabase 테이블(`fi_workspace`, `fi_research_workspace_v41`) 및 Edge Function(`functions/v1/fi-api`) 호환성을 깨뜨리지 않는다.
 2. **최소 범위(Surgical) 변경**: 작업 승인 범위에 포함되지 않은 파일(특히 `index.html`, `cloud-config.js`)을 임의로 수정하지 않는다.
-3. **최소 탐색 원칙**: 작업에 직접 관련된 파일과 구간만 조회하며, 대용량 단일 파일(`index.html`, 약 803 KB)이나 문서 전체를 불필요하게 반복 조회하지 않는다.
+3. **최소 탐색 원칙**: 작업에 직접 관련된 파일과 구간만 조회하며, 대용량 단일 파일(`index.html`, 약 808 KB)이나 문서 전체를 불필요하게 반복 조회하지 않는다.
 4. **타 프로젝트 수정 금지**: 현재 연결된 저장소(`/home/antigravity/gmlwo3349-bit/financial-intelligence`) 외 다른 프로젝트나 외부 설정을 변경하지 않는다.
 5. **문서 중복 금지 및 사실 기반 기록**:
    - 기존 문서([README.md](README.md) 등)의 내용은 중복 작성하지 않고 링크로 참조한다.
@@ -37,7 +37,7 @@
 
 ## 2. 금융·회계 검증 기준 (Financial & Accounting Validation)
 
-현재 `V59.0`(`index.html`)에 구현된 기능을 기준으로, 계산·가치평가·재무분석·모의감사 관련 코드를 변경하거나 결과를 검토할 때는 아래 8대 검증 원칙을 적용한다.
+현재 `V60.0`(`index.html`)에 구현된 기능을 기준으로, 계산·가치평가·재무분석·모의감사 관련 코드를 변경하거나 결과를 검토할 때는 아래 8대 검증 원칙을 적용한다.
 
 ### 2.1 재무제표 간 정합성 및 회계 수치 대사
 - **기준 일치**: 비교·분석 대상 재무제표는 동일 기업코드, 사업연도, 재무제표 구분(연결/별도), 통화(예: KRW) 기준이어야 한다. 기본 가치평가(`valModel`)는 유효한 KRW 공시를 전제로 한다.
@@ -103,7 +103,7 @@
    - `x50RunAll` (`x50All()`): `tests`, `f15Tests`~`f22Tests`, `ztests`, `fi41Test`, `fi42Test`, `h43Tests`, `s44Tests`, `a45Tests`, `a46Tests`, `x50Tests` 등 17개 모듈 231건 일괄 실행 및 전체 `PASS` 확인.
    - `v57Tests(p)` (`window.fi57Test()`): 후보/확정 왜곡표시 분리 등 V53–V57 모델 9건 검증.
 2. **자동 회귀 테스트 및 독립 검산 Fixture (`npm test`, GitHub Actions CI)**:
-   - `tests/fixtures/financial-validation.json`의 100% 합성 테스트 데이터와 독립 수기 검산값(Python `Decimal`)을 기준으로 `tests/financial-validation.spec.js`, `tests/builtin-tests.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`를 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit(총 32건, `1440/1024/430/390/320px` 반응형 포함)에서 실행한다.
+   - `tests/fixtures/financial-validation.json`의 100% 합성 테스트 데이터와 독립 수기 검산값(Python `Decimal`)을 기준으로 `tests/financial-validation.spec.js`, `tests/builtin-tests.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`를 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit(총 44건, `1440/1024/430/390/320px` 반응형 포함)에서 실행한다.
    - 변경된 수식에 대해서는 최소 1개 이상의 독립 수기 계산 사례(입력값 → 중간값 → 최종값)를 추가해 허용오차 이내 일치를 확인한다.
 3. **검증 한계 표기**: `npm test` 및 `x50RunAll`은 로컬·합성 데이터 기반 회귀 검증이며, **실서비스(Open DART·운영 Supabase) 연동 자동 통합 테스트는 미구현** 상태이다.
 
