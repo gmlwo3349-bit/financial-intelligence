@@ -1,0 +1,87 @@
+# ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
+
+본 문서는 `FINANCIAL INTELLIGENCE · V57.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
+
+---
+
+## 1. 시스템 구성 개요
+
+```text
+[사용자 브라우저 (GitHub Pages: index.html + cloud-config.js)]
+   ├─ 정적 호스팅: GitHub Pages (main 브랜치 `/`, 무빌드 배포)
+   ├─ 외부 라이브러리(CDN): @supabase/supabase-js@2.49.4 (+esm, jsDelivr)
+   ├─ 로컬 저장소: localStorage (계정별 격리 키) + JSON 백업/복원 파일
+   ├─ 클라우드 인증·동기화: Supabase Auth + PostgREST
+   │    ├─ fi_workspace (관심기업·이력·시나리오, revision 충돌 감지)
+   │    └─ fi_research_workspace_v41 (연구 프로젝트 동기화)
+   ├─ 공시 API 프록시(클라우드 모드): Supabase Edge Function `POST /functions/v1/fi-api`
+   │    └─ Open DART / 공시 데이터 중계 (JWT 인증)
+   └─ 로컬 서버 모드(레거시/외부): 기존 로컬 Python 서버 연동 경로 존재 (소스는 본 저장소 미포함)
+```
+
+### 구현 특성
+- **단일 파일 SPA**: `index.html`(1,792줄, 약 779 KB) 내에 HTML 마크업, 버전별 `<style>` 레이어(`fiUiV101`, `fi421-square-ui`, `fi13css`, `fi39Design`, `fi42Buttons`), 독립 IIFE `<script>` 블록이 순차 적재된다.
+- **무빌드 구조**: Node/Vite/Webpack 번들러 없이 브라우저가 직접 실행한다(**모듈화 빌드 파이프라인 미구현**).
+
+---
+
+## 2. UI 내비게이션 및 주요 기능 영역
+
+`V39` 내비게이션 레이어(`fi39Navigation`, `index.html` L1777~1791)가 14개 최상위 페이지(`pages`, L500)를 4개 그룹으로 구성한다.
+
+| 사이드바 그룹 | 페이지 키 (`data-page`) | 패널 ID / 주요 역할 |
+| --- | --- | --- |
+| **워크스페이스** | `overview`, `research`, `library` | 기업 개요(`ovPerformance`), 연구 프로젝트·모의감사(`fi13Panel`), 관심기업·이력(`libPanel`) |
+| **재무 분석** | `statements`, `common`, `trend`, `quarter`, `compare`, `peers`, `deep` | 원자료 재무제표·계정 매핑, 공통형·추세형(`csPanel`), 5개년 추세(`trendPanel`), 분기(`quarterPanel`), 비교(`comparePanel`), 동종기업(`peerPanel`), 심화 분석(`advancedPanel`) |
+| **감사 및 가치평가** | `auditRisk`, `market`, `valuation` | 감사위험·Altman/Beneish(`auditRiskPanel`), 시장/주가(`marketPanel`), DCF·상대가치·시나리오(`valPanel`) |
+| **문서** | `report` | 통합 보고서 미리보기·인쇄·HTML 내보내기(`reportPanel`) |
+
+### 연구 프로젝트(`#fi13Panel`) 내부 업무 그룹
+- **연구·데이터**: `coverage`, `validation`, `analysis`
+- **감사 계획·거래**: `auditdash`, `auditplan`, `ledger`, `integrity`, `journaltest`, `statisticaltest`, `riskanalytics`
+- **감사 수행·검토**: `sampling`, `sampling56`, `detailtest`, `workflow55`, 내부통제(`controls`), 왜곡표시 집계, 고급 가치평가, AI 리뷰 검증 등
+
+---
+
+## 3. 핵심 계산 엔진 맵 (`index.html` 기준)
+
+대용량 단일 파일 탐색을 최소화하기 위한 주요 함수·구간 인덱스입니다.
+
+| 엔진 / 모듈 | 위치 (`index.html`) | 핵심 함수·식별자 및 구현 기능 |
+| --- | --- | --- |
+| 기본 DCF · WACC · 민감도 · 상대가치 | L372–384 | `vWacc`, `valModel`, `valRender`, `valSensitivity`(5×5 WACC/g 표), `valMultiplesOut`(PER/PBR/EV/EBITDA), `valExport` |
+| 시나리오 저장·비교 | L651–656 | 시나리오별 모형 재계산 비교표 및 CSV 내보내기 |
+| 클라우드 인증·동기화·API | L661–711 | `fi13Account`, `archiveKey`, `getRow`(`fi_workspace`), `fi_research_workspace_v41`, `sync`, `fiCloudApi`(`functions/v1/fi-api`), `publicKey`, `FI_WORKSPACE_V1` 백업/복원 |
+| Beneish M-Score | L850, L902–905 | `msRun`, 8변수(`bs` 원논문 발생액 / 현금흐름 변형), 수동 수정 추적 |
+| Altman Z-Score | L849, L908–920 | `altModels`(`Z`, `Z′`, `Z″`), `altCalculate`, `altRun`(V9.2 결측 보간 금지, 확인 체크 필수) |
+| 보고서 출력 | L989–1025 | `reportPrint`, `reportHTML` |
+| 연구 프로젝트 핵심·기본 검산 | L1048–1098 | `fi13Script`, `FI_RESEARCH_V13`, `peerCalc`, `report`, `tests`(`f13Test`), `restoreBase` |
+| 모의감사 분석·표본·세부테스트·통제 | L1231–1275 일대 | `f15`(거래 CSV), `f16`(데이터 대사), `f17`(규칙), `f18`(통계: IQR/Z-score/Benford), `f19`(위험 연결), `f20`(표본: SRS/seed), `f21`(세부테스트), `f22`(내부통제) |
+| 고급 가치평가 · SOTP · V44 연계 | L1462–1525 | `zhistorical`(과거 실적 CSV 8열·최대 20년), `zwacc`, `zdcf`(3/5/7/10년, ROIC>g 검증), `zfinancial`(DDM/FCFE/PBR), `zsotpCalc`(최대 30개 부문), `s44Scope`/`s44Resolve`(100% 지분가치·기준일 일치), `ztests` |
+| AI 리뷰 검증 · 통합 테스트 | L1550–1556 | `x50HTML`, `x50Verify`(`FI_AI_REVIEW_RESPONSE_1` 정확한 문자열 비교), `x50Tests`, `x50All`(17개 테스트 그룹), `x50RunAll` |
+| V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
+| V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
+
+### 미구현 기능 (명시적 구분)
+- **Piotroski F-Score**: 미구현
+- **서버 측 백엔드 소스 관리**: Supabase Edge Function(`fi-api`), DB 스키마/RLS 마이그레이션 SQL, 로컬 Python 서버 소스는 본 저장소에 미포함
+- **자동화된 CI 테스트 실행기**: 미구현 (현재 `x50RunAll`, `f13Test`, `v57Tests`는 브라우저 UI에서 수동 실행)
+
+---
+
+## 4. 데이터 흐름 및 영속화 계층
+
+1. **공시 데이터 조회**:
+   - 클라우드 모드에서 로그인 완료 후 `fiCloudApi`가 Supabase 세션 JWT를 첨부해 `POST <SUPABASE_URL>/functions/v1/fi-api`를 호출한다.
+   - 조회된 연간/분기 원자료(`raw`, `sj_div` 등)는 기업 메타데이터(기업코드, 연도, 연결/별도, 통화, 접수번호)와 함께 메모리에 적재된다.
+2. **로컬 저장 (`localStorage`)**:
+   - 계정별 격리 식별자: `window.fi13Account()` = `<supabase_url>.<user.id>`
+   - 연구 프로젝트: `fi.research.v13.<account>` (`FI_RESEARCH_V13`)
+   - 클라우드 복구 스냅샷: `fi.cloud.recovery.v1.<account>`
+   - 동기화 메타데이터: `fi.research.sync.v41.<key>`
+3. **클라우드 동기화 (Supabase)**:
+   - 워크스페이스(`fi_workspace`): 관심기업(`favorites`), 조회 이력(`history`), 밸류에이션 시나리오(`scenarios`)를 `user_id` 기준으로 저장하며 `revision` 번호 비교로 충돌을 감지한다.
+   - 연구 워크스페이스(`fi_research_workspace_v41`): V41 동기화 분류 규칙에 따라 계정 인증 확인 후 저장한다.
+4. **백업·복원 및 외부 반출**:
+   - 워크스페이스 백업: `FI_WORKSPACE_V1` JSON (가져오기 시 1,000,000 바이트 상한 검사).
+   - 연구/감사/리뷰 내보내기: JSON 백업, CSV, HTML 보고서(`FI-*-report.html`), 감사조서 초안(`FI-audit-draft-*.json`), AI 리뷰 요청 패킷(`FI-review-request.json`).

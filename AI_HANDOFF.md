@@ -1,0 +1,75 @@
+# AI_HANDOFF.md — AI 서비스 간 세션 인수인계 지침
+
+본 문서는 여러 AI 서비스(Antigravity, Claude, ChatGPT, Gemini 등) 및 세션 간에 맥락 손실 없이 안전하게 작업을 이어받기 위한 표준 인수인계 절차입니다.
+
+- 공통 개발 규칙·금융 검증 기준: [AGENTS.md](AGENTS.md)
+- 현재 상태·미해결 사항·재개 지점: [PROJECT_STATE.md](PROJECT_STATE.md)
+- 아키텍처·계산 엔진: [ARCHITECTURE.md](ARCHITECTURE.md)
+- 보안·데이터 보호 기준: [SECURITY.md](SECURITY.md)
+
+---
+
+## 1. 새 AI 세션 시작 절차 (Onboarding Checklist)
+
+불필요한 전체 코드 반복 조회를 피하고 아래 순서로 최소한의 파일만 확인한다.
+
+1. **현황 파악**: [README.md](README.md) → [PROJECT_STATE.md](PROJECT_STATE.md) 확인 (현재 버전, 브랜치, 미해결 사항, 재개 지점).
+2. **규칙 확인**: [AGENTS.md](AGENTS.md) 확인 (승인 게이트, 금지사항, 금융 검증 기준).
+3. **작업별 선택 조회**:
+   - 구조/계산 변경 또는 분석 시: [ARCHITECTURE.md](ARCHITECTURE.md)
+   - 인증/Supabase/백업 관련 시: [SECURITY.md](SECURITY.md)
+   - 장기 계획 참조 시: [MASTER_PLAN.md](MASTER_PLAN.md)
+   - 과거 버전 확인 시: [CHANGELOG.md](CHANGELOG.md)
+4. **Git 상태 검증(비파괴)**: `git status`, `git branch -a`, `git log -n 5 --oneline`으로 로컬·원격 동기화 여부를 확인한다.
+5. **대용량 파일 탐색 제한**: `index.html`(약 779 KB)은 전체를 반복 읽기하지 말고 [ARCHITECTURE.md](ARCHITECTURE.md)의 모듈·라인 참조를 이용해 필요한 구간만 표적 조회한다.
+
+---
+
+## 2. 다중 AI 협업 시 무결성 원칙
+
+1. **추정 금지**: 이전 세션이나 다른 AI가 전달한 요약에 근거 없는 과거 이력·미구현 기능이 섞여 있다면, 코드 또는 Git 이력으로 직접 확인한 사실만 문서에 반영한다.
+2. **수치·JSON 검증**: 외부 AI에 분석 검토를 요청할 때는 내장 리뷰 패킷(`FI-review-request.json`)과 응답 검증기(`FI_AI_REVIEW_RESPONSE_1`, `x50Verify`)를 사용해 소수·대정수 문자열이 정확히 일치하는지 검증한다.
+3. **승인 범위 준수**: 이전 세션의 승인 사항을 다음 세션의 새로운 코드 수정·커밋·병합 승인으로 임의 확장하지 않는다.
+
+---
+
+## 3. 세션 종료 및 인수인계 절차
+
+작업을 마치거나 다른 AI 서비스로 넘길 때는 아래 항목을 갱신한 뒤 보고한다.
+
+1. **[PROJECT_STATE.md](PROJECT_STATE.md)**: 현재 기준 커밋/브랜치, 미해결 사항, 다음 재개 지점 업데이트.
+2. **[CHANGELOG.md](CHANGELOG.md)**: 실제 검증 가능한 변경 사항이 있는 경우 `[Unreleased]` 또는 해당 버전에 사실만 기록.
+3. **본 문서 하단 인수인계 로그**: 아래 표준 템플릿으로 최신 세션 스냅샷 추가.
+
+### 표준 인수인계 템플릿
+
+```markdown
+### YYYY-MM-DD | <AI 서비스/에이전트명> | <브랜치명>
+- **기준 커밋**: `<base-sha>` → `<head-sha>` (PR `#N` 또는 로컬 작업)
+- **완료 작업**: (수정/생성 파일 및 핵심 변경점 요약)
+- **검증 결과**: (실행한 테스트·체크 항목과 통과 여부, 미실행 항목 명시)
+- **미해결 사항 / 리스크**: (남은 과제, 주의사항)
+- **다음 재개 지점**: (다음 세션이 가장 먼저 수행할 구체적 행동)
+```
+
+---
+
+## 4. 인수인계 로그
+
+### 2026-12-03 | Antigravity | `docs/ai-handoff-system`
+- **기준 커밋**: `main` (`ea65f28`, V57.0) 기준 분기
+- **완료 작업**:
+  - GitHub 저장소(`gmlwo3349-bit/financial-intelligence`) 읽기·쓰기·PR 권한 비파괴 검증 완료.
+  - 인수인계 문서 체계 9개 파일 구축(`AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `.github/pull_request_template.md`, `.gitignore`).
+  - `index.html`, `cloud-config.js`, `README.md` 미수정 유지(V57.0 기능·데이터·Supabase 동기화 100% 보존).
+- **검증 결과**:
+  - `git diff main -- index.html cloud-config.js README.md` 변경 없음 확인.
+  - 문서 내 파일 링크, 비밀키/개인 데이터 미포함, 미구현 기능 명시 여부 점검 완료.
+  - 금융 계산·UI 코드 미변경으로 브라우저 내장 테스트(`f13Test`, `x50RunAll`)는 코드 변경 PR 시 수행 대상(N/A).
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 Rulesets 미설정(GitHub Pages 즉시 배포 위험).
+  - 자동화 CI/CD 회귀 테스트 미구현.
+  - Supabase 서버 측 설정(RLS 정책, Edge Function `fi-api` 소스)은 이 저장소 외부에서 관리되어 코드 수준 검증 불가.
+- **다음 재개 지점**:
+  1. `docs/ai-handoff-system` PR 검토 및 사용자 승인 후 병합.
+  2. 병합 완료 후 [MASTER_PLAN.md](MASTER_PLAN.md) Phase 0(`main` 브랜치 보호 설정) 및 Phase 1(자동화 회귀 테스트 러너 도입 여부) 우선순위 확정.

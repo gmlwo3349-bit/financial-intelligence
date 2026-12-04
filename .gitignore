@@ -1,0 +1,57 @@
+# ==============================================================================
+# FINANCIAL INTELLIGENCE — .gitignore
+# 개인 데이터·실제 기업 분석 자료·백업·Secrets 보호 (SECURITY.md 참조)
+# ==============================================================================
+
+# 1. Secrets, credentials, and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credential*
+*service_role*
+supabase/.temp/
+supabase/.branches/
+
+# 2. Personal data, workspace/research backups, and exported analysis files
+#    (실제 기업 분석 자료 및 계정 백업 무단 커밋 방지)
+FI-audit-draft-*.json
+FI-review-request.json
+FI-*-report.html
+*_RECOVERY*.json
+*FI_WORKSPACE*.json
+*FI_RESEARCH*.json
+*backup*.json
+backups/
+exports/
+private/
+local-data/
+user-data/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.pdf
+
+# 3. Local scratch, logs, OS, and editor artifacts
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
