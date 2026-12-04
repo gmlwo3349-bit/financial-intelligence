@@ -127,3 +127,20 @@
 - **다음 재개 지점**:
   1. `feat/v60-data-integrity-security-recovery` PR 검토, GitHub Actions CI(44건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 대시보드 점검 수행.
+
+### 2026-12-04 | Antigravity | `feat/v60.1-palette-search-transitions`
+- **기준 커밋**: `main` (`8b17871`, PR #4 병합 후) 기준 분기
+- **완료 작업**:
+  - `fi601Theme` (`index.html`): V59 7그룹 PC 사이드바·모바일 앱형 내비게이션 레이아웃을 유지한 채 V58 차콜/뉴트럴 팔레트(`#292929`, `#282828`, `#464646`, `#555555`, `#f0f0f0`, `#dcdcdc`, `#43877c`, 활성 탭 `#ffffff`/`#2a2a2a`) 복원 및 `cubic-bezier(0.16, 1, 0.3, 1)` 기반 Apple 스타일 전환(`170ms`/`210ms`)·스켈레톤·`prefers-reduced-motion` 정제.
+  - `fi601Search` (`window.fi601Search`, `index.html`): 5분/60건 메모리 캐시, 로컬 기업 인덱스(`fi.library.v1` 관심기업·이력 포함), `180ms` 디바운스(제출 시 취소), 종목코드·기업명 정확 일치 우선 랭킹, 단조 증가 `seq` 기반 stale 응답 차단, 재무제표 조회(`/api/financials`) 완전 분리.
+  - `tests/search-and-palette-v601.spec.js` 추가 및 `playwright.config.js` WebKit 포함(총 52건 CI 통합).
+  - 버전 표시 `V60.1` 갱신 및 문서 6종 동기화(V60 무결성·V59 레이아웃·금융 계산·저장소 키·`cloud-config.js`·`README.md` 보존).
+- **검증 결과 및 전후 성능 (모의 150ms `/api/search`, Chromium 1440×900)**:
+  - `npm test` (Chromium + WebKit, PC·모바일): **52/52 PASS** (`1.3m`, JS/콘솔 오류 0건).
+  - 검색 지연 전후 비교: 최초 검색 `471ms → 375ms` (`-20.4%`), 캐시 재검색 `223ms → 47.9ms` (`-78.5%`, 내부 캐시 `0ms`, API 호출 `2회 → 1회`, 1순위 결과 `삼성전자우` → `삼성전자`).
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - Supabase 서버 측 RLS 정책 및 Edge Function(`fi-api`) 설정은 저장소 외부 관리로 운영자 직접 점검 필요.
+- **다음 재개 지점**:
+  1. `feat/v60.1-palette-search-transitions` PR 검토, GitHub Actions CI(52건) 통과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 대시보드 점검 수행.

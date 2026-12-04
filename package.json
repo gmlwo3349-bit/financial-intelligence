@@ -1,6 +1,6 @@
 {
   "name": "financial-intelligence",
-  "version": "60.0.0",
+  "version": "60.1.0",
   "private": true,
   "type": "module",
   "description": "Corporate financial analysis, valuation, UI/UX, and data integrity validation suite for FINANCIAL INTELLIGENCE",
@@ -10,7 +10,8 @@
     "test:builtin": "playwright test tests/builtin-tests.spec.js",
     "test:browser": "playwright test tests/browser-smoke.spec.js",
     "test:ui": "playwright test tests/ui-ux-v59.spec.js",
-    "test:integrity": "playwright test tests/data-integrity-recovery-v60.spec.js"
+    "test:integrity": "playwright test tests/data-integrity-recovery-v60.spec.js",
+    "test:search": "playwright test tests/search-and-palette-v601.spec.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0"

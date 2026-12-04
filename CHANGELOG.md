@@ -10,7 +10,24 @@
 
 ---
 
-## [V60.0] — 2026-12-04 (`feat/v60-data-integrity-security-recovery`, PR 검토 대기)
+## [V60.1] — 2026-12-04 (`feat/v60.1-palette-search-transitions`, PR 검토 대기)
+
+### Added (V58 Palette Restoration · Optimized Company Search · Apple-inspired Transitions)
+- **`fi601Theme` (`index.html`)**: V59 7그룹 PC 사이드바·모바일 앱형 내비게이션 레이아웃을 유지한 채 V58 차콜/뉴트럴 팔레트(`#292929`, `#282828`, `#464646`, `#555555`, `#f0f0f0`, `#dcdcdc`, `#43877c`, 활성 탭 `#ffffff` 배경 / `#2a2a2a` 텍스트) 복원 및 `cubic-bezier(0.16, 1, 0.3, 1)` 기반 전환(`170ms`/`210ms`)·스켈레톤·`prefers-reduced-motion` 정제.
+- **`fi601Search` (`window.fi601Search`, `index.html`)**: 5분/60건 메모리 검색 캐시, 로컬 기업 인덱스(`fi.library.v1` 관심기업·이력 포함), `180ms` 입력 디바운스(제출 시 취소), 종목코드/기업명 정확 일치 우선 랭킹, 단조 증가 `seq` 기반 stale 응답 차단, 재무제표 조회(`/api/financials`)와의 완전 분리.
+- **`tests/search-and-palette-v601.spec.js`**: V58 팔레트 토큰·활성 사이드바 색상·V59 7그룹 레이아웃, 정확 일치 랭킹, `<100ms` 캐시 재검색(추가 API 0회), 재무 조회 분리, stale 응답 차단 회귀 테스트(Chromium + WebKit, 총 52건 CI 통합).
+
+### Performance (Simulated 150ms `/api/search`, Chromium 1440×900)
+- 최초 검색: `471ms` → `375ms` (`-20.4%`), 1순위 결과 `삼성전자우 · 005935` → `삼성전자 · 005930` (정확 일치 우선).
+- 캐시 재검색: `223ms` (API 2회) → `47.9ms` (API 1회, 내부 캐시 히트 `0ms`, `-78.5%`, `<100ms` 목표 달성).
+
+### Changed
+- `index.html`: 버전 표시 5곳 `V60.0` → `V60.1` 갱신(**V60 무결성·V59 레이아웃·금융 계산·기존 저장소 키·Supabase 동기화·`cloud-config.js`·`README.md` 보존**).
+- `package.json`(`60.1.0`, `test:search`), `playwright.config.js`(WebKit에 V60.1 테스트 포함), `AGENTS.md`, `AI_HANDOFF.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md` 동기화.
+
+---
+
+## [V60.0] — 2026-12-04 (`8b17871`, PR #4 병합 완료)
 
 ### Added (Data Integrity · Security Boundary Audit · Recovery Hardening)
 - **`fi60Integrity` (`index.html` L2375–2495)**:

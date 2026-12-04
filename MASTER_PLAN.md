@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V60.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V60.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V60.1`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V60.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -24,13 +24,12 @@
 
 ---
 
-## Phase 2. 데이터 무결성·보안 경계·복구 신뢰성 강화 (V60.0 진행 · PR 승인 대기)
+## Phase 2. 데이터 무결성·보안 경계·복구 신뢰성 및 검색/테마 정제 (V60.0 병합 · V60.1 PR 대기)
 
-목표: 공시 무결성, 백업/복원 원자성, 동기화 실패·오프라인 격리를 강화하고 외부 Supabase 경계를 명확히 한다.
+목표: 공시 무결성, 백업/복원 원자성, 동기화 실패·오프라인 격리를 강화하고 V58 팔레트 복원 및 기업 검색 응답 지연을 최적화한다.
 
-- [x] **공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`)**: 완전성·단위/통화·중복 계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 구축
-- [x] **백업 호환성·원자적 복원·오프라인 격리 강화**: `FI_WORKSPACE_V1`/`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 부분 쓰기 실패 롤백, `fiCloudApi`/`fi41ResearchRequest` 오프라인 차단 및 회귀 테스트(`data-integrity-recovery-v60.spec.js`, 44/44 PASS)
-- [x] **Supabase RLS & Edge Function 경계 감사 문서화**: 검증된 클라이언트 통제 vs 미검증 서버 측 항목([SECURITY.md](SECURITY.md) 2.3항) 분리 기록
+- [x] **데이터 무결성·복구·보안 경계 감사 (V60.0, `8b17871`, PR #4 병합)**: `fi60ValidateFiling`, `apply()` 원자적 롤백, 오프라인/BOM 가드, [SECURITY.md](SECURITY.md) 2.3항 감사표 및 44/44 CI.
+- [x] **V58 팔레트 복원·기업 검색 최적화·Apple 스타일 전환 (V60.1, PR 대기)**: V58 차콜/뉴트럴 팔레트 복원(V59 7그룹·모바일 레이아웃 유지), `fi601Search` 캐시(`<100ms`)·디바운스·정확 일치 랭킹·stale 차단·재무 조회 분리 및 52/52 CI.
 - [ ] **운영자 Supabase 대시보드 직접 점검**: 실제 DB RLS 정책 및 `fi-api` Edge Function JWT/CORS/Rate Limit 확인(저장소 외부)
 - [ ] **실서비스 연동 수동 스모크 테스트 절차 정립**: Open DART 조회·로그인·동기화 배포 전 점검 체크리스트
 

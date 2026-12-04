@@ -5,8 +5,8 @@ async function prepareOfflinePage(page) {
   await page.goto('/index.html', { waitUntil: 'networkidle' });
 }
 
-test.describe('V60.0 Built-in Test Suites & Version Checks', () => {
-  test('f13Test (11/11), x50RunAll (231/231 across 17 modules), v57Tests (9/9), and V60.0 version markers', async ({ page }) => {
+test.describe('V60.1 Built-in Test Suites & Version Checks', () => {
+  test('f13Test (11/11), x50RunAll (231/231 across 17 modules), v57Tests (9/9), and V60.1 version markers', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`PAGEERROR: ${e.message}`));
     page.on('console', (m) => {
@@ -16,9 +16,9 @@ test.describe('V60.0 Built-in Test Suites & Version Checks', () => {
     await prepareOfflinePage(page);
 
     // 1. Version markers in DOM
-    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V60.0');
-    await expect(page.locator('.sidebar-foot')).toContainText('V60.0');
-    await expect(page.locator('#fi13Panel .trend-head h2')).toContainText('V60.0');
+    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V60.1');
+    await expect(page.locator('.sidebar-foot')).toContainText('V60.1');
+    await expect(page.locator('#fi13Panel .trend-head h2')).toContainText('V60.1');
 
     // 2. Capture synthetic demo project into local research storage so v57Tests & report have an active project
     await page.evaluate(() => {
@@ -67,15 +67,15 @@ test.describe('V60.0 Built-in Test Suites & Version Checks', () => {
     expect(globalTests.fi42.every((x) => x.startsWith('PASS '))).toBe(true);
     expect(globalTests.fi57.every((x) => x.startsWith('PASS '))).toBe(true);
 
-    // 6. Verify report exports carry V60.0 label
+    // 6. Verify report exports carry V60.1 label
     await page.evaluate(() => {
       document.getElementById('f13ReportPreview')?.click();
       document.getElementById('x50PreviewBtn')?.click();
     });
     const txtPreview = (await page.locator('#f13ReportOut').textContent()) || '';
-    expect(txtPreview).toContain('FINANCIAL INTELLIGENCE V60.0');
+    expect(txtPreview).toContain('FINANCIAL INTELLIGENCE V60.1');
     const htmlPreview = (await page.locator('#x50Preview').textContent()) || '';
-    expect(htmlPreview).toContain('FINANCIAL INTELLIGENCE · V60.0 / 학습용');
+    expect(htmlPreview).toContain('FINANCIAL INTELLIGENCE · V60.1 / 학습용');
 
     expect(errors).toEqual([]);
   });
