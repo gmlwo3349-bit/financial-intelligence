@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
 
-본 문서는 `FINANCIAL INTELLIGENCE · V57.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V58.0` (`index.html`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md)를 참조합니다.
 
 ---
 
@@ -62,10 +62,16 @@
 | V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
 | V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
 
+### 자동 회귀 검증 계층 (V58.0 추가)
+- `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Playwright 테스트 구성 (`*.supabase.co` 요청 차단으로 운영 DB 격리).
+- `tests/fixtures/financial-validation.json`: 100% 합성 데이터 + 독립 수기 검산값(Python `Decimal`).
+- `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`: 내장 테스트(`f13Test`, `x50RunAll`, `v57Tests`), 독립 금융·회계 검산, PC/모바일 오류 및 레이아웃 검증.
+- `.github/workflows/ci-validation.yml`: PR·Push 시 자동 실행 CI.
+
 ### 미구현 기능 (명시적 구분)
 - **Piotroski F-Score**: 미구현
 - **서버 측 백엔드 소스 관리**: Supabase Edge Function(`fi-api`), DB 스키마/RLS 마이그레이션 SQL, 로컬 Python 서버 소스는 본 저장소에 미포함
-- **자동화된 CI 테스트 실행기**: 미구현 (현재 `x50RunAll`, `f13Test`, `v57Tests`는 브라우저 UI에서 수동 실행)
+- **실서비스(Open DART·운영 Supabase) 자동 통합 테스트**: 미구현 (CI는 로컬·합성 데이터 기반 회귀 검증에 한정)
 
 ---
 

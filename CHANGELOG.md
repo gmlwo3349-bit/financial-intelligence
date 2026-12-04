@@ -6,24 +6,33 @@
 ---
 
 ## 기록 범위 및 한계 (Verifiability Notice)
-- 현재 로컬 저장소는 shallow clone(최근 50커밋, `2026-11-26` ~ `2026-11-29`) 상태이며, 기존 이력은 GitHub 웹 인터페이스의 파일 삭제 → 업로드(`Add files via upload`) → 이름 변경(`Rename index (N).html to index.html`) 패턴으로 누적되었다.
-- 따라서 `V9.3.1` 이전 이력과 중간 버전(`V11~V12`, `V18~V19`, `V22~V37`, `V40`, `V43~V45`, `V47~V49`, `V51~V56` 등)의 개별 커밋별 변경 내역은 Git에서 직접 확인할 수 없으며 추정하지 않는다.
+- 로컬 클론 기준 `2026-11-26` 이전 이력은 shallow 이력 및 과거 웹 일괄 업로드 방식으로 인해 커밋 단위로 확인 불가하며 추정하지 않는다.
 
 ---
 
-## [Unreleased] — `docs/ai-handoff-system` (2026-12-03, `ea65f28` 기준 분기)
+## [V58.0] — 2026-12-03 (`feat/v58-financial-validation`, PR 검토 대기)
+
+### Fixed (검증된 계산 경계 오류 2건 최소 수정)
+- **`valModel(p, base)` (`index.html` L379)**: `base.rev <= 0` 또는 비유한 값 입력 시 양수 기준 매출 검증이 누락되어 `base.rev === 0`에서 `ev: 0`을 반환하거나 음수 매출·음수 마진 조합에서 양수 영업가치가 산출되던 경계 오류를 수정(`if(!base||!Number.isFinite(base.rev)||base.rev<=0)throw Error(...)`).
+- **`altCalculate(a, i, mode)` (`index.html` L915)**: `tl === 0` 또는 `tl < 0`이면서 `cl > 0`(유동부채 > 부채총계, 회계적 불가능)일 때 `pos(tl)`이 `false`가 되어 `X1`(순운전자본/자산총계)의 `cl <= tl` 범위 검사를 우회하던 경계 오류를 수정(`(finite(tl)?tl>=0&&cl<=tl:true)`).
+
+### Added (독립 검산 Fixture · Playwright 자동 회귀 테스트 · GitHub Actions CI)
+- `tests/fixtures/financial-validation.json`: 100% 합성 테스트 데이터 기반 독립 수기 검산(Python `decimal.Decimal`, `prec=40`) 기준값 구축(재무제표 정합성·비율·DuPont·기본 DCF/FCFF/WACC/TV/CAPEX/NWC/민감도 5×5·고급 DCF/DDM/FCFE/PBR/SOTP·Altman `Z`/`Z′`/`Z″`·Beneish `bs`/`cf`).
+- `tests/builtin-tests.spec.js`: 기존 내장 테스트 `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건), `fi41Test`, `fi42Test` 및 V58.0 버전 표시 자동 검증.
+- `tests/financial-validation.spec.js`: 독립 검산 fixture 대조, 경계값·결측치·단위(`원 → 억원`)·반올림·복수통화 차단 및 수정된 2건 회귀 검증.
+- `tests/browser-smoke.spec.js`: PC(`1440×900`)·모바일(`390×844`) Chromium 전체 14개 페이지 및 연구 서브탭 JS 오류·콘솔 오류·수평 오버플로·`cloud-config.js` 안전성·운영 Supabase 무접속 검증.
+- `package.json`, `package-lock.json`, `playwright.config.js`, `tests/static-server.mjs`, `.github/workflows/ci-validation.yml`: PR·Push 시 PC/모바일 Playwright 검증과 정적 비밀키 스캔을 자동 실행하는 CI 파이프라인 구축.
+
+### Changed
+- `index.html`: 버전 표시 5곳을 `V57.0` → `V58.0`으로 갱신(기존 기능·UI·`localStorage` 키·Supabase 동기화·`cloud-config.js` 100% 보존).
+- 문서 정합성 갱신: `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `.gitignore`(Playwright 아티팩트 무시 추가).
+
+---
+
+## [PR #1] — 2026-12-04 (`ccfea8c`, `docs/ai-handoff-system` 병합)
 
 ### Added
-- AI 인수인계 및 거버넌스 문서 체계 구축 (금융 계산·UI 코드 및 `index.html`·`cloud-config.js`·`README.md` 미변경):
-  - `AGENTS.md`: 공통 개발 규칙 및 8대 금융·회계 검증 기준
-  - `AI_HANDOFF.md`: AI 서비스 간 세션 인수인계 절차 및 초기 로그
-  - `MASTER_PLAN.md`: 단계별 향후 개발 로드맵
-  - `PROJECT_STATE.md`: V57.0 기준 스냅샷, 구현/미구현 현황, 미해결 사항, 재개 지점
-  - `ARCHITECTURE.md`: 14개 페이지, 핵심 계산 엔진 맵, 저장소·Supabase 데이터 흐름
-  - `SECURITY.md`: 공개 저장소·Supabase·`cloud-config.js`·개인 데이터 보호 기준
-  - `CHANGELOG.md`: 검증 가능한 버전 변경 이력
-  - `.github/pull_request_template.md`: PR 변경 및 금융·보안 검증 체크리스트
-  - `.gitignore`: 비밀키·개인 데이터·백업·내보내기 파일 보호 규칙
+- AI 인수인계 및 거버넌스 문서 체계 9종 구축(`AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `.github/pull_request_template.md`, `.gitignore`).
 
 ---
 

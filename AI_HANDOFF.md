@@ -73,3 +73,22 @@
 - **다음 재개 지점**:
   1. `docs/ai-handoff-system` PR 검토 및 사용자 승인 후 병합.
   2. 병합 완료 후 [MASTER_PLAN.md](MASTER_PLAN.md) Phase 0(`main` 브랜치 보호 설정) 및 Phase 1(자동화 회귀 테스트 러너 도입 여부) 우선순위 확정.
+
+### 2026-12-03 | Antigravity | `feat/v58-financial-validation`
+- **기준 커밋**: `main` (`ccfea8c`, PR #1 병합 후) 기준 분기
+- **완료 작업**:
+  - 기존 내장 테스트 검증 범위 분석(`f13Test` 11건, `x50RunAll` 17모듈 231건, `v57Tests` 9건) 및 미커버 영역(기본 재무비율·DuPont·Altman·Beneish·5×5 민감도·복수통화·경계값·PC/모바일 UI) 식별.
+  - 100% 합성 데이터 기반 독립 수기 검산 fixture 구축(`tests/fixtures/financial-validation.json`, Python `Decimal` prec=40 산출).
+  - Playwright 자동 회귀 테스트(`tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`) 및 GitHub Actions CI(`.github/workflows/ci-validation.yml`) 구축.
+  - 검증으로 확인된 계산 경계 오류 2건만 근거와 함께 최소 수정(`index.html` L379 `valModel` 양수 `base.rev` 검증 추가, L915 `altCalculate` `tl <= 0` 시 `cl <= tl` 범위 우회 수정).
+  - `V58.0` 버전 표시 갱신(5곳) 및 문서 정합성 동기화(`AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `.gitignore`). `cloud-config.js`·`README.md` 미수정.
+- **검증 결과**:
+  - `npm test` (PC `1440×900` + 모바일 `390×844` Chromium): **16/16 PASS** (JS/콘솔 오류 0건, 수평 오버플로 0건, `*.supabase.co` 요청 0건).
+  - 내장 테스트: `f13Test` 11/11, `x50RunAll` 231/231(17모듈), `v57Tests` 9/9, `fi41Test`/`fi42Test` 전원 PASS.
+  - 독립 검산 fixture 대조: 재무비율·DuPont·기본/고급 DCF·WACC·TV·민감도 5×5·DDM/FCFE/PBR·SOTP·QA42·Altman(`Z`/`Z′`/`Z″`)·Beneish(`bs`/`cf`) 전원 허용오차 이내 일치 및 경계값/회귀 테스트 통과.
+- **미해결 사항 / 리스크**:
+  - `main` 브랜치 보호 규칙 및 CI 필수 체크 미설정.
+  - 실서비스(Open DART·운영 Supabase) 자동 통합 테스트 및 서버 측 RLS/Edge Function 코드 검증은 범위 외(미구현/외부 관리).
+- **다음 재개 지점**:
+  1. `feat/v58-financial-validation` PR 검토, GitHub Actions CI 결과 확인 및 사용자 승인 후 병합.
+  2. 병합 후 `main` 브랜치 보호 규칙에 `playwright-validation` 필수 체크 등록 및 Phase 2(Supabase 보안 점검) 착수 여부 확인.
