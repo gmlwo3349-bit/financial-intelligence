@@ -61,6 +61,12 @@
   - 보통주 지분가치 브릿지: $\text{Equity Value} = EV - \text{Debt} + \text{Non-operating Assets} - \text{Other Claims}$.
   - 금융업·지분가치 직접 평가(`zfinancial`)는 `DDM`/`FCFE`($K_e > g \ge 0$) 및 `PBR`($\text{multiple} > 0$)로 분리하며, 복합기업 연결 FCFF(`sector === 'mixed'`)는 참고용 경고와 함께 SOTP(`zsotpCalc`, V44 부문 100% 지분가치 연계 `s44Resolve`)를 우선 검토한다.
   - 독립 검산: V42 독립 검산(`qa42CompareDcf`, `window.fi42Test`)과 모형 출력 간 불일치가 없어야 한다.
+  - **V63.0 확장 가치평가 기준 (`window.fi63Valuation`, [VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))**:
+    - **FCFF/WACC vs FCFE/$K_e$ 일관성**: FCFF는 WACC 할인 후 `EV - Debt + NonOp - Claims` 브릿지를 적용하며, 직접 FCFE는 $K_e$로만 할인하고 부채 브릿지를 이중 차감하지 않는다. 무차입 항등($w_d=0$, 부채·이자·순차입 `0`) 시 두 모형의 지분가치가 일치해야 한다.
+    - **Beta 무레버리지/재레버리지**: Hamada 수식 적용(`wd = 100%` 분모 0 거부), Blume 보정은 명시적 옵션일 때만 적용한다.
+    - **상대가치 피어 필터 & 임의 평균 금지**: 적자/결측 분모·EV 브릿지 누락·D&A 누락 피어는 0으로 보간하지 않고 제외 사유와 함께 걸러내며, 이질적 모형 간 임의 blended target 평균을 산출하지 않는다.
+    - **Reverse DCF · Seeded Monte Carlo**: 단조 구간 이분법 수렴 확인, Cholesky 상관행렬 PSD 검증 및 무효 표본 수·사유 투명 공개(`invalidDraws`, `invalidReasons`).
+    - **접수연도 정상 차이 구분**: `fi623Integrity`는 사업연도 대비 `filingYearDelta`가 `0`, `+1`, `+2+`(정정·재작성)인 정상 공시를 오류로 오탐지하지 않는다.
 
 ### 2.3 CAPEX · 운전자본 · 성장률 · 할인율 가정
 - **입력 경계 조건**:

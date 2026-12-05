@@ -1877,6 +1877,159 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     }
   }
 
+  /* V63.0 Valuation Intelligence Panel (Terminal Palette Preserved) */
+  .fi63-wrap {
+    margin-top: var(--fi-space-4);
+    border-top: 1px solid var(--line);
+    padding-top: var(--fi-space-4);
+  }
+  .fi63-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .fi63-head h3 {
+    margin: 0 0 2px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .fi63-head small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .fi63-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .fi63-inline-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .fi63-inline-lbl select {
+    width: auto;
+    min-width: 150px;
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .fi63-quality-badge {
+    background: var(--fi-surface-subtle, #f5f5f5);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .fi63-warnings {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .fi63-warnings .notice {
+    margin: 0;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .fi63-policy-banner {
+    padding: 8px 10px;
+    margin: 8px 0 10px;
+    border-left: 3px solid #43877c;
+    background: #f5f7f6;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .fi63-tabs {
+    margin-bottom: 10px;
+  }
+  .fi63-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .fi63-grid-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 10px;
+  }
+  .fi63-btn-cell {
+    display: flex;
+    align-items: flex-end;
+  }
+  .fi63-peer-ctrl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .fi63-peer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #fi63PeerCsv {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .fi63-ff-track {
+    position: relative;
+    min-width: 110px;
+    height: 14px;
+    background: #ececec;
+    border: 1px solid #d6d6d6;
+    border-radius: 3px;
+  }
+  .fi63-ff-range {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    background: rgba(67, 135, 124, 0.38);
+    border: 1px solid #43877c;
+    border-radius: 2px;
+  }
+  .fi63-ff-mid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #282828;
+  }
+  @media (max-width: 960px) {
+    .fi63-cards,
+    .fi63-grid-inputs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .fi63-cards,
+    .fi63-grid-inputs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fi63-head-actions,
+    .fi63-peer-actions {
+      width: 100%;
+    }
+    .fi63-head-actions button,
+    .fi63-inline-lbl select,
+    .fi63-tabs button {
+      min-height: 44px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

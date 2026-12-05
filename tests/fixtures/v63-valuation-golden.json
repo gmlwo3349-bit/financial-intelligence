@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "precision": "50-digit Decimal",
+    "synthetic": true
+  },
+  "beta": {
+    "leveredBeta": 1.24,
+    "debtToEquity": 0.5,
+    "taxRate": 25,
+    "targetDebtWeight": 30,
+    "targetTaxRate": 22,
+    "expectedUnlevered": 0.9018181818181819,
+    "expectedRelevered": 1.2032831168831168,
+    "expectedBlume": 1.1355220779220778
+  },
+  "base": {
+    "rev": 100000000000,
+    "op": 15000000000
+  },
+  "params": {
+    "growth": 6.0,
+    "margin": 15.0,
+    "tax": 25.0,
+    "da": 3.0,
+    "capex": 4.0,
+    "nwc": 5.0,
+    "rf": 3.5,
+    "erp": 5.5,
+    "beta": 1.1,
+    "kd": 4.5,
+    "dw": 20.0,
+    "tg": 2.0,
+    "debt": 200.0,
+    "nonop": 50.0,
+    "claims": 10.0,
+    "shares": 10000000,
+    "price": 15000.0
+  },
+  "fcff": {
+    "expectedWacc": 0.08315,
+    "expectedKe": 0.0955,
+    "expectedEv": 1912.321402367804,
+    "expectedEquity": 1752.321402367804,
+    "expectedPrice": 17523.21402367804,
+    "exitMultiple": 8,
+    "expectedExitEv": 1759.8460539247164,
+    "expectedExitEquity": 1599.8460539247164,
+    "expectedExitPrice": 15998.460539247164,
+    "expectedImpliedG": 0.013032786985692841
+  },
+  "fcfe": {
+    "unleveredEquivalence": {
+      "expectedEquity": 1593.9924434068005,
+      "expectedPrice": 15939.924434068003
+    },
+    "levered": {
+      "interestExpense": 9.0,
+      "netBorrowing": 10.0,
+      "expectedKe": 0.0955,
+      "expectedEquity": 1634.2829803039779,
+      "expectedPrice": 16342.829803039778
+    }
+  },
+  "reverseDcf": {
+    "targetGrowthPct": 9,
+    "targetPriceForGrowth9": 19810.495774948624
+  },
+  "comparables": {
+    "target": {
+      "currency": "KRW",
+      "netIncome": 110.0,
+      "bookEquity": 650.0,
+      "ebit": 150.0,
+      "ebitda": 180.0,
+      "debt": 200,
+      "nonop": 50,
+      "claims": 10,
+      "shares": 10000000
+    },
+    "expectedPerMedian": 15.0,
+    "expectedPerPriceMid": 16500.0,
+    "expectedEvEbitdaMedian": 9.444444444444445,
+    "expectedEvEbitdaPriceMid": 15400.0
+  }
+}

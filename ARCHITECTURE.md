@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — 주요 기능·계산 엔진·데이터 흐름
 
-본 문서는 `FINANCIAL INTELLIGENCE · V62.3` (`index.html`, `manifest.webmanifest`, `assets/icons/*`, `styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js`, `scripts/fi-advanced.js`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), 보안 기준은 [SECURITY.md](SECURITY.md), 무빌드 점진 모듈화 결정은 [ADR-001](docs/ADR-001-no-build-modularization.md)을 참조합니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V63.0` (`index.html`, `manifest.webmanifest`, `assets/icons/*`, `styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js`, `scripts/fi-advanced.js`, `scripts/fi-valuation-v63.js`, `cloud-config.js`)의 실제 구현된 구조와 데이터 흐름을 정리합니다. 개발·검증 규칙은 [AGENTS.md](AGENTS.md), V63.0 가치평가 수식·한계는 [VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md), 보안 기준은 [SECURITY.md](SECURITY.md), 무빌드 점진 모듈화 결정은 [ADR-001](docs/ADR-001-no-build-modularization.md)을 참조합니다.
 
 ---
 
@@ -20,8 +20,9 @@
 ```
 
 ### 구현 특성
-- **무빌드 점진 모듈화 SPA & PWA 자산 (`V61.0–V62.3`)**: `index.html`(약 752 KB, `<body>` `<style>` 0개)에 핵심 마크업·계산 엔진(`fi13Script` 포함, Phase 2 분리 보류)이 위치하며, 테마 CSS(`styles/fi-theme.css`), 워크스페이스(`scripts/fi-workspace.js`), 무결성·품질 검증(`scripts/fi-integrity.js`), 고급 분석(`scripts/fi-advanced.js`)이 `defer` 정적 파일로 분리되어 실행된다. `manifest.webmanifest` 및 `assets/icons/`(`fi-icon.svg`, `apple-touch-icon-180.png`, `fi-icon-192.png`, `fi-icon-512.png`)는 GitHub Pages 상대 경로(`./`)로 제공한다.
-- **V62.3 무결성·출처·최신성·정합성 엔진 (`window.fi623Integrity` in `scripts/fi-integrity.js`)**: 기존 `fi60ValidateFiling`을 확장해 공시 접수번호(`rcept_no`) 기반 접수일·경과일수·지연/미래 공시 탐지(`STALE_FILING`, `FUTURE_FILING_DATE`, `RECEIPT_YEAR_MISMATCH`), 복수 기업·보고서 구분·사업연도 혼재 점검(`homogeneity`), 유동자산/유동부채/현금 경계·음수 매출·자산>0 검증(`consistencyChecks`), 결측 임의 보간 없는 완전성·품질 등급(`dataQuality`: A–D)을 산출한다(기존 금융 계산 수식 무변경).
+- **무빌드 점진 모듈화 SPA & PWA 자산 (`V61.0–V63.0`)**: `index.html`(약 752 KB, `<body>` `<style>` 0개)에 핵심 마크업·계산 엔진(`fi13Script` 포함, Phase 2 분리 보류)이 위치하며, 테마 CSS(`styles/fi-theme.css`), 워크스페이스(`scripts/fi-workspace.js`), 무결성·품질 검증(`scripts/fi-integrity.js`), 고급 분석(`scripts/fi-advanced.js`), **Valuation Intelligence(`scripts/fi-valuation-v63.js`)**가 `defer` 정적 파일로 분리되어 실행된다. `manifest.webmanifest` 및 `assets/icons/`(`fi-icon.svg`, `apple-touch-icon-180.png`, `fi-icon-192.png`, `fi-icon-512.png`)는 GitHub Pages 상대 경로(`./`)로 제공한다.
+- **V62.3–V63.0 무결성·접수연도 판정 (`window.fi623Integrity` in `scripts/fi-integrity.js`)**: 기존 `fi60ValidateFiling`을 확장해 `rcept_no` 기반 접수일·경과일수·지연/미래 공시 탐지(`STALE_FILING`, `FUTURE_FILING_DATE`, `RECEIPT_YEAR_MISMATCH`), `filingYearDelta`(`0`/`+1`/`+2+` 정상 범위 구분), 복수 기업·보고서 구분·사업연도 혼재 점검(`homogeneity`), 유동자산/유동부채/현금 경계·음수 매출·자산>0 검증(`consistencyChecks`), 결측 임의 보간 없는 완전성·품질 등급(`dataQuality`: A–D)을 산출한다(기존 금융 계산 수식 무변경).
+- **V63.0 Valuation Intelligence (`window.fi63Valuation` in `scripts/fi-valuation-v63.js`)**: 기존 `valModel`·`vWacc`를 재사용하여 Hamada Beta(`unleverBeta`/`releverBeta`), 정규화 FCFF/Exit EV/EBITDA(`fcffValuation`), $K_e$ 직접 할인 FCFE(`fcfeValuation`), 유효 피어 필터 상대가치(`comparableValuation`), 이분법 역산(`reverseDcf`), 상관 Cholesky Seeded Monte Carlo(`monteCarlo` + 무효 표본 투명 공개), 업종 적합성(`assessSectorSuitability`) 및 임의 평균 없는 모형 대사(`reconcileModels`)를 제공한다([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md)).
 - **무빌드 구조**: Node/Vite/Webpack 번들러 없이 브라우저가 직접 실행한다.
 
 ---
@@ -70,16 +71,15 @@
 | V53–V57 후보/확정 왜곡표시 · 계층표본 | L1558–1605 | `v54Model`(`BigInt` 기반 후보/확정 분리 집계), `v57Tests` |
 | V42 독립 검산 · 해시 · V41 동기화 메타 | L1636–1715 | `qa42CompareDcf`, `window.fi42Test`, `SHA-256` `digest`, `fi.research.sync.v41.*` |
 
-### 자동 회귀 검증 계층 (`V58.0–V62.3`)
+### 자동 회귀 검증 계층 (`V58.0–V63.0`)
 - `package.json` / `playwright.config.js` / `tests/static-server.mjs`: 로컬 정적 서버 기반 PC(`1440×900`)·모바일(`390×844`) Chromium 및 WebKit Playwright 테스트 구성 (`*.supabase.co` 요청 차단 또는 격리 모의 HTTPS 라우팅 `https://fi-test.local/`으로 운영 DB 완전 격리).
-- `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`: 100% 합성 데이터 + 독립 수기 검산값(Python `Decimal` / BigInt 유리수).
-- 회귀 스펙 12종: `builtin-tests.spec.js`, `financial-validation.spec.js`, `browser-smoke.spec.js`, `ui-ux-v59.spec.js`, `data-integrity-recovery-v60.spec.js`, `search-and-palette-v601.spec.js`, `perf-v61.spec.js`, `advanced-analysis-v62.spec.js`, `design-ux-v621.spec.js`, `terminal-v622.spec.js`, `hotfix-v6221-pwa-drawer.spec.js`, `operational-assurance-v623.spec.js`.
+- `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`: 100% 합성 데이터 + 독립 50자리 Python `Decimal` / BigInt 수기 검산값.
+- 회귀 스펙 13종: `builtin-tests.spec.js`, `financial-validation.spec.js`, `browser-smoke.spec.js`, `ui-ux-v59.spec.js`, `data-integrity-recovery-v60.spec.js`, `search-and-palette-v601.spec.js`, `perf-v61.spec.js`, `advanced-analysis-v62.spec.js`, `design-ux-v621.spec.js`, `terminal-v622.spec.js`, `hotfix-v6221-pwa-drawer.spec.js`, `operational-assurance-v623.spec.js`, `valuation-v63.spec.js`.
 - `.github/workflows/ci-validation.yml`: PR·Push 시 Chromium + WebKit 자동 실행 CI.
 
 ### 미구현 기능 (명시적 구분)
 - **실서비스(Open DART·운영 Supabase) 라이브 자동 통합 테스트**: 미구현 (CI 및 `operational-assurance-v623.spec.js`는 격리된 모의 HTTPS/합성 데이터 기반 검증에 한정)
 - **서버 측 백엔드 소스 관리**: Supabase Edge Function(`fi-api`), DB 스키마/RLS 마이그레이션 SQL, 로컬 Python 서버 소스는 본 저장소에 미포함
-- **V63.0 가치평가 고도화 (FCFE/정규화 현금흐름, Reverse DCF, Monte Carlo, 모형 대사 등)**: 미구현 · 사용자 방법론 승인 대기 중
 
 ---
 
