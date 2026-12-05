@@ -10,7 +10,20 @@
 
 ---
 
-## [V62.1] — 2026-12-04 (`feat/v62.1-premium-design`, PR 검토 대기)
+## [V62.2] — 2026-12-05 (`feat/v62.2-terminal-ux`, 승인 대기)
+
+### UI/UX Transformation — Prototype A: Professional Financial Terminal (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `index.html`)
+- **Swiss-Grid 고밀도 터미널 셸 & 상단 크롬 압축**: V60.1 차콜/뉴트럴 팔레트와 V62.1 공유 토큰을 100% 보존하면서 `228px` 고밀도 사이드바(좌측 `#43877c` 활성 강조바), `48px` 슬림 커맨드 상단바(`#fi622CmdSearch` `Ctrl+K` 버튼 + `#fi622CloudBtn` 동기화 상태 토글), 단일 행 인라인 KPI 티커 리본 적용.
+- **첫 화면 가시성 개선 및 콘솔 404 제거**: 로그인 시 자동 펼침이던 `#fiCloudPanel` 기본값을 접힘(`open=false`)으로 전환해 데스크톱/모바일 초기 수직 점유(`218px`/`367px`)를 제거하고, 인라인 SVG FI 파비콘(`data:image/svg+xml`)을 추가해 `/favicon.ico` 404 콘솔 오류 해소.
+- **모바일 마이크로 터치 타겟 & 테이블 스크롤 힌트**: 모바일 `main a` 링크 및 체크박스 라벨(`#arOnly`, `#f13Auto` 등) 최소 높이 `>= 44px` 확보, 가로 스크롤 `.tablewrap`/`.f13-scroll` 양끝 페이드 그라데이션 적용.
+
+### Tests & Release Verification (`tests/terminal-v622.spec.js`, `tests/builtin-tests.spec.js`, `tests/browser-smoke.spec.js`, `playwright.config.js`)
+- V62.2 Prototype A 토큰, 기본 접힘 클라우드 패널, 상단 커맨드/동기화 버튼, 인라인 SVG 파비콘, 6개 뷰포트(`1440/1024/768/430/390/320px`) 오버플로 `0px`, 모바일 상단바 비겹침, 모바일 `44px+` 링크 회귀 테스트 추가 및 버전 마커 `V62.2` 동기화.
+- **Playwright 회귀 검증 (`npm test -- --workers=2`)**: Desktop/Mobile Chromium + WebKit 4개 프로젝트 **88/88 PASS** (`1.5m`, 오류 0건), 내장 자체 테스트(`f13Test` 11/11, `x50RunAll` 231/231, `v57Tests` 9/9) 일치 확인.
+
+---
+
+## [V62.1] — 2026-12-04 (`6e9eba0`, PR #9 병합 완료)
 
 ### UI/UX & Design System (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `index.html`)
 - **Apple 스타일 프로페셔널 금융 터미널 재설계**: V60.1 차콜/뉴트럴 팔레트(`#292929`, `#282828`, `#f0f0f0`, `#dcdcdc`, `#555555`, `#43877c`)를 100% 보존하면서 공유 토큰(`--fi-surface-elevated/subtle/track`, `--fi-hairline`, `--fi-elev-1/2/popover`, `--fi-radius-card/ctrl`) 기반의 카드·계층·타이포그래피·스티키 테이블 헤더·세그먼티드 탭(`.fi62-tabs`, `.tabs`)·모달(`<dialog>`) 정제.
