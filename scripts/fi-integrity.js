@@ -112,7 +112,7 @@
   const refDate=meta.now!==undefined?new Date(meta.now):new Date();
   const refMs=Number.isFinite(refDate.getTime())?refDate.getTime():Date.now();
   const parsedReceipt=parseReceiptDate(latestReceipt);
-  let ageDays=null,isStale=false,freshnessStatus='접수일 미확인';
+  let ageDays=null,isStale=false,freshnessStatus='접수일 미확인',filingYearDelta=null,filingLagNote='접수일 미확인';
   if(parsedReceipt){
    ageDays=Math.floor((refMs-parsedReceipt.utcMs)/86400000);
    if(ageDays<-2){
@@ -125,8 +125,18 @@
    }else{
     freshnessStatus='최신 범위 ('+Math.max(0,ageDays)+'일 경과)';
    }
-   if(/^\d{4}$/.test(year)&&parsedReceipt.year<Number(year)){
-    issues.push({code:'RECEIPT_YEAR_MISMATCH',severity:'warn',message:'접수 연도('+parsedReceipt.year+')가 사업연도('+year+')보다 빠릅니다.'});
+   if(/^\d{4}$/.test(year)){
+    filingYearDelta=parsedReceipt.year-Number(year);
+    if(filingYearDelta<0){
+     filingLagNote='비정상 접수연도 (사업연도 이전)';
+     issues.push({code:'RECEIPT_YEAR_MISMATCH',severity:'warn',message:'접수 연도('+parsedReceipt.year+')가 사업연도('+year+')보다 빠릅니다.'});
+    }else if(filingYearDelta===0){
+     filingLagNote='당해 연도 접수 (분기·반기 또는 비12월 결산 사업보고서 범위)';
+    }else if(filingYearDelta===1){
+     filingLagNote='익년도 정기 접수 (표준 12월 결산 사업보고서 범위)';
+    }else{
+     filingLagNote='사업연도 대비 +'+filingYearDelta+'년 후 접수 (정정·재작성 또는 지연 공시 확인)';
+    }
    }
   }
 
@@ -154,7 +164,7 @@
    mixedRevisions,
    invalidReceipts,
    provenance:{source,fs,year,isRealDart,valid:provenanceValid},
-   freshness:{filingDate:parsedReceipt?.iso||null,ageDays,isStale,status:freshnessStatus},
+   freshness:{filingDate:parsedReceipt?.iso||null,ageDays,isStale,status:freshnessStatus,filingYearDelta,filingLagNote},
    dataQuality:{score,grade,completenessPct,errorCount,warnCount},
    issues
   };
