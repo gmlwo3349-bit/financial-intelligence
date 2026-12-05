@@ -1590,6 +1590,9 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     body.fi59-drawer-open {
       overflow: hidden;
     }
+    body.fi59-drawer-open .sidebar {
+      transform: translateX(0) !important;
+    }
     header.topbar {
       min-height: 52px;
       padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px;

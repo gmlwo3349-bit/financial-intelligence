@@ -98,11 +98,14 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
 
     for (const width of [430, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.waitForTimeout(60);
+      await expect(page.locator('#fi59DrawerToggle')).toBeVisible();
 
-      // Open drawer via topbar toggle
+      // Open drawer via topbar toggle and wait for slide-in transition
       await page.click('#fi59DrawerToggle');
-      await page.waitForTimeout(240);
+      await expect.poll(
+        () => page.evaluate(() => Math.round(document.querySelector('.sidebar')?.getBoundingClientRect().left ?? -999)),
+        { timeout: 3000 }
+      ).toBeGreaterThanOrEqual(-1);
 
       const openMetrics = await page.evaluate(() => {
         const sb = document.querySelector('.sidebar')?.getBoundingClientRect();
@@ -135,17 +138,24 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
 
       // Clicking a nav item inside drawer navigates & closes drawer
       await page.click('.sidebar .nav-item[data-target="valuation"]');
-      await page.waitForTimeout(120);
-      expect(await page.evaluate(() => document.body.classList.contains('fi59-drawer-open'))).toBe(false);
+      await expect.poll(
+        () => page.evaluate(() => document.body.classList.contains('fi59-drawer-open')),
+        { timeout: 2000 }
+      ).toBe(false);
       await expect(page.locator('#valPanel')).toBeVisible();
 
       // Re-open via bottom Menu button and close via #fi6221DrawerClose
       await page.click('#fi59BottomNav button[data-fi59tab="menu"]');
-      await page.waitForTimeout(240);
+      await expect.poll(
+        () => page.evaluate(() => Math.round(document.querySelector('.sidebar')?.getBoundingClientRect().left ?? -999)),
+        { timeout: 3000 }
+      ).toBeGreaterThanOrEqual(-1);
       expect(await page.evaluate(() => document.body.classList.contains('fi59-drawer-open'))).toBe(true);
       await page.click('#fi6221DrawerClose');
-      await page.waitForTimeout(120);
-      expect(await page.evaluate(() => document.body.classList.contains('fi59-drawer-open'))).toBe(false);
+      await expect.poll(
+        () => page.evaluate(() => document.body.classList.contains('fi59-drawer-open')),
+        { timeout: 2000 }
+      ).toBe(false);
     }
 
     expect(jsErrors).toEqual([]);
