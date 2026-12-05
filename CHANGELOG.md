@@ -10,6 +10,12 @@
 
 ---
 
+## [V63.0 branding hotfix] — 2026-12-05
+
+- Restore the original FI/PI design set's monochrome FI motif: charcoal outer square, rounded light-gray tile, dark connected FI monogram, no sage underline. Reconstruct clean vector geometry from the approved artwork; raster icons use matching geometry and colors.
+- Add versioned SVG/180/192/512px PNG filenames and cache key; preserve existing manifest identity, relative scope, standalone display, title and all financial/storage behavior. Prior icon paths remain for backward compatibility.
+- Extend existing PWA regression checks to sample raster palette and monogram geometry. Existing iOS shortcuts need deletion and re-addition after deployment; actual device verification remains required.
+
 ## [V63.0] — 2026-12-05 (`feat/v63.0-valuation-intelligence`)
 
 ### Valuation Intelligence — FCFF/FCFE 일관성, Hamada Beta, 유효 피어 필터, Reverse DCF, 상관 Seeded Monte Carlo 및 모형 대사
