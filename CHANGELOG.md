@@ -10,7 +10,16 @@
 
 ---
 
-## [V62.2.1] — 2026-12-05 (`fix/v62.2.1-pwa-icon-mobile-drawer`, 핫픽스)
+## [V62.3] — 2026-12-05 (`feat/v62.3-operational-assurance`)
+
+### Operational Assurance — 데이터 품질/최신성 감사, 격리 통합 테스트, 성능 프로파일링 및 운영 체크리스트
+- **공시 출처·최신성·동질성·재무제표 정합성 강화 (`scripts/fi-integrity.js`, `window.fi623Integrity`)**: 기존 `fi60ValidateFiling`을 확장해 `rcept_no` 기반 접수일·경과일수(`>548일` `STALE_FILING`, `FUTURE_FILING_DATE`, `RECEIPT_YEAR_MISMATCH`), 복수 기업코드/연결·별도 구분/사업연도 혼재 점검(`MIXED_CORP_CODE`, `MIXED_FS_DIV`, `MIXED_BSNS_YEAR`), 회계 경계(`유동자산≤자산총계`, `유동부채≤부채총계`, `현금≤자산총계`, `자산>0`, `매출≥0`), 결측 보간 금지 원칙 기반 완전성·품질 등급(`A–D`) 산출(기존 금융 계산 수식·저장 키 무변경).
+- **격리된 Supabase / Open DART 보안·동기화 통합 검증 (`tests/operational-assurance-v623.spec.js`)**: 실서버(`*.supabase.co`)와 완전 분리된 모의 HTTPS(`https://fi-test.local/`) 환경에서 로그인, 계정 간(`uid-a`↔`uid-b`) `localStorage`/세션 격리, CAS 리비전 충돌(`fiCloudCanWrite=false`·원격 복원), Edge Function `fi-api` JWT/CORS preflight 및 `401`/`403`/`429`/네트워크 오류 시 기존 데이터 보존 검증.
+- **데스크톱·모바일 성능 프로파일링 & 거버넌스 문서화**: Chromium/WebKit 4개 프로젝트에서 `DCL`/`load`/`#demo`/5개 페이지 전환 지연 및 `window.fi61Perf` 예산 검증 추가. `main` 브랜치 보호 규칙 및 Supabase RLS/`fi-api` 운영자 점검 SQL/체크리스트([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)) 신설 및 [SECURITY.md](SECURITY.md)·[ARCHITECTURE.md](ARCHITECTURE.md)·[MASTER_PLAN.md](MASTER_PLAN.md) 동기화.
+
+---
+
+## [V62.2.1] — 2026-12-05 (`2ee9851`, PR #11 병합 완료, 핫픽스)
 
 ### Hotfix — iOS 홈 화면 앱 아이콘, PWA 매니페스트 & 모바일 드로어 너비 복구
 - **통합 FI 홈 화면 앱 아이콘 & PWA 매니페스트 (`assets/icons/*`, `manifest.webmanifest`, `index.html`)**: V60.1 차콜(`#292929`/`#232323`)과 세이지(`#43877c`) 팔레트 기반 통합 SVG(`fi-icon.svg`) 및 불투명 PNG(`apple-touch-icon-180.png` `180×180`, `fi-icon-192.png` `192×192`, `fi-icon-512.png` `512×512`) 추가. `short_name: "FI"`, `apple-mobile-web-app-title="FI"`, `apple-mobile-web-app-capable="yes"`, `viewport-fit=cover`, GitHub Pages 상대 경로(`./`) + 캐시 무효화 쿼리(`?v=62.2.1`) 적용.

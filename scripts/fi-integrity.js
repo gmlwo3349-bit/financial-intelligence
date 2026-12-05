@@ -1,8 +1,9 @@
-/* FI V60.0–V61.0 — Data Integrity & Backup Audit (extracted per ADR-001) */
+/* FI V60.0–V62.3 — Data Integrity, Provenance, Freshness & Consistency Audit */
 (()=>{
  'use strict';
- // V60.0 — Read-only financial data integrity, provenance, filing revision, and backup verification module.
- // Preserves V59 UI, all financial calculations, storage keys, and Supabase sync contracts.
+ // V60.0–V62.3 — Read-only financial data integrity, provenance, freshness, homogeneity,
+ // cross-statement consistency, filing revision, and backup verification module.
+ // Preserves V62.2 UI, all financial calculations, storage keys, and Supabase sync contracts.
  const coreKeys=['assets','liab','equity','ca','cl','rev','op','net','ocf'];
 
  function parseAmt(v){
@@ -11,6 +12,15 @@
   if(!s||s==='-')return null;
   const n=Number(s);
   return Number.isFinite(n)?n:NaN;
+ }
+
+ function parseReceiptDate(rcp){
+  if(!/^\d{14}$/.test(String(rcp||'')))return null;
+  const y=Number(rcp.slice(0,4)),m=Number(rcp.slice(4,6)),d=Number(rcp.slice(6,8));
+  if(y<2000||m<1||m>12||d<1||d>31)return null;
+  const dt=new Date(Date.UTC(y,m-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==m-1||dt.getUTCDate()!==d)return null;
+  return {iso:`${rcp.slice(0,4)}-${rcp.slice(4,6)}-${rcp.slice(6,8)}`,utcMs:dt.getTime(),year:y};
  }
 
  function validateFiling(rows,meta={}){
@@ -22,12 +32,16 @@
   if(mixedCurrency)issues.push({code:'MIXED_CURRENCY',severity:'error',message:'복수 통화 감지: '+currencies.join(', ')});
   if(list.length&&!currencies.length)issues.push({code:'MISSING_CURRENCY',severity:'warn',message:'표시 통화가 기록되지 않았습니다.'});
 
-  // Duplicate detection on (sj_div, account_id, account_nm, account_detail)
+  // Duplicate, malformed amount, receipt & row homogeneity checks
   const seen=new Map(),duplicates=[];
   let malformedAmounts=0;
   const receipts=new Set(),invalidReceipts=[];
+  const corpCodes=new Set(),fsDivs=new Set(),bsnsYears=new Set();
   for(let i=0;i<list.length;i++){
    const r=list[i]||{};
+   const cc=String(r.corp_code||'').trim();if(cc)corpCodes.add(cc);
+   const fd=String(r.fs_div||'').trim();if(fd)fsDivs.add(fd);
+   const by=String(r.bsns_year||'').trim();if(by)bsnsYears.add(by);
    const key=[String(r.sj_div||'').trim(),String(r.account_id||'').trim(),String(r.account_nm||'').trim(),String(r.account_detail||'-').trim()].join('|');
    if(seen.has(key))duplicates.push({index:i,firstIndex:seen.get(key),key,account:r.account_nm||r.account_id||'미확인'});
    else seen.set(key,i);
@@ -39,6 +53,9 @@
     else invalidReceipts.push(rcp);
    }
   }
+  if(corpCodes.size>1)issues.push({code:'MIXED_CORP_CODE',severity:'error',message:'복수 기업코드 혼재: '+[...corpCodes].join(', ')});
+  if(fsDivs.size>1)issues.push({code:'MIXED_FS_DIV',severity:'error',message:'연결/별도 재무제표 구분 혼재: '+[...fsDivs].join(', ')});
+  if(bsnsYears.size>1)issues.push({code:'MIXED_BSNS_YEAR',severity:'error',message:'복수 사업연도 혼재: '+[...bsnsYears].join(', ')});
   if(duplicates.length)issues.push({code:'DUPLICATE_ACCOUNTS',severity:'warn',message:'중복 계정 행 '+duplicates.length+'건 감지'});
   if(malformedAmounts)issues.push({code:'MALFORMED_AMOUNT',severity:'error',message:'숫자 형식 오류 금액 '+malformedAmounts+'건 감지'});
 
@@ -49,21 +66,42 @@
   if(mixedRevisions)issues.push({code:'MIXED_FILING_REVISIONS',severity:'warn',message:'복수 공시 접수번호 혼재('+sortedReceipts.join(', ')+') · 최신 정정공시('+latestReceipt+') 확인 필요'});
   if(invalidReceipts.length)issues.push({code:'INVALID_RECEIPT_FORMAT',severity:'warn',message:'비표준 접수번호 형식 '+invalidReceipts.length+'건'});
 
-  // Completeness & BS identity via existing analyze() without altering calculation logic
+  // Completeness, BS identity & cross-statement accounting consistency (via existing analyze())
   let missingCore=[],bsDiff=null,bsBalanced=null;
+  let positiveAssets=null,currentAssetsBound=null,currentLiabBound=null,cashBound=null,nonNegativeRevenue=null;
   if(typeof analyze==='function'&&list.length){
    const z=analyze(list);
    missingCore=coreKeys.filter(k=>z.a?.[k]?.v===null||z.a?.[k]?.v===undefined);
-   const a=z.a?.assets?.v,l=z.a?.liab?.v,e=z.a?.equity?.v;
+   const a=z.a?.assets?.v,l=z.a?.liab?.v,e=z.a?.equity?.v,ca=z.a?.ca?.v,cl=z.a?.cl?.v,cash=z.a?.cash?.v,rev=z.a?.rev?.v;
    if([a,l,e].every(x=>typeof x==='number'&&Number.isFinite(x))){
     bsDiff=a-l-e;
     bsBalanced=Math.abs(bsDiff)<=1;
     if(!bsBalanced)issues.push({code:'BS_IDENTITY_MISMATCH',severity:'error',message:'재무상태표 등식 불일치(차이 '+bsDiff+')'});
    }
+   if(typeof a==='number'&&Number.isFinite(a)){
+    positiveAssets=a>0;
+    if(!positiveAssets)issues.push({code:'NON_POSITIVE_ASSETS',severity:'error',message:'자산총계가 0 이하입니다('+a+').'});
+   }
+   if(typeof ca==='number'&&Number.isFinite(ca)&&typeof a==='number'&&Number.isFinite(a)&&a>0){
+    currentAssetsBound=ca<=a;
+    if(!currentAssetsBound)issues.push({code:'CURRENT_EXCEEDS_TOTAL_ASSETS',severity:'error',message:'유동자산이 자산총계를 초과합니다.'});
+   }
+   if(typeof cl==='number'&&Number.isFinite(cl)&&typeof l==='number'&&Number.isFinite(l)&&l>0){
+    currentLiabBound=cl<=l;
+    if(!currentLiabBound)issues.push({code:'CURRENT_EXCEEDS_TOTAL_LIAB',severity:'error',message:'유동부채가 부채총계를 초과합니다.'});
+   }
+   if(typeof cash==='number'&&Number.isFinite(cash)&&typeof a==='number'&&Number.isFinite(a)&&a>0){
+    cashBound=cash<=a;
+    if(!cashBound)issues.push({code:'CASH_EXCEEDS_ASSETS',severity:'warn',message:'현금및현금성자산이 자산총계를 초과합니다.'});
+   }
+   if(typeof rev==='number'&&Number.isFinite(rev)){
+    nonNegativeRevenue=rev>=0;
+    if(!nonNegativeRevenue)issues.push({code:'NEGATIVE_REVENUE',severity:'warn',message:'매출액이 음수입니다. 공시 원문을 확인하세요.'});
+   }
    if(missingCore.length)issues.push({code:'INCOMPLETE_CORE_ACCOUNTS',severity:'warn',message:'핵심 계정 누락 '+missingCore.length+'건('+missingCore.join(', ')+') · 임의 보간 금지'});
   }
 
-  // Provenance verification
+  // Provenance & Freshness verification
   const source=String(meta.source||info?.source||'').trim();
   const fs=String(meta.fs||info?.fs||'').trim();
   const year=String(meta.year||info?.year||'').trim();
@@ -71,14 +109,44 @@
   const provenanceValid=Boolean(source)&&(!isRealDart||(Boolean(latestReceipt)&&['CFS','OFS'].includes(fs)&&/^\d{4}$/.test(year)));
   if(isRealDart&&!latestReceipt)issues.push({code:'MISSING_DART_RECEIPT',severity:'warn',message:'실데이터 공시 접수번호(14자리 rcept_no) 누락'});
 
+  const refDate=meta.now!==undefined?new Date(meta.now):new Date();
+  const refMs=Number.isFinite(refDate.getTime())?refDate.getTime():Date.now();
+  const parsedReceipt=parseReceiptDate(latestReceipt);
+  let ageDays=null,isStale=false,freshnessStatus='접수일 미확인';
+  if(parsedReceipt){
+   ageDays=Math.floor((refMs-parsedReceipt.utcMs)/86400000);
+   if(ageDays<-2){
+    freshnessStatus='미래 접수일 확인 필요';
+    issues.push({code:'FUTURE_FILING_DATE',severity:'warn',message:'접수일자('+parsedReceipt.iso+')가 기준 시각보다 미래입니다.'});
+   }else if(ageDays>548){
+    isStale=true;
+    freshnessStatus='장기 경과 공시 ('+ageDays+'일)';
+    issues.push({code:'STALE_FILING',severity:'warn',message:'공시 접수일('+parsedReceipt.iso+') 기준 '+ageDays+'일 경과 — 최신 정정·후속 공시 확인 필요'});
+   }else{
+    freshnessStatus='최신 범위 ('+Math.max(0,ageDays)+'일 경과)';
+   }
+   if(/^\d{4}$/.test(year)&&parsedReceipt.year<Number(year)){
+    issues.push({code:'RECEIPT_YEAR_MISMATCH',severity:'warn',message:'접수 연도('+parsedReceipt.year+')가 사업연도('+year+')보다 빠릅니다.'});
+   }
+  }
+
+  const errorCount=issues.filter(x=>x.severity==='error').length;
+  const warnCount=issues.filter(x=>x.severity==='warn').length;
+  const completenessPct=list.length?Math.round(((coreKeys.length-missingCore.length)/coreKeys.length)*100):0;
+  const rawScore=100-(errorCount*25)-(warnCount*6)-(missingCore.length*5);
+  const score=Math.max(0,Math.min(100,rawScore));
+  const grade=score>=90?'A':score>=75?'B':score>=55?'C':'D';
+
   return {
-   ok:issues.every(x=>x.severity!=='error'),
+   ok:errorCount===0,
    rowCount:list.length,
    currencies,
    mixedCurrency,
+   homogeneity:{corpCodes:[...corpCodes],fsDivs:[...fsDivs],bsnsYears:[...bsnsYears]},
    missingCore,
    bsDiff,
    bsBalanced,
+   consistencyChecks:{bsBalanced,bsDiff,positiveAssets,currentAssetsBound,currentLiabBound,cashBound,nonNegativeRevenue},
    duplicates,
    malformedAmounts,
    receipts:sortedReceipts,
@@ -86,6 +154,8 @@
    mixedRevisions,
    invalidReceipts,
    provenance:{source,fs,year,isRealDart,valid:provenanceValid},
+   freshness:{filingDate:parsedReceipt?.iso||null,ageDays,isStale,status:freshnessStatus},
+   dataQuality:{score,grade,completenessPct,errorCount,warnCount},
    issues
   };
  }
@@ -118,4 +188,5 @@
 
  window.fi60ValidateFiling=validateFiling;
  window.fi60Audit={validateFiling,validateWorkspaceBackup,validateResearchBackup};
+ window.fi623Integrity={validateFiling,validateWorkspaceBackup,validateResearchBackup,version:'62.3.0'};
 })();
