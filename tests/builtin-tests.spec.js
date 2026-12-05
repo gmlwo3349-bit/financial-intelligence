@@ -5,8 +5,8 @@ async function prepareOfflinePage(page) {
   await page.goto('/index.html', { waitUntil: 'networkidle' });
 }
 
-test.describe('V62.3 Built-in Test Suites & Version Checks', () => {
-  test('f13Test (11/11), x50RunAll (231/231 across 17 modules), v57Tests (9/9), and V62.3 version markers', async ({ page }) => {
+test.describe('V63.0 Built-in Test Suites & Version Checks', () => {
+  test('f13Test (11/11), x50RunAll (231/231 across 17 modules), v57Tests (9/9), and V63.0 version markers', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`PAGEERROR: ${e.message}`));
     page.on('console', (m) => {
@@ -16,9 +16,9 @@ test.describe('V62.3 Built-in Test Suites & Version Checks', () => {
     await prepareOfflinePage(page);
 
     // 1. Version markers in DOM
-    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V62.3');
-    await expect(page.locator('.sidebar-foot')).toContainText('V62.3');
-    await expect(page.locator('#fi13Panel .trend-head h2')).toContainText('V62.3');
+    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V63.0');
+    await expect(page.locator('.sidebar-foot')).toContainText('V63.0');
+    await expect(page.locator('#fi13Panel .trend-head h2')).toContainText('V63.0');
 
     // 2. Capture synthetic demo project into local research storage so v57Tests & report have an active project
     await page.evaluate(() => {
@@ -73,9 +73,9 @@ test.describe('V62.3 Built-in Test Suites & Version Checks', () => {
       document.getElementById('x50PreviewBtn')?.click();
     });
     const txtPreview = (await page.locator('#f13ReportOut').textContent()) || '';
-    expect(txtPreview).toContain('FINANCIAL INTELLIGENCE V62.3');
+    expect(txtPreview).toContain('FINANCIAL INTELLIGENCE V63.0');
     const htmlPreview = (await page.locator('#x50Preview').textContent()) || '';
-    expect(htmlPreview).toContain('FINANCIAL INTELLIGENCE · V62.3 / 학습용');
+    expect(htmlPreview).toContain('FINANCIAL INTELLIGENCE · V63.0 / 학습용');
 
     expect(errors).toEqual([]);
   });
