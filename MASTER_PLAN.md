@@ -9,6 +9,18 @@
 
 ---
 
+## 운영 상태: V63.0 기능 동결 · 연구 및 유지보수 모드 (2026-12-05)
+
+- **동결 기준선**: `V63.0` (`main` `606e6dd`, PR #13 병합 및 GitHub Pages 실배포 완료). 모든 기존 엔진·데이터·UI(`V57.0–V63.0`)와 저장소 키, `cloud-config.js`, 외부 운영 설정을 보존한다.
+- **유지보수 허용 범위**: 신규 기능 개발·UI 개편·구조 리팩터링을 동결하고, **중대한 버그(Material Bugs), 금융·회계 계산 오류, 보안 취약점, 데이터 무결성/복구 결함** 수정만 최소 범위로 허용한다.
+- **잔여 운영 보안 점검 항목 (설정 미변경 · 운영자 수동 확인 필요)**:
+  1. GitHub `main` 브랜치 보호 규칙 (`protected: false` → PR·CI 필수 체크 적용 검토)
+  2. Supabase PostgreSQL RLS (`fi_workspace`, `fi_research_workspace_v41` 테이블 `rowsecurity` 및 `auth.uid() = user_id` 정책, `anon` 비인증 쓰기 차단)
+  3. Edge Function `functions/v1/fi-api` (서버 측 JWT 인증 `401`, CORS 허용 오리진 제한, Rate Limit `429`, Open DART API Key Secret 격리 및 키 로테이션)
+  - 상세 절차 및 SQL: [SECURITY.md](SECURITY.md), [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 참조.
+
+---
+
 ## Phase 0. 거버넌스·인수인계 및 운영 안전장치 (진행 중)
 
 - [x] `docs/ai-handoff-system` 브랜치에서 인수인계 문서 체계 9종 구축 및 `main` 병합 (`ccfea8c`, PR #1)
@@ -41,11 +53,11 @@
 
 - [x] **아키텍처 의사결정([ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md))**: 무빌드 정적 파일 분리 및 Mobile WebKit 성능 최적화(`V61.0–V61.1`, PR #6, #7 병합)
 - [x] **터미널 UI/UX 전환 및 iOS 홈 화면 핫픽스 (`V62.1–V62.2.1`, PR #9, #10, #11 병합)**: Prototype A Swiss-Grid 터미널, iOS `apple-touch-icon`/`manifest.webmanifest` `"FI"` 브랜딩, 모바일 내비게이션 드로어 복구
-- [ ] **Phase 2 모듈 분리 후보 (별도 승인 후 착수)**:
-  1. 연구 엔진(`fi13Script`, 274 KB) 지연 초기화 및 모듈 분리 검토
-  2. 순수 금융 계산 엔진 분리 (`valModel`, `zwacc`/`zdcf`, `altCalculate`, `msRun` 등)
-  3. 모의감사·테스트 모듈 분리 (`f15`~`f22`, `v54Model`, `x50*`)
-  4. 클라우드 동기화 모듈 분리 (`fi_workspace`, `fi_research_workspace_v41`, `fiCloudApi`)
+- [ ] **Phase 2 모듈 분리 후보 — 동결 (V63.0 Feature Freeze · 신규 리팩터링 중단)**:
+  1. 연구 엔진(`fi13Script`, 274 KB) 분리 및 번들링 중단 (기존 지연 초기화 유지)
+  2. 순수 금융 계산 엔진 분리 (`valModel`, `zwacc`/`zdcf`, `altCalculate`, `msRun` 등) 보류
+  3. 모의감사·테스트 모듈 분리 (`f15`~`f22`, `v54Model`, `x50*`) 보류
+  4. 클라우드 동기화 모듈 분리 (`fi_workspace`, `fi_research_workspace_v41`, `fiCloudApi`) 보류
 
 ---
 
@@ -53,7 +65,7 @@
 
 - [x] **V62.0 고급 재무·민감도 분석 (`d25a736`, PR #8 병합)**: Piotroski F-Score(결측 0점 보간 금지), 확장 DCF 민감도(마진×CAPEX/운전자본 5×5 + Tornado), 감사 추적 계산 분해 JSON 및 시나리오 요인 분해
 - [x] **V62.3 Operational Assurance (`6508abc`, PR #12 병합 완료)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
-- [x] **V63.0 Valuation Intelligence (현재 단계)**: `scripts/fi-valuation-v63.js`(`window.fi63Valuation`), FCFF/WACC vs FCFE/$K_e$ 일관성, Hamada Beta 무레버리지/재레버리지(+선택 Blume), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 투명 공개), 업종 적합성 및 임의 평균 없는 모형 대사, 정상 공시 접수연도(`0/+1/+2+`) 구분([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))
+- [x] **V63.0 Valuation Intelligence (`606e6dd`, PR #13 병합 완료 — 기능 동결 기준선)**: `scripts/fi-valuation-v63.js`(`window.fi63Valuation`), FCFF/WACC vs FCFE/$K_e$ 일관성, Hamada Beta 무레버리지/재레버리지(+선택 Blume), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 투명 공개), 업종 적합성 및 임의 평균 없는 모형 대사, 정상 공시 접수연도(`0/+1/+2+`) 구분([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))
 
 ---
 
