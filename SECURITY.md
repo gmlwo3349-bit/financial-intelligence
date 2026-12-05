@@ -28,17 +28,20 @@
    - 로그아웃 시 미동기화 데이터 백업을 안내하고 `client.auth.signOut({ scope: 'local' })`으로 세션을 종료한다.
 2. **계정별 데이터 격리**:
    - 클라이언트 조회는 `user_id = user.id` 조건을 사용하며(`fi_workspace`, `fi_research_workspace_v41`), 브라우저 `localStorage` 키도 `<supabase_url>.<user.id>`로 네임스페이스를 분리한다.
-3. **Supabase RLS 및 Edge Function 경계 감사 결과 (V60.0 감사 기준)**:
+3. **Supabase RLS 및 Edge Function 경계 감사 결과 (V60.0 감사 · V62.3 격리 통합 검증 확장)**:
    - 본 저장소에는 Supabase DB 스키마, RLS(Row Level Security) 정책 SQL, Edge Function(`functions/v1/fi-api`) 서버 소스가 **미포함**되어 있으며, CI·에이전트 환경은 운영 Supabase에 접근하지 않도록 격리되어 있다.
+   - 운영자 점검 절차 및 `main` 브랜치 보호 체크리스트는 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)를 참조한다.
 
 | 보안 통제 경계 | 상태 | 확인된 근거 / 미확인·접근 불가 사유 |
 | --- | :---: | --- |
 | `cloud-config.js` 공개키 전용 검증 (`publicKey`) | **검증됨 (클라이언트)** | `sb_publishable_` 또는 `anon` JWT만 허용, `service_role` 금지 (`browser-smoke.spec.js` 자동 검증) |
 | 세션 사용자 일치 검증 (`s.user.id === user.id`) | **검증됨 (클라이언트)** | `fiCloudApi`(L695), `fi41ResearchRequest`(L666)에서 호출 전후 세션/계정 일치 확인 |
-| 낙관적 잠금 / 리비전 충돌 보호 | **검증됨 (클라이언트)** | `fi_workspace` `eq('revision', rev)` CAS, `fi_research_workspace_v41` `expected` CAS + SHA-256 검증(`fi41Test` 13/13) |
+| 계정 간 격리 · 세션 전환 (`uid-a` ↔ `uid-b`) | **검증됨 (격리 모의 HTTPS, V62.3)** | `fi.cloud.recovery.v1.<uid>`·`fi13Account()` 계정별 네임스페이스 분리 및 타 계정 데이터 미노출 확인 (`operational-assurance-v623.spec.js`) |
+| `fi-api` JWT 첨부 · `401`/`403`/`429`·CORS·네트워크 오류 처리 | **검증됨 (격리 모의 HTTPS, V62.3)** | `Authorization: Bearer`·`apikey` 헤더 첨부, 오류 응답 시 기존 적재 재무데이터 보존 확인 (`operational-assurance-v623.spec.js`) |
+| 낙관적 잠금 / 리비전 충돌 보호 | **검증됨 (클라이언트 + 격리 모의 HTTPS)** | `fi_workspace` `eq('revision', rev)` CAS 충돌 시 쓰기 잠금(`fiCloudCanWrite=false`)·`#fiUseRemote` 복구 확인, `fi_research_workspace_v41` CAS + SHA-256 검증(`fi41Test` 13/13) |
 | 오프라인 실패 격리 및 원자적 복원 롤백 | **검증됨 (V60.0)** | `fiCloudApi`·`fi41ResearchRequest` 오프라인 차단, `apply()` 부분 쓰기 실패 시 롤백(`data-integrity-recovery-v60.spec.js`) |
-| `fi_workspace` / `fi_research_workspace_v41` DB RLS 정책 | **미검증 (저장소 외부)** | 실제 PostgreSQL RLS 활성화 및 `auth.uid() = user_id` 정책은 Supabase 프로젝트 외부 관리(접근 불가) — 운영자 직접 점검 필수 |
-| `functions/v1/fi-api` JWT 검증·CORS·Rate Limit·DART 키 보관 | **미검증 (저장소 외부)** | Edge Function 서버 코드·환경변수(Secrets)는 저장소 미포함(접근 불가) — 운영자 직접 점검 필수 |
+| `fi_workspace` / `fi_research_workspace_v41` 실서버 DB RLS 정책 | **미검증 (저장소 외부)** | 실제 PostgreSQL RLS 활성화 및 `auth.uid() = user_id` 정책은 Supabase 프로젝트 외부 관리(접근 불가) — [점검 SQL](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)로 운영자 직접 점검 필수 |
+| `functions/v1/fi-api` 실서버 JWT 검증·CORS·Rate Limit·DART 키 보관 | **미검증 (저장소 외부)** | Edge Function 서버 코드·환경변수(Secrets)는 저장소 미포함(접근 불가) — [체크리스트](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)로 운영자 직접 점검 필수 |
 | 익명/공개 쓰기 차단 및 API 키 로테이션 이력 | **미검증 (저장소 외부)** | Supabase 대시보드 권한·로그 접근 불가 — 운영자 직접 점검 필수 |
 
 ---

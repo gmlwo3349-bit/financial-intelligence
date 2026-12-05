@@ -14,31 +14,31 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V62.2.1** (`<title>FINANCIAL INTELLIGENCE · V62.2.1</title>`, `fix/v62.2.1-pwa-icon-mobile-drawer` 핫픽스 검증 및 PR 대기) |
-| `main` 최신 커밋 | `e6f0c89` (PR #10 병합 완료, 2026-12-05) |
-| 활성 작업 브랜치 | `fix/v62.2.1-pwa-icon-mobile-drawer` (`e6f0c89` 기준 분기) |
+| 운영 기준 버전 | **V62.3** (`<title>FINANCIAL INTELLIGENCE · V62.3</title>`, `feat/v62.3-operational-assurance` PR 대기) |
+| `main` 최신 커밋 | `2ee9851` (PR #11 `V62.2.1` 병합 완료, 2026-12-05) |
+| 활성 작업 브랜치 | `feat/v62.3-operational-assurance` (`2ee9851` 기준 병합) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **88건** 자동 검증) |
-| 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **112건** 자동 검증) |
+| 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
 - 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
   - `manifest.webmanifest` (PWA 매니페스트, `short_name: "FI"`, 상대 경로 `./assets/icons/fi-icon-192.png?v=62.2.1`·`512.png?v=62.2.1`)
   - `assets/icons/` (`fi-icon.svg`, `apple-touch-icon-180.png`, `fi-icon-192.png`, `fi-icon-512.png` — 차콜 `#292929`·세이지 `#43877c` 통합 앱 아이콘)
-  - `index.html` (V62.2.1, `<body>` `<style>` 0개, `apple-touch-icon` 180×180·`apple-mobile-web-app-title="FI"`·`viewport-fit=cover`·통합 파비콘, 클라우드 패널 기본 접힘, V61.1 지연 초기화 보존)
-  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰·V62.2 Prototype A 터미널 보존 + **V62.2.1 모바일 내비게이션 드로어 너비(`min(84vw, 290px)`) 및 iOS safe-area 보정**)
-  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + V62.2 상단 커맨드/동기화 + **V62.2.1 모바일 드로어 닫기 버튼 `#fi6221DrawerClose`**, `defer`)
-  - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
+  - `index.html` (V62.3, `<body>` `<style>` 0개, `V62.2.1` PWA/iOS 홈 화면 아이콘 및 모바일 드로어 보존, 기존 금융 계산/저장 키/인증 무변경)
+  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰·V62.2 Prototype A 터미널 + V62.2.1 모바일 드로어 너비/safe-area 보정)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + V62.2 상단 커맨드/동기화 + V62.2.1 드로어 닫기 버튼, `defer`)
+  - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling` + **V62.3 `fi623Integrity` 공시 출처·최신성·동질성·재무제표 정합성·품질 등급**, `defer`)
   - `scripts/fi-advanced.js` (V62.0 Piotroski F-Score·확장 DCF 민감도·감사 추적 계산 분해·시나리오 요인 분해 `window.fi62Advanced`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json`, `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
-  - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`
+  - `package.json` (`62.3.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `.github/pull_request_template.md`, `.gitignore`
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
@@ -58,15 +58,16 @@
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
 | **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 Playwright CI** | **구현됨 (V62.2 확장)** | Chromium + WebKit, PC·모바일 **88/88 PASS** (`320/390/430/768/1024/1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, 오류 0건) |
-| **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 감사표 기준 운영자 별도 점검 필요 |
-| **실서비스(DART/Supabase) 자동 통합 테스트** | **미구현** | 로컬·합성 데이터 검증에 한정 (`*.supabase.co` 요청 차단 격리) |
+| **Supabase·DART 격리 통합 검증 및 성능 가드** | **구현됨 (V62.3)** | `tests/operational-assurance-v623.spec.js` (`https://fi-test.local/` 모의 HTTPS 환경): Supabase 로그인/계정 격리(`uid-a`↔`uid-b`)·CAS 충돌·복구 키 분리, `fi-api` JWT/401/403/429/CORS/오프라인 격리, Desktop/Mobile Chromium+WebKit 성능 프로파일링 (`DCL 130–379ms`, `load 154–408ms`, `#demo 20–49ms`, `nav5Ms 9–181ms`, `body <style>=0`, `forcedReflowAvoided>=1`) |
+| **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 기준 운영자 별도 점검 필요 |
+| **실서비스(DART/Supabase) 라이브 자동 통합 테스트** | **미구현** | 로컬·모의 HTTPS 격리 검증에 한정 (`*.supabase.co` 운영 호출 차단) |
 | **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
 
 ---
 
 ## 3. 미해결 사항 및 리스크 (Open Issues)
 
-1. **`main` 브랜치 보호 미설정 (높음)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, GitHub Settings에서 PR 필수 및 `Playwright Financial & UI/UX Validation (Chromium + WebKit, PC + Mobile)` 필수 체크 설정이 필요함.
+1. **`main` 브랜치 보호 미설정 (높음)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 템플릿으로 PR 필수 및 CI 필수 체크 설정이 필요함.
 2. **외부 백엔드 설정 미검증 (높음)**: `fi_workspace`/`fi_research_workspace_v41` DB RLS 정책과 `functions/v1/fi-api` JWT/CORS/Rate Limit/DART 키 보관은 저장소 외부 관리로 코드·CI 검증 불가([SECURITY.md](SECURITY.md) 참조).
 3. **`fi13Script`(`274 KB`) 잔여 결합 리스크 (중간)**: Phase 1에서는 의도적으로 보류하였으며, Phase 2(사용자 승인 후)에 지연 초기화·모듈 분리를 검토한다.
 4. **실서비스 연동 자동 테스트 부재 (낮음)**: Open DART 공시 조회 및 운영 Supabase 동기화는 수동 스모크 테스트 대상.
@@ -76,8 +77,8 @@
 
 ## 4. 다음 세션 재개 지점 (Resume Point)
 
-1. **현재 작업 검토 및 승인 대기**: `feat/v62.2-terminal-ux` 브랜치에서 V62.2 Prototype A 검증 완료 → 사용자 승인 후 커밋·푸시·PR 제출 및 `main` 병합.
-2. **병합 직후 권장 조치**:
-   - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙(PR 필수 + `playwright-validation` Status Check 필수) 활성화.
-   - 운영자가 Supabase 대시보드에서 [SECURITY.md](SECURITY.md) 2.3항 미검증 항목(RLS, `fi-api` JWT/CORS/Rate Limit) 직접 점검.
-3. **금지 유지**: 사용자 승인 전 PR 병합, 운영 DB/Secrets 변경, 금융 계산 임의 수정 금지.
+1. **V63.0 Valuation Intelligence 착수 전 방법론 승인 대기**: V62.3 Operational Assurance 병합 완료 후, 기존 엔진(`valModel`, `zwacc`/`zdcf`, `zfinancial`, `zsotpCalc`)을 확장하는 V63.0 가치평가 고도화(FCFF/FCFE, WACC/Beta, 상대가치 배수, Reverse DCF, 시나리오/민감도/Monte Carlo, 모형 대사, 업종별 방식, 추적성/임의 보간 금지)에 대해 사용자 명시적 승인을 받은 뒤 별도 PR로 구현한다.
+2. **운영자 권장 조치**:
+   - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙 활성화.
+   - 운영자가 Supabase 대시보드에서 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)의 RLS 및 `fi-api` 체크리스트 직접 점검.
+3. **금지 유지**: 사용자 승인 전 가치평가 방법론/수식 변경, 운영 DB/Secrets 변경, `cloud-config.js` 임의 수정 금지.

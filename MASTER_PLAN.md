@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V61.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 단계의 코드 수정·기능 추가·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V61.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V62.3`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V62.3 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -35,12 +35,13 @@
 
 ---
 
-## Phase 3. 무빌드 점진적 모듈화 및 성능 최적화 (V61.0 Phase 1 PR 대기)
+## Phase 3. 무빌드 점진적 모듈화 및 터미널 UI 전환 (`V61.0–V62.2.1` 병합 완료)
 
-목표: GitHub Pages 무빌드 배포의 단순성을 유지하면서 테마·워크스페이스·무결성 레이어를 점진 분리하고 Mobile WebKit 초기 기동 및 비활성 패널 갱신 비용을 절감한다.
+목표: GitHub Pages 무빌드 배포의 단순성을 유지하면서 테마·워크스페이스·무결성·고급분석 레이어를 점진 분리하고 터미널 UX·PWA 홈 화면 앱 아이콘을 정비한다.
 
-- [x] **아키텍처 의사결정([ADR-001](docs/ADR-001-no-build-modularization.md))**: 무빌드 정적 파일 점진 분리 채택 및 Phase 1 구현 (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `scripts/fi-integrity.js`, 활성 페이지 지연 갱신, 60/60 CI)
-- [ ] **Phase 2 후보 (별도 승인 후 착수)**:
+- [x] **아키텍처 의사결정([ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md))**: 무빌드 정적 파일 분리 및 Mobile WebKit 성능 최적화(`V61.0–V61.1`, PR #6, #7 병합)
+- [x] **터미널 UI/UX 전환 및 iOS 홈 화면 핫픽스 (`V62.1–V62.2.1`, PR #9, #10, #11 병합)**: Prototype A Swiss-Grid 터미널, iOS `apple-touch-icon`/`manifest.webmanifest` `"FI"` 브랜딩, 모바일 내비게이션 드로어 복구
+- [ ] **Phase 2 모듈 분리 후보 (별도 승인 후 착수)**:
   1. 연구 엔진(`fi13Script`, 274 KB) 지연 초기화 및 모듈 분리 검토
   2. 순수 금융 계산 엔진 분리 (`valModel`, `zwacc`/`zdcf`, `altCalculate`, `msRun` 등)
   3. 모의감사·테스트 모듈 분리 (`f15`~`f22`, `v54Model`, `x50*`)
@@ -48,13 +49,15 @@
 
 ---
 
-## Phase 4. 금융 분석·감사 기능 고도화 후보 (미구현 · 우선순위 미확정)
+## Phase 4. 운영 보증 및 금융 분석 고도화 (`V62.0–V63.0`)
 
-아래 항목은 현재 **미구현** 상태이며, Phase 0~2 안정화 이후 사용자 우선순위 결정에 따라 별도 PR로 검토한다.
-
-- [ ] **Piotroski F-Score** 구현 및 원자료 출처·결측 보간 금지 원칙 적용
-- [ ] **민감도 분석 확장**: 2변수(WACC × g) 외 마진·CAPEX·멀티플 민감도 시나리오 비교 지원 검토
-- [ ] **수기 검산 리포트(Audit Trail Export)**: 계산 단계별 중간값(NOPAT, FCFF, 할인계수, TV, 지분가치 브릿지)과 공시 접수번호를 한눈에 검산할 수 있는 내보내기 강화
+- [x] **V62.0 고급 재무·민감도 분석 (`d25a736`, PR #8 병합)**: Piotroski F-Score(결측 0점 보간 금지), 확장 DCF 민감도(마진×CAPEX/운전자본 5×5 + Tornado), 감사 추적 계산 분해 JSON 및 시나리오 요인 분해
+- [x] **V62.3 Operational Assurance (현재 단계)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
+- [ ] **V63.0 Valuation Intelligence (미구현 · 사용자 방법론 승인 대기)**:
+  1. 기존 엔진(`valModel`, `zwacc`/`zdcf`, `zfinancial`, `zsotpCalc`) 확장 기반 FCFF/FCFE DCF·WACC·Beta·정상화 현금흐름 정교화(중복 구현 금지)
+  2. PER·PBR·EV/EBITDA·EV/EBIT 상대가치 비교 확장 및 업종별 적합 평가 방식 연계
+  3. Reverse DCF, 시나리오·민감도·Monte Carlo 불확실성 범위 및 모형 간 결과 대사(Reconciliation)
+  4. 가정·공식·데이터 출처·데이터 품질 등급 추적성 강화 및 임의 보간·무근거 정밀도 차단
 
 ---
 
