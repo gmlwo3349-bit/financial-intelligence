@@ -51,7 +51,7 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     expect(check.sidebarBg).toBe('rgb(41, 41, 41)');
     expect(check.activeBg).toBe('rgb(255, 255, 255)');
     expect(check.activeColor).toBe('rgb(42, 42, 42)');
-    expect(check.faviconHref).toContain('data:image/svg+xml');
+    expect(check.faviconHref).toContain('fi-icon.svg');
     expect(check.cloudOpen).toBe(false);
     expect(check.hasCmdSearch).toBe(true);
     expect(check.hasCloudBtn).toBe(true);

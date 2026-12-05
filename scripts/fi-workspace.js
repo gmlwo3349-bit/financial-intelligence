@@ -58,6 +58,7 @@
  const setDrawer=open=>{
   document.body.classList.toggle('fi59-drawer-open',open);
   menuBtn.setAttribute('aria-expanded',String(open));
+  document.querySelector('#fi59BottomNav button[data-fi59tab="menu"]')?.setAttribute('aria-expanded',String(open));
  };
  const menuBtn=document.createElement('button');
  menuBtn.type='button';
@@ -69,6 +70,18 @@
  if(topbar)topbar.prepend(menuBtn);
  menuBtn.addEventListener('click',()=>setDrawer(!document.body.classList.contains('fi59-drawer-open')));
  backdrop.addEventListener('click',()=>setDrawer(false));
+
+ const brandBox=document.querySelector('.sidebar .brand');
+ if(brandBox&&!document.getElementById('fi6221DrawerClose')){
+  const closeBtn=document.createElement('button');
+  closeBtn.type='button';
+  closeBtn.id='fi6221DrawerClose';
+  closeBtn.className='fi6221-drawer-close';
+  closeBtn.setAttribute('aria-label','메뉴 닫기');
+  closeBtn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  closeBtn.addEventListener('click',()=>{setDrawer(false);menuBtn.focus();});
+  brandBox.appendChild(closeBtn);
+ }
 
  // V62.2 Command Search & Cloud Sync Pill Controls in Slim Topbar (zero extra observers)
  const connEl=document.getElementById('conn');

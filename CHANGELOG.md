@@ -10,7 +10,17 @@
 
 ---
 
-## [V62.2] — 2026-12-05 (`feat/v62.2-terminal-ux`, 승인 대기)
+## [V62.2.1] — 2026-12-05 (`fix/v62.2.1-pwa-icon-mobile-drawer`, 핫픽스)
+
+### Hotfix — iOS 홈 화면 앱 아이콘, PWA 매니페스트 & 모바일 드로어 너비 복구
+- **통합 FI 홈 화면 앱 아이콘 & PWA 매니페스트 (`assets/icons/*`, `manifest.webmanifest`, `index.html`)**: V60.1 차콜(`#292929`/`#232323`)과 세이지(`#43877c`) 팔레트 기반 통합 SVG(`fi-icon.svg`) 및 불투명 PNG(`apple-touch-icon-180.png` `180×180`, `fi-icon-192.png` `192×192`, `fi-icon-512.png` `512×512`) 추가. `short_name: "FI"`, `apple-mobile-web-app-title="FI"`, `apple-mobile-web-app-capable="yes"`, `viewport-fit=cover`, GitHub Pages 상대 경로(`./`) + 캐시 무효화 쿼리(`?v=62.2.1`) 적용.
+- **모바일 내비게이션 드로어 복구 (`styles/fi-theme.css`, `scripts/fi-workspace.js`)**: V62.2 `:root { --sidebar: 0px; }`로 모바일 드로어가 `0px` 폭으로 접히던 회귀를 `width: min(84vw, 290px) !important` 및 safe-area 패딩·스크롤 잠금으로 수정하고, 드로어 헤더 닫기 버튼(`#fi6221DrawerClose`, `44×44px`) 추가.
+- **기존 iOS 홈 화면 사용자 안내**: iOS Safari는 홈 화면 추가 시점의 WebClip 아이콘과 이름을 기기 로컬에 영구 캐시하므로, 기존에 바로가기를 추가한 사용자는 **기존 홈 화면 아이콘을 삭제한 뒤 Safari에서 다시 "홈 화면에 추가"**해야 새 `FI` 아이콘과 이름이 반영됩니다.
+- **회귀 테스트 (`tests/hotfix-v6221-pwa-drawer.spec.js`)**: 아이콘 HTTP 200·정확한 해상도(`180/192/512`), 매니페스트 검증, `430/390/320px` 모바일 드로어 폭(`>=240px`)·페이지 전환·iOS standalone 에뮬레이션 검증 추가.
+
+---
+
+## [V62.2] — 2026-12-05 (`e6f0c89`, PR #10 병합 완료)
 
 ### UI/UX Transformation — Prototype A: Professional Financial Terminal (`styles/fi-theme.css`, `scripts/fi-workspace.js`, `index.html`)
 - **Swiss-Grid 고밀도 터미널 셸 & 상단 크롬 압축**: V60.1 차콜/뉴트럴 팔레트와 V62.1 공유 토큰을 100% 보존하면서 `228px` 고밀도 사이드바(좌측 `#43877c` 활성 강조바), `48px` 슬림 커맨드 상단바(`#fi622CmdSearch` `Ctrl+K` 버튼 + `#fi622CloudBtn` 동기화 상태 토글), 단일 행 인라인 KPI 티커 리본 적용.
