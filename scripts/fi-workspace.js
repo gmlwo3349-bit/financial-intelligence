@@ -70,6 +70,55 @@
  menuBtn.addEventListener('click',()=>setDrawer(!document.body.classList.contains('fi59-drawer-open')));
  backdrop.addEventListener('click',()=>setDrawer(false));
 
+ // V62.2 Command Search & Cloud Sync Pill Controls in Slim Topbar (zero extra observers)
+ const connEl=document.getElementById('conn');
+ const cloudPanelEl=document.getElementById('fiCloudPanel');
+ const cmdSearchBtn=document.createElement('button');
+ cmdSearchBtn.type='button';
+ cmdSearchBtn.id='fi622CmdSearch';
+ cmdSearchBtn.className='fi622-cmd-search';
+ cmdSearchBtn.setAttribute('aria-label','기업 검색 및 공시 조회 열기 (Ctrl+K)');
+ cmdSearchBtn.innerHTML='<svg class="fi622-search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="fi622-cmd-label">기업 검색 · 공시 조회</span><kbd>Ctrl+K</kbd>';
+ cmdSearchBtn.addEventListener('click',()=>{
+  const cp=document.getElementById('companyPanel');
+  const tog=document.getElementById('companyToggle');
+  if(cp&&cp.hidden&&tog)tog.click();
+  const qEl=document.getElementById('query');
+  if(qEl){
+   qEl.focus();
+   qEl.select();
+   cp?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+  }
+ });
+
+ const cloudTopBtn=document.createElement('button');
+ cloudTopBtn.type='button';
+ cloudTopBtn.id='fi622CloudBtn';
+ cloudTopBtn.className='fi622-cloud-btn';
+ cloudTopBtn.setAttribute('aria-controls','fiCloudPanel');
+ cloudTopBtn.setAttribute('aria-expanded',String(Boolean(cloudPanelEl?.open)));
+ cloudTopBtn.innerHTML='<span class="fi622-dot" aria-hidden="true"></span><span class="fi622-cloud-label">계정 · 동기화</span>';
+ if(cloudPanelEl){
+  cloudTopBtn.addEventListener('click',()=>{
+   cloudPanelEl.open=!cloudPanelEl.open;
+   cloudTopBtn.setAttribute('aria-expanded',String(cloudPanelEl.open));
+   if(cloudPanelEl.open){
+    cloudPanelEl.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+   }
+  });
+  cloudPanelEl.addEventListener('toggle',()=>{
+   cloudTopBtn.setAttribute('aria-expanded',String(cloudPanelEl.open));
+  });
+ }
+ if(topbar){
+  if(connEl&&connEl.parentNode===topbar){
+   topbar.insertBefore(cmdSearchBtn,connEl);
+   topbar.insertBefore(cloudTopBtn,connEl);
+  }else{
+   topbar.append(cmdSearchBtn,cloudTopBtn);
+  }
+ }
+
  const subbar=document.createElement('div');
  subbar.id='fi59SubBar';
  subbar.className='fi59-subbar';
@@ -183,8 +232,23 @@
     nextText=cloudStat.includes('로컬')?'로컬 모드 · 안전 격리':'로컬 모드';
     nextCls='fi59-pill fi59-pill-sync';
    }
-   if(nextText!==lastSyncText){lastSyncText=nextText;syncBadge.textContent=nextText;}
-   if(nextCls!==lastSyncCls){lastSyncCls=nextCls;syncBadge.className=nextCls;}
+   if(nextText!==lastSyncText){
+    lastSyncText=nextText;
+    syncBadge.textContent=nextText;
+    const lbl=cloudTopBtn.querySelector('.fi622-cloud-label');
+    if(lbl)lbl.textContent=nextText;
+   }
+   if(nextCls!==lastSyncCls){
+    lastSyncCls=nextCls;
+    syncBadge.className=nextCls;
+    const dot=cloudTopBtn.querySelector('.fi622-dot');
+    if(dot){
+     dot.classList.remove('is-ok','is-warn','is-risk');
+     if(nextCls.includes('confirmed'))dot.classList.add('is-ok');
+     else if(nextCls.includes('estimated'))dot.classList.add('is-warn');
+     else if(nextCls.includes('risk'))dot.classList.add('is-risk');
+    }
+   }
   }
  }
 

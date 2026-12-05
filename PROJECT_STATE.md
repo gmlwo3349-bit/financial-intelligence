@@ -14,26 +14,26 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V62.1** (`<title>FINANCIAL INTELLIGENCE · V62.1</title>`, `feat/v62.1-premium-design` PR 대기) |
-| `main` 최신 커밋 | `d25a736` (PR #8 병합 완료, 2026-12-04) |
-| 활성 작업 브랜치 | `feat/v62.1-premium-design` (`d25a736` 기준 분기) |
+| 운영 기준 버전 | **V62.2** (`<title>FINANCIAL INTELLIGENCE · V62.2</title>`, `feat/v62.2-terminal-ux` 검증 및 PR 대기) |
+| `main` 최신 커밋 | `6e9eba0` (PR #9 병합 완료, 2026-12-04) |
+| 활성 작업 브랜치 | `feat/v62.2-terminal-ux` (`6e9eba0` 기준 분기) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 80건 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **88건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
 
 ### 저장소 파일 구성
 - 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
-  - `index.html` (V62.1, `<body>` `<style>` 0개, V61.1 지연 초기화·무리플로 전환 보존 + `fi62Advanced` `defer` 로드 + 간결 영문 터미널 키커)
-  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드 + V62.1 Apple 스타일 금융 터미널 디자인 시스템·모바일 44px+ 터치 타겟·reduced-motion)
-  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 간결 영문 라벨·한국어 툴팁·검색 콤보박스 키보드 내비게이션·선택 피드백, `defer`)
+  - `index.html` (V62.2, `<body>` `<style>` 0개, 인라인 SVG 파비콘, 클라우드 패널 기본 접힘, V61.1 지연 초기화·무리플로 전환 보존 + `fi62Advanced` `defer` 로드)
+  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰 보존 + **V62.2 Prototype A Swiss-Grid 고밀도 금융 터미널**, 슬림 `48px` 상단바, 인라인 KPI 리본, 모바일 `44px+` 인라인 링크/체크박스, 가로 스크롤 힌트)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + **V62.2 상단 커맨드 검색 `#fi622CmdSearch` 및 동기화 토글 `#fi622CloudBtn`**, `defer`)
   - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
   - `scripts/fi-advanced.js` (V62.0 Piotroski F-Score·확장 DCF 민감도·감사 추적 계산 분해·시나리오 요인 분해 `window.fi62Advanced`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
   - `package.json`, `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
   - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `.github/pull_request_template.md`, `.gitignore`
@@ -47,14 +47,14 @@
 | 영역 | 상태 | 확인된 범위 / 비고 |
 | --- | :---: | --- |
 | 무빌드 점진 모듈화 · Mobile WebKit 최적화 · 옵저버 생명주기 | **구현됨 (V61.1)** | 강제 동기 리플로 제거, 연구 UI 지연 초기화(`ensureFi13Ui`/`fi61InitResearchTabs`), `headerMo`/`pageMo` 생명주기, CSS containment — Mobile WebKit `DCL` `-40.9%` (`208ms→123ms`), 연구/가치평가 전환 `-52%`/`-55%` ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)) |
-| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | **구현됨 (V62.1 프리미엄 UX)** | V60.1 차콜/뉴트럴 팔레트 보존 + Apple 스타일 터미널 계층·반투명 스티키 헤더·세그먼티드 탭·팝오버 자동완성(`ArrowDown`/`Enter`/`Escape`, `Ctrl/Cmd+K`) + 44px+ 모바일 터치 타겟(1440/1024/430/390/320px 오버플로 0px) |
+| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | **구현됨 (V62.2 터미널 전환)** | Prototype A Swiss-Grid 고밀도 터미널(`228px` 레일, `48px` 커맨드 상단바 `#fi622CmdSearch`/`#fi622CloudBtn`, 인라인 KPI 티커, 클라우드 패널 기본 접힘, 인라인 SVG 파비콘, 모바일 `44px+` 링크·체크박스, 테이블 스크롤 힌트) |
 | 기업 검색 최적화 (`fi601Search`) | 구현됨 (V60.1 보존) | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회 분리 |
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
 | 백업 호환성·원자적 복원·충돌/오프라인 격리 | 구현됨 (V60.0 보존) | `FI_WORKSPACE_V1`·`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 롤백, 오프라인 가드, 리비전 충돌 보호 |
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 Playwright CI** | **구현됨 (V62.1 확장)** | Chromium + WebKit, PC·모바일 **80/80 PASS** (오버플로 0px, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 Playwright CI** | **구현됨 (V62.2 확장)** | Chromium + WebKit, PC·모바일 **88/88 PASS** (`320/390/430/768/1024/1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, 오류 0건) |
 | **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 감사표 기준 운영자 별도 점검 필요 |
 | **실서비스(DART/Supabase) 자동 통합 테스트** | **미구현** | 로컬·합성 데이터 검증에 한정 (`*.supabase.co` 요청 차단 격리) |
 | **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
@@ -73,7 +73,7 @@
 
 ## 4. 다음 세션 재개 지점 (Resume Point)
 
-1. **현재 PR 검토 및 승인 대기**: `feat/v62.1-premium-design` PR의 CI 결과(Chromium + WebKit 80건) 및 전후 스크린샷 감사 결과(5개 뷰포트 오버플로 0px) 확인 → 사용자 승인 후 `main` 병합.
+1. **현재 작업 검토 및 승인 대기**: `feat/v62.2-terminal-ux` 브랜치에서 V62.2 Prototype A 검증 완료 → 사용자 승인 후 커밋·푸시·PR 제출 및 `main` 병합.
 2. **병합 직후 권장 조치**:
    - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙(PR 필수 + `playwright-validation` Status Check 필수) 활성화.
    - 운영자가 Supabase 대시보드에서 [SECURITY.md](SECURITY.md) 2.3항 미검증 항목(RLS, `fi-api` JWT/CORS/Rate Limit) 직접 점검.
