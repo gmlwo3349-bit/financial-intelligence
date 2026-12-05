@@ -25,8 +25,8 @@
 ### 저장소 파일 구성
 - 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
-  - `manifest.webmanifest` (PWA 매니페스트, `short_name: "FI"`, 상대 경로 `./assets/icons/fi-icon-192.png?v=62.2.1`·`512.png?v=62.2.1`)
-  - `assets/icons/` (`fi-icon.svg`, `apple-touch-icon-180.png`, `fi-icon-192.png`, `fi-icon-512.png` — 차콜 `#292929`·세이지 `#43877c` 통합 앱 아이콘)
+  - `manifest.webmanifest` (PWA 매니페스트, `short_name: "FI"`, 상대 경로 `./assets/icons/fi-icon-v2-192.png?v=63.0-brand1`·`fi-icon-v2-512.png?v=63.0-brand1`, 독립형 유지)
+  - `assets/icons/` (V63.0 branding hotfix: 원래 FI/PI 기획안의 차콜 바탕·밝은 회색 라운드 타일·짙은 FI 모노그램 복원. `fi-icon-v2.svg`, `apple-touch-icon-v2-180.png`, `fi-icon-v2-192.png`, `fi-icon-v2-512.png`; 이전 경로 보존. 실제 iOS 홈 화면 재등록 확인 필요)
   - `index.html` (V63.0, `<body>` `<style>` 0개, `fi-valuation-v63.js` `defer` 로드, `V62.2.1` PWA/iOS 홈 화면 아이콘 및 모바일 드로어 보존, 기존 금융 계산/저장 키/인증 무변경)
   - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰·V62.2 Prototype A 터미널 + V62.2.1 모바일 드로어 + **V63.0 Valuation Intelligence 스타일**)
   - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + V62.2 상단 커맨드/동기화 + V62.2.1 드로어 + **V63.0 지연 렌더 훅**, `defer`)

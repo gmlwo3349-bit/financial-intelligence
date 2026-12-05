@@ -40,14 +40,14 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     expect(headMeta.mobileCapable).toBe('yes');
     expect(headMeta.statusBar).toBe('black');
     expect(headMeta.appleTitle).toBe('FI');
-    expect(headMeta.manifestHref).toBe('./manifest.webmanifest?v=62.2.1');
-    expect(headMeta.svgIconHref).toBe('./assets/icons/fi-icon.svg?v=62.2.1');
-    expect(headMeta.pngIconHref).toBe('./assets/icons/fi-icon-192.png?v=62.2.1');
-    expect(headMeta.appleTouchHref).toBe('./assets/icons/apple-touch-icon-180.png?v=62.2.1');
+    expect(headMeta.manifestHref).toBe('./manifest.webmanifest?v=63.0-brand1');
+    expect(headMeta.svgIconHref).toBe('./assets/icons/fi-icon-v2.svg?v=63.0-brand1');
+    expect(headMeta.pngIconHref).toBe('./assets/icons/fi-icon-v2-192.png?v=63.0-brand1');
+    expect(headMeta.appleTouchHref).toBe('./assets/icons/apple-touch-icon-v2-180.png?v=63.0-brand1');
     expect(headMeta.appleTouchSizes).toBe('180x180');
 
     // Verify manifest JSON & relative GitHub Pages paths + cache-busting query
-    const manifestRes = await request.get('/manifest.webmanifest?v=62.2.1');
+    const manifestRes = await request.get('/manifest.webmanifest?v=63.0-brand1');
     expect(manifestRes.status()).toBe(200);
     const manifest = await manifestRes.json();
     expect(manifest.name).toBe('FINANCIAL INTELLIGENCE');
@@ -58,27 +58,48 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     expect(manifest.background_color).toBe('#292929');
     expect(manifest.theme_color).toBe('#292929');
     expect(manifest.icons.map((i) => i.sizes)).toEqual(['192x192', '512x512']);
-    expect(manifest.icons.every((i) => i.src.startsWith('./assets/icons/') && i.src.includes('?v=62.2.1'))).toBe(true);
+    expect(manifest.icons.every((i) => i.src.startsWith('./assets/icons/') && i.src.includes('?v=63.0-brand1'))).toBe(true);
 
     // Verify all icon assets load with HTTP 200 and exact natural dimensions
     const dims = await page.evaluate(async () => {
       const loadImg = (src) => new Promise((resolve, reject) => {
         const img = new Image();
-        img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const sample = (x, y) => Array.from(ctx.getImageData(
+            Math.floor(x * canvas.width / 512), Math.floor(y * canvas.height / 512), 1, 1).data);
+          resolve({ w: img.naturalWidth, h: img.naturalHeight,
+            outer: sample(40, 256), tile: sample(128, 256),
+            monogram: sample(180, 210), lowerBar: sample(265, 310),
+            gap: sample(220, 310), bottom: sample(256, 375) });
+        };
         img.onerror = () => reject(new Error('Failed image: ' + src));
         img.src = src;
       });
-      const i180 = await loadImg('./assets/icons/apple-touch-icon-180.png?v=62.2.1');
-      const i192 = await loadImg('./assets/icons/fi-icon-192.png?v=62.2.1');
-      const i512 = await loadImg('./assets/icons/fi-icon-512.png?v=62.2.1');
-      const svgRes = await fetch('./assets/icons/fi-icon.svg?v=62.2.1');
+      const i180 = await loadImg('./assets/icons/apple-touch-icon-v2-180.png?v=63.0-brand1');
+      const i192 = await loadImg('./assets/icons/fi-icon-v2-192.png?v=63.0-brand1');
+      const i512 = await loadImg('./assets/icons/fi-icon-v2-512.png?v=63.0-brand1');
+      const svgRes = await fetch('./assets/icons/fi-icon-v2.svg?v=63.0-brand1');
       const svgText = await svgRes.text();
-      return { i180, i192, i512, svgStatus: svgRes.status, hasPalette: svgText.includes('#292929') && svgText.includes('#43877c') };
+      return { i180, i192, i512, svgStatus: svgRes.status, hasPalette: svgText.includes('#292929') && svgText.includes('#e6e6e6') && !svgText.includes('#43877c') };
     });
 
-    expect(dims.i180).toEqual({ w: 180, h: 180 });
-    expect(dims.i192).toEqual({ w: 192, h: 192 });
-    expect(dims.i512).toEqual({ w: 512, h: 512 });
+    expect(dims.i180).toMatchObject({ w: 180, h: 180,
+      outer: [41,41,41,255], tile: [230,230,230,255],
+      monogram: [41,41,41,255], lowerBar: [41,41,41,255],
+      gap: [230,230,230,255], bottom: [230,230,230,255] });
+    expect(dims.i192).toMatchObject({ w: 192, h: 192,
+      outer: [41,41,41,255], tile: [230,230,230,255],
+      monogram: [41,41,41,255], lowerBar: [41,41,41,255],
+      gap: [230,230,230,255], bottom: [230,230,230,255] });
+    expect(dims.i512).toMatchObject({ w: 512, h: 512,
+      outer: [41,41,41,255], tile: [230,230,230,255],
+      monogram: [41,41,41,255], lowerBar: [41,41,41,255],
+      gap: [230,230,230,255], bottom: [230,230,230,255] });
     expect(dims.svgStatus).toBe(200);
     expect(dims.hasPalette).toBe(true);
     expect(jsErrors).toEqual([]);
