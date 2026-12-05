@@ -10,7 +10,18 @@
 
 ---
 
-## [V62.3] — 2026-12-05 (`feat/v62.3-operational-assurance`)
+## [V63.0] — 2026-12-05 (`feat/v63.0-valuation-intelligence`)
+
+### Valuation Intelligence — FCFF/FCFE 일관성, Hamada Beta, 유효 피어 필터, Reverse DCF, 상관 Seeded Monte Carlo 및 모형 대사
+- **확장 가치평가 엔진 (`scripts/fi-valuation-v63.js`, `window.fi63Valuation`)**: 기존 `valModel`·`vWacc`를 재사용해 **Hamada Beta** 무레버리지/재레버리지(+선택적 Blume 보정), **FCFF/WACC** + 정규화 현금흐름 + **Exit EV/EBITDA** 영구가치(`g_implied`), **$K_e$ 직접 할인 FCFE**(EV→Equity 부채 이중 차감 차단 + 무차입 항등 일치) 구현.
+- **유효 피어 필터 & 엄격한 브릿지 (`comparableValuation`)**: `PER`, `PBR`, `EV/EBITDA`, `EV/EBIT` 산출 시 중복·타 통화·적자/결측 분모·EV 브릿지 누락·`D&A` 누락 피어를 0으로 보간하지 않고 제외 내역(`excluded[]`)으로 분리하고 선택적 Tukey `1.5×IQR` 필터 제공. 대상 EV→Equity 브릿지 불완전 시 EV 배수 주당가치를 `null`로 보류.
+- **Reverse DCF & Correlated Seeded Monte Carlo**: 48구간 단조성 검증 + 이분법 수렴(`|Δ|<=1e-4원`) `reverseDcf`, Mulberry32 시드 + 4×4 Cholesky PSD 상관행렬(성장×마진·할인율·영구성장률) 기반 Monte Carlo 및 무효 표본(`validDraws`/`invalidDraws`/`invalidReasons` + `>20%` 경고) 투명 공개.
+- **업종 적합성 · 임의 평균 금지 · 접수연도 정합성**: 금융업(`financial`)에 FCFF/EV 배수 차단·PBR/FCFE/DDM 우선 적용, 복합기업 SOTP 우선, 이질적 모형 간 **임의 평균(Blended Target) 전면 배제**(`reconcileModels`). [fi-integrity.js](scripts/fi-integrity.js)는 `filingYearDelta` 기반 `0`/`+1`/`+2+` 정상 공시 접수연도 차이 오탐 방지.
+- **독립 골든 검증 & 문서 ([v63-valuation-golden.json](tests/fixtures/v63-valuation-golden.json), [valuation-v63.spec.js](tests/valuation-v63.spec.js), [VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))**: Python 50자리 `Decimal` 골든 픽스처 대조 및 Chromium/WebKit 반응형(`320–1440px`) 회귀 검증 추가.
+
+---
+
+## [V62.3] — 2026-12-05 (`6508abc`, PR #12 병합 완료)
 
 ### Operational Assurance — 데이터 품질/최신성 감사, 격리 통합 테스트, 성능 프로파일링 및 운영 체크리스트
 - **공시 출처·최신성·동질성·재무제표 정합성 강화 (`scripts/fi-integrity.js`, `window.fi623Integrity`)**: 기존 `fi60ValidateFiling`을 확장해 `rcept_no` 기반 접수일·경과일수(`>548일` `STALE_FILING`, `FUTURE_FILING_DATE`, `RECEIPT_YEAR_MISMATCH`), 복수 기업코드/연결·별도 구분/사업연도 혼재 점검(`MIXED_CORP_CODE`, `MIXED_FS_DIV`, `MIXED_BSNS_YEAR`), 회계 경계(`유동자산≤자산총계`, `유동부채≤부채총계`, `현금≤자산총계`, `자산>0`, `매출≥0`), 결측 보간 금지 원칙 기반 완전성·품질 등급(`A–D`) 산출(기존 금융 계산 수식·저장 키 무변경).

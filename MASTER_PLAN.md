@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V62.3`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V62.3 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V63.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V63.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -52,12 +52,8 @@
 ## Phase 4. 운영 보증 및 금융 분석 고도화 (`V62.0–V63.0`)
 
 - [x] **V62.0 고급 재무·민감도 분석 (`d25a736`, PR #8 병합)**: Piotroski F-Score(결측 0점 보간 금지), 확장 DCF 민감도(마진×CAPEX/운전자본 5×5 + Tornado), 감사 추적 계산 분해 JSON 및 시나리오 요인 분해
-- [x] **V62.3 Operational Assurance (현재 단계)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
-- [ ] **V63.0 Valuation Intelligence (미구현 · 사용자 방법론 승인 대기)**:
-  1. 기존 엔진(`valModel`, `zwacc`/`zdcf`, `zfinancial`, `zsotpCalc`) 확장 기반 FCFF/FCFE DCF·WACC·Beta·정상화 현금흐름 정교화(중복 구현 금지)
-  2. PER·PBR·EV/EBITDA·EV/EBIT 상대가치 비교 확장 및 업종별 적합 평가 방식 연계
-  3. Reverse DCF, 시나리오·민감도·Monte Carlo 불확실성 범위 및 모형 간 결과 대사(Reconciliation)
-  4. 가정·공식·데이터 출처·데이터 품질 등급 추적성 강화 및 임의 보간·무근거 정밀도 차단
+- [x] **V62.3 Operational Assurance (`6508abc`, PR #12 병합 완료)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
+- [x] **V63.0 Valuation Intelligence (현재 단계)**: `scripts/fi-valuation-v63.js`(`window.fi63Valuation`), FCFF/WACC vs FCFE/$K_e$ 일관성, Hamada Beta 무레버리지/재레버리지(+선택 Blume), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 투명 공개), 업종 적합성 및 임의 평균 없는 모형 대사, 정상 공시 접수연도(`0/+1/+2+`) 구분([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))
 
 ---
 
