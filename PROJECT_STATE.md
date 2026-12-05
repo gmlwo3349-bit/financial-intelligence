@@ -14,9 +14,9 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V62.2** (`<title>FINANCIAL INTELLIGENCE · V62.2</title>`, `feat/v62.2-terminal-ux` 검증 및 PR 대기) |
-| `main` 최신 커밋 | `6e9eba0` (PR #9 병합 완료, 2026-12-04) |
-| 활성 작업 브랜치 | `feat/v62.2-terminal-ux` (`6e9eba0` 기준 분기) |
+| 운영 기준 버전 | **V62.2.1** (`<title>FINANCIAL INTELLIGENCE · V62.2.1</title>`, `fix/v62.2.1-pwa-icon-mobile-drawer` 핫픽스 검증 및 PR 대기) |
+| `main` 최신 커밋 | `e6f0c89` (PR #10 병합 완료, 2026-12-05) |
+| 활성 작업 브랜치 | `fix/v62.2.1-pwa-icon-mobile-drawer` (`e6f0c89` 기준 분기) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
 | GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **88건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정**) |
@@ -24,16 +24,18 @@
 ### 저장소 파일 구성
 - 애플리케이션 파일 (무빌드 정적 구조, [ADR-001](docs/ADR-001-no-build-modularization.md), [ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)):
   - `README.md` (미수정)
-  - `index.html` (V62.2, `<body>` `<style>` 0개, 인라인 SVG 파비콘, 클라우드 패널 기본 접힘, V61.1 지연 초기화·무리플로 전환 보존 + `fi62Advanced` `defer` 로드)
-  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰 보존 + **V62.2 Prototype A Swiss-Grid 고밀도 금융 터미널**, 슬림 `48px` 상단바, 인라인 KPI 리본, 모바일 `44px+` 인라인 링크/체크박스, 가로 스크롤 힌트)
-  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + **V62.2 상단 커맨드 검색 `#fi622CmdSearch` 및 동기화 토글 `#fi622CloudBtn`**, `defer`)
+  - `manifest.webmanifest` (PWA 매니페스트, `short_name: "FI"`, 상대 경로 `./assets/icons/fi-icon-192.png?v=62.2.1`·`512.png?v=62.2.1`)
+  - `assets/icons/` (`fi-icon.svg`, `apple-touch-icon-180.png`, `fi-icon-192.png`, `fi-icon-512.png` — 차콜 `#292929`·세이지 `#43877c` 통합 앱 아이콘)
+  - `index.html` (V62.2.1, `<body>` `<style>` 0개, `apple-touch-icon` 180×180·`apple-mobile-web-app-title="FI"`·`viewport-fit=cover`·통합 파비콘, 클라우드 패널 기본 접힘, V61.1 지연 초기화 보존)
+  - `styles/fi-theme.css` (V60.1 팔레트·V61.1 containment·V62.0 카드·V62.1 토큰·V62.2 Prototype A 터미널 보존 + **V62.2.1 모바일 내비게이션 드로어 너비(`min(84vw, 290px)`) 및 iOS safe-area 보정**)
+  - `scripts/fi-workspace.js` (V59 7그룹·모바일 내비게이션 + V61.1 옵저버 생명주기 + V62.1 검색 콤보박스 + V62.2 상단 커맨드/동기화 + **V62.2.1 모바일 드로어 닫기 버튼 `#fi6221DrawerClose`**, `defer`)
   - `scripts/fi-integrity.js` (V60.0 `fi60ValidateFiling`·`fi60Audit`, `defer`)
   - `scripts/fi-advanced.js` (V62.0 Piotroski F-Score·확장 DCF 민감도·감사 추적 계산 분해·시나리오 요인 분해 `window.fi62Advanced`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
   - `package.json`, `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
   - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `.github/pull_request_template.md`, `.gitignore`
@@ -47,7 +49,8 @@
 | 영역 | 상태 | 확인된 범위 / 비고 |
 | --- | :---: | --- |
 | 무빌드 점진 모듈화 · Mobile WebKit 최적화 · 옵저버 생명주기 | **구현됨 (V61.1)** | 강제 동기 리플로 제거, 연구 UI 지연 초기화(`ensureFi13Ui`/`fi61InitResearchTabs`), `headerMo`/`pageMo` 생명주기, CSS containment — Mobile WebKit `DCL` `-40.9%` (`208ms→123ms`), 연구/가치평가 전환 `-52%`/`-55%` ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)) |
-| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | **구현됨 (V62.2 터미널 전환)** | Prototype A Swiss-Grid 고밀도 터미널(`228px` 레일, `48px` 커맨드 상단바 `#fi622CmdSearch`/`#fi622CloudBtn`, 인라인 KPI 티커, 클라우드 패널 기본 접힘, 인라인 SVG 파비콘, 모바일 `44px+` 링크·체크박스, 테이블 스크롤 힌트) |
+| 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | **구현됨 (V62.2 터미널 전환)** | Prototype A Swiss-Grid 고밀도 터미널(`228px` 레일, `48px` 커맨드 상단바 `#fi622CmdSearch`/`#fi622CloudBtn`, 인라인 KPI 티커, 클라우드 패널 기본 접힘, 모바일 `44px+` 링크·체크박스, 테이블 스크롤 힌트) |
+| **iOS 홈 화면 앱 아이콘 · PWA 매니페스트 · 모바일 드로어 복구** | **구현됨 (V62.2.1 핫픽스)** | `apple-touch-icon` 180×180 PNG + PWA 192/512 PNG + 통합 SVG 파비콘(`#292929`/`#43877c`), `short_name="FI"`, 모바일 드로어 너비(`min(84vw,290px)`) 및 `#fi6221DrawerClose` 복구 |
 | 기업 검색 최적화 (`fi601Search`) | 구현됨 (V60.1 보존) | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회 분리 |
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
 | 백업 호환성·원자적 복원·충돌/오프라인 격리 | 구현됨 (V60.0 보존) | `FI_WORKSPACE_V1`·`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 롤백, 오프라인 가드, 리비전 충돌 보호 |

@@ -1131,6 +1131,9 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     letter-spacing: 0.06em;
     line-height: 1.15;
   }
+  .fi6221-drawer-close {
+    display: none;
+  }
   .sidebar nav {
     padding: 8px 8px 12px;
   }
@@ -1512,9 +1515,84 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
   /* Mobile Terminal Layout & Micro-Touch-Target Fixes (<=760px) */
   @media (max-width: 760px) {
     :root { --sidebar: 0px; }
+    .sidebar {
+      width: min(84vw, 290px) !important;
+      max-width: 290px;
+      height: 100dvh;
+      z-index: 80;
+      align-items: stretch !important;
+      padding-top: env(safe-area-inset-top, 0px) !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    }
+    .sidebar .brand {
+      min-height: 52px;
+      height: auto;
+      padding: 6px 12px;
+    }
+    .fi6221-drawer-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px !important;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--fi622-radius-ctrl) !important;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .fi6221-drawer-close:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .sidebar nav {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      padding: 8px 10px 16px !important;
+      gap: 2px !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .sidebar .fi59-group {
+      width: 100%;
+    }
+    .sidebar .fi59-group-head {
+      display: flex !important;
+      width: 100%;
+      min-height: 36px;
+    }
+    .sidebar .nav-item {
+      width: 100% !important;
+      min-height: 44px !important;
+      justify-content: flex-start !important;
+      padding: 10px 12px !important;
+      font-size: 13.5px !important;
+    }
+    .sidebar .nav-item svg {
+      display: block !important;
+    }
+    .sidebar-foot {
+      display: flex !important;
+      padding: 10px 14px !important;
+      margin-top: auto !important;
+    }
+    body.fi59-drawer-open {
+      overflow: hidden;
+    }
     header.topbar {
       min-height: 52px;
-      padding: 4px 10px;
+      padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px;
       background: #292929;
       border-bottom: 1px solid #464646;
       gap: 8px;
