@@ -14,9 +14,10 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V63.0** (`<title>FINANCIAL INTELLIGENCE · V63.0</title>`, `feat/v63.0-valuation-intelligence` 검증 및 PR 대기) |
-| `main` 최신 커밋 | `6508abc` (PR #12 `V62.3` 병합 완료, 2026-12-05) |
-| 활성 작업 브랜치 | `feat/v63.0-valuation-intelligence` (`6508abc` 기준 분기) |
+| 운영 기준 버전 | **V63.0** (Feature Freeze · 연구 및 유지보수 모드 전환, `606e6dd`) |
+| `main` 최신 커밋 | `606e6dd` (PR #13 `V63.0` 병합 및 GitHub Pages 배포 완료, 2026-12-05) |
+| 활성 작업 브랜치 | `docs/v63-research-maintenance-freeze` (`606e6dd` 기준 분기, 신규 기능 개발 동결) |
+| 운영 모드 | **연구 및 유지보수 모드 (Feature Freeze at V63.0)** — 중대 버그·계산 오류·보안·데이터 무결성 결함만 최소 범위 수정 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
 | GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **124건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
@@ -58,29 +59,32 @@
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 Playwright CI** | **구현됨 (V62.2 확장)** | Chromium + WebKit, PC·모바일 **88/88 PASS** (`320/390/430/768/1024/1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 Playwright CI** | **구현됨 (V63.0 확장)** | Chromium + WebKit, PC·모바일 **124/124 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V63.0 성능 `DCL 128–256ms` · `load 150–278ms`, 오류 0건) |
 | **Supabase·DART 격리 통합 검증 및 성능 가드** | **구현됨 (V62.3)** | `tests/operational-assurance-v623.spec.js` (`https://fi-test.local/` 모의 HTTPS 환경): Supabase 로그인/계정 격리(`uid-a`↔`uid-b`)·CAS 충돌·복구 키 분리, `fi-api` JWT/401/403/429/CORS/오프라인 격리, Desktop/Mobile Chromium+WebKit 성능 프로파일링 (`DCL 130–379ms`, `load 154–408ms`, `#demo 20–49ms`, `nav5Ms 9–181ms`, `body <style>=0`, `forcedReflowAvoided>=1`) |
 | **V63.0 Valuation Intelligence (모형·불확실성·대사)** | **구현됨 (V63.0)** | `scripts/fi-valuation-v63.js`(`window.fi63Valuation`): `valModel` 재사용 기반 Hamada Beta, FCFF/WACC & Exit TV, $K_e$ 직접 FCFE(무차입 항등 + 이중차감 차단), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 사유·비율 공개), 업종 적합성 및 임의 평균 없는 모형 대사 ([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md)) |
 | **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 기준 운영자 별도 점검 필요 |
 | **실서비스(DART/Supabase) 라이브 자동 통합 테스트** | **미구현** | 로컬·모의 HTTPS 격리 검증에 한정 (`*.supabase.co` 운영 호출 차단) |
-| **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **보류 / 미구현** | `fi13Script`(274 KB)는 Phase 2 보류, 무빌드 정적 배포 구조 유지 |
+| **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **동결 / 보류 (V63.0 Freeze)** | `fi13Script`(274 KB) 구조 리팩터링 중단, 무빌드 정적 배포 구조 유지 |
 
 ---
 
-## 3. 미해결 사항 및 리스크 (Open Issues)
+## 3. 미해결 사항 · 잔여 운영 보안 점검 및 리스크 (Open Issues)
 
-1. **`main` 브랜치 보호 미설정 (높음)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 템플릿으로 PR 필수 및 CI 필수 체크 설정이 필요함.
-2. **외부 백엔드 설정 미검증 (높음)**: `fi_workspace`/`fi_research_workspace_v41` DB RLS 정책과 `functions/v1/fi-api` JWT/CORS/Rate Limit/DART 키 보관은 저장소 외부 관리로 코드·CI 검증 불가([SECURITY.md](SECURITY.md) 참조).
-3. **`fi13Script`(`274 KB`) 잔여 결합 리스크 (중간)**: Phase 1에서는 의도적으로 보류하였으며, Phase 2(사용자 승인 후)에 지연 초기화·모듈 분리를 검토한다.
+1. **GitHub `main` 브랜치 보호 미설정 (높음 · 설정 미변경 · 운영자 수동 점검 대상)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 템플릿으로 PR 필수 및 `Playwright Financial & UI/UX Validation (Chromium + WebKit, PC + Mobile)` 필수 체크 설정이 필요함.
+2. **외부 백엔드 운영 보안 미검증 (높음 · 설정 미변경 · 운영자 수동 점검 대상)**: 저장소 외부(Supabase 대시보드/Secrets)에서 관리되는 아래 항목은 자동 검증 불가하며 운영자가 [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) SQL/체크리스트로 직접 확인해야 함:
+   - PostgreSQL RLS: `fi_workspace`, `fi_research_workspace_v41` 테이블의 `rowsecurity = true` 및 `auth.uid() = user_id` SELECT/INSERT/UPDATE/DELETE 정책, `anon` 비인증 직접 쓰기/읽기 차단 확인.
+   - Edge Function `functions/v1/fi-api`: 서버 측 JWT 인증(`401`), `Access-Control-Allow-Origin` 오리진 제한(CORS), IP/사용자 기준 Rate Limit(`429`), Open DART API Key Secret 격리 및 키 로테이션 이력.
+3. **`fi13Script`(`274 KB`) 잔여 결합 리스크 (낮음 · 동결)**: V63.0 기능 동결에 따라 신규 모듈 분리·리팩터링을 중단하고 기존 동작을 보존한다.
 4. **실서비스 연동 자동 테스트 부재 (낮음)**: Open DART 공시 조회 및 운영 Supabase 동기화는 수동 스모크 테스트 대상.
 5. **과거 Git 이력 제한 (낮음)**: `V9.3.1` 이전 및 일부 중간 버전은 과거 웹 업로드 방식으로 줄 단위 Diff 추적 불가.
 
 ---
 
-## 4. 다음 세션 재개 지점 (Resume Point)
+## 4. 다음 세션 재개 지점 (Research & Maintenance Mode Policy)
 
-1. **현재 상태 (V63.0 완료 · PR 병합 대기)**: V62.3(`6508abc`, PR #12) 및 V63.0 Valuation Intelligence 구현·독립 Python `Decimal` 골든 검증 완료 후 `main` 병합 및 라이브 배포 대기.
-2. **운영자 권장 조치**:
-   - GitHub 저장소 설정에서 `main` 브랜치 보호 규칙 활성화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)).
-   - 운영자가 Supabase 대시보드에서 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)의 RLS 및 `fi-api` 체크리스트 직접 점검.
-3. **금지 유지**: 사용자 승인 전 기존 금융 계산 수식 임의 변경, 운영 DB/Secrets 변경, `cloud-config.js` 임의 수정 금지.
+1. **V63.0 기능 동결 · 연구 및 유지보수 모드 운영 기준**:
+   - **동결 기준선**: `V63.0` (`main` `606e6dd`, PR #13 병합 및 GitHub Pages 배포 완료).
+   - **허용 수정 범위**: **중대한 버그(Material Bugs), 금융·회계 계산 오류, 보안 취약점, 데이터 무결성/복구 결함**에 한정하여 최소 범위(surgical)로 수정하고 회귀 검증을 수행한다.
+   - **중단/금지 범위**: 신규 기능 개발, UI 개편, 비필수 리팩터링, 기존 계산 엔진(`V57.0–V63.0`)·저장소 키·UI·`cloud-config.js` 및 외부 운영 설정 임의 변경 금지.
+2. **운영자 수동 보안 점검 대상 (설정 변경 없이 문서화만 유지)**:
+   - GitHub `main` 브랜치 보호 규칙 적용 검토 및 Supabase 대시보드 RLS / `fi-api` Edge Function(JWT·CORS·Rate Limit·DART Secret·`anon` 권한) 직접 점검([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)).
