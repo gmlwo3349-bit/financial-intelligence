@@ -84,8 +84,8 @@ ORDER BY table_name, grantee, privilege_type;
 
 | 점검 항목 | 확인 기준 | 점검 상태 |
 | --- | --- | :---: |
-| JWT 인증 검증 | `verify_jwt = true` 또는 함수 내부 `supabase.auth.getUser(token)` 검증 후 `401` 반환 | 운영자 확인 필요 |
-| CORS 허용 출처 | `Access-Control-Allow-Origin`이 `https://gmlwo3349-bit.github.io` 등 인가된 오리진으로 제한됨 (`*` 지양) | 운영자 확인 필요 |
-| Rate Limit | IP/사용자 기준 분당 요청 상한 초과 시 `429` 반환 | 운영자 확인 필요 |
-| DART API Key 보관 | Edge Function Secret으로만 저장, 응답 본문·에러 로그에 미노출 | 운영자 확인 필요 |
-| CAS/낙관적 잠금 | `fi_workspace` `revision` 일치 시에만 업데이트 허용 | 클라이언트 검증 완료 (`V62.3`) |
+| JWT 인증 검증 | `verify_jwt = true` 또는 함수 내부 `supabase.auth.getUser(token)` 검증 후 `401` 반환 | V63.1 외부 읽기 전용 확인(`POST` 무JWT·변조 JWT → `401`) · 인증 후 DART 왕복 **미검증** |
+| CORS 허용 출처 | `Access-Control-Allow-Origin`이 `https://gmlwo3349-bit.github.io` 등 인가된 오리진으로 제한됨 (`*` 지양) | V63.1 외부 읽기 전용 확인(`OPTIONS` `204`, 비와일드카드 `ACAO`, 타 오리진 `403`, `GET` `405`) |
+| Rate Limit | IP/사용자 기준 분당 요청 상한 초과 시 `429` 반환 | **미검증** (운영자 확인 필요 — 헤더 미노출·부하 미실시) |
+| DART API Key 보관 | Edge Function Secret으로만 저장, 응답 본문·에러 로그에 미노출 | **미검증** (운영자 확인 필요; `opendart.fss.or.kr` 직접 호스트 도달성은 HTTP 200 확인) |
+| CAS/낙관적 잠금 | `fi_workspace` `revision` 일치 시에만 업데이트 허용 | 클라이언트 검증 완료 (`V62.3`) · Section 2.1 인증 RLS SQL **미검증** |
