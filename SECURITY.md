@@ -40,9 +40,9 @@
 | `fi-api` JWT 첨부 · `401`/`403`/`429`·CORS·네트워크 오류 처리 | **검증됨 (격리 모의 HTTPS, V62.3)** | `Authorization: Bearer`·`apikey` 헤더 첨부, 오류 응답 시 기존 적재 재무데이터 보존 확인 (`operational-assurance-v623.spec.js`) |
 | 낙관적 잠금 / 리비전 충돌 보호 | **검증됨 (클라이언트 + 격리 모의 HTTPS)** | `fi_workspace` `eq('revision', rev)` CAS 충돌 시 쓰기 잠금(`fiCloudCanWrite=false`)·`#fiUseRemote` 복구 확인, `fi_research_workspace_v41` CAS + SHA-256 검증(`fi41Test` 13/13) |
 | 오프라인 실패 격리 및 원자적 복원 롤백 | **검증됨 (V60.0)** | `fiCloudApi`·`fi41ResearchRequest` 오프라인 차단, `apply()` 부분 쓰기 실패 시 롤백(`data-integrity-recovery-v60.spec.js`) |
-| `fi_workspace` / `fi_research_workspace_v41` 실서버 DB RLS 정책 | **미검증 (저장소 외부)** | 실제 PostgreSQL RLS 활성화 및 `auth.uid() = user_id` 정책은 Supabase 프로젝트 외부 관리(접근 불가) — [점검 SQL](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)로 운영자 직접 점검 필수 |
-| `functions/v1/fi-api` 실서버 JWT 검증·CORS·Rate Limit·DART 키 보관 | **미검증 (저장소 외부)** | Edge Function 서버 코드·환경변수(Secrets)는 저장소 미포함(접근 불가) — [체크리스트](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)로 운영자 직접 점검 필수 |
-| 익명/공개 쓰기 차단 및 API 키 로테이션 이력 | **미검증 (저장소 외부)** | Supabase 대시보드 권한·로그 접근 불가 — 운영자 직접 점검 필수 |
+| `fi_workspace` / `fi_research_workspace_v41` 실서버 DB RLS 정책 | **부분 확인 (비인증 `401`) · 인증 정책 미검증** | V63.1 읽기 전용 외부 점검에서 `sb_publishable_` 키 단독 `GET` → `401` (`42501: permission denied`) 및 변조 JWT `GET` → `401` (`PGRST301`) 확인. 다만 `pg_tables.rowsecurity`, `pg_policies` (`auth.uid() = user_id` SELECT/INSERT/UPDATE/DELETE), 실제 타 계정 간 DB 격리 및 `anon` 쓰기 권한은 저장소·비인증 외부 점검 범위 외(**미검증**) — [점검 SQL](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md)로 운영자 직접 확인 필수 |
+| `functions/v1/fi-api` 실서버 JWT 검증·CORS·Rate Limit·DART 키 보관 | **부분 확인 (`401`/`403`/`204`/`405`) · Rate Limit/Secret 미검증** | V63.1 읽기 전용 외부 점검(`ap-northeast-2`)에서 인가 오리진(`https://gmlwo3349-bit.github.io`) `OPTIONS` `204` + 비와일드카드 `ACAO`, 미인가 오리진 `OPTIONS`/`POST` `403`, `GET` `405`, 무JWT/변조 JWT `POST` `401` 확인. 단, `429` Rate Limit 임계치(헤더 미노출·부하 미실시), DART API Key Secret 격리/로테이션, 인증 후 DART 프록시 왕복은 외부 접근 불가(**미검증**) — 운영자 직접 점검 필수 |
+| 익명/공개 쓰기 차단 및 API 키 로테이션 이력 | **미검증 (저장소·비인증 외부 점검 범위 외)** | 비파괴 원칙상 쓰기 프로브 미실시 및 Supabase 대시보드 권한·로그 접근 불가 — 운영자 직접 점검 필수 |
 
 ---
 

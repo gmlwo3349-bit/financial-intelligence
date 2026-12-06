@@ -10,6 +10,17 @@
 
 ---
 
+## [V63.1] — 2026-12-07 (`fix/v63.1-production-assurance`)
+
+### Production Assurance — PR #15 CI 파비콘 회귀 수정, 4-MCP 점검·규칙화 및 읽기 전용 운영 확인
+- **PR #15 CI 파비콘 회귀 수정 ([tests/terminal-v622.spec.js](tests/terminal-v622.spec.js))**: PR #15(`f4f6cde`)에서 모노크롬 아이콘 경로가 `./assets/icons/fi-icon-v2.svg?v=63.0-brand1`로 전환되며 실패하던 `terminal-v622` 4건(`fi-icon.svg` 문자열 단언)을 `fi-icon-v2.svg`로 수정해 Chromium/WebKit PC·모바일 **124/124 PASS** 복구. V63.0 계산 엔진·UI·저장소 키·`cloud-config.js` 무변경 보존.
+- **4개 MCP 동작 검증 및 개발 규칙 반영 ([AGENTS.md](AGENTS.md))**: `playwright`, `chrome-devtools`, `context7`, `firecrawl` 4개 MCP 서버 정상 응답 확인 및 `1.4 MCP 도구 및 운영 읽기 전용 점검 원칙` 추가(비파괴 읽기 전용 원칙, 미접근 통제 **미검증** 표기 의무, 임시 `.playwright-mcp/` 커밋 전 삭제).
+- **읽기 전용 운영 확인 vs 미검증 범위 기록 ([SECURITY.md](SECURITY.md), [PROJECT_STATE.md](PROJECT_STATE.md), [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))**:
+  - 확인됨(읽기 전용): GitHub Pages `index.html`·`manifest.webmanifest?v=63.0-brand1`·`v2` 아이콘(180/192/512px PNG & `#292929`/`#e6e6e6` SVG)·`cloud-config.js`(`sb_publishable_` 전용) HTTP 200, PostgREST 비인증/변조 JWT `GET` `401`(`42501`/`PGRST301`), `fi-api`(`ap-northeast-2`) CORS(`204` 비와일드카드 `ACAO`·타 오리진 `403`)·`GET` `405`·무/변조 JWT `POST` `401`, `opendart.fss.or.kr` 직접 호스트 HTTP 200.
+  - 미검증(외부 비공개·부하/쓰기 금지·실기기): DB `pg_tables`/`pg_policies` 인증 사용자 RLS 및 `anon` 쓰기 권한, `fi-api` `429` Rate Limit, Open DART Secret 격리/로테이션, 인증 후 DART 프록시 왕복, GitHub `main` 브랜치 보호(`protected: false`), 실기기 iOS 홈 화면 재등록.
+
+---
+
 ## [V63.0 branding hotfix] — 2026-12-05
 
 - Restore the original FI/PI design set's monochrome FI motif: charcoal outer square, rounded light-gray tile, dark connected FI monogram, no sage underline. Reconstruct clean vector geometry from the approved artwork; raster icons use matching geometry and colors.

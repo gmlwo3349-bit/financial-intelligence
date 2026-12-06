@@ -14,9 +14,9 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V63.0** (Feature Freeze · 연구 및 유지보수 모드 전환, `606e6dd`) |
-| `main` 최신 커밋 | `606e6dd` (PR #13 `V63.0` 병합 및 GitHub Pages 배포 완료, 2026-12-05) |
-| 활성 작업 브랜치 | `docs/v63-research-maintenance-freeze` (`606e6dd` 기준 분기, 신규 기능 개발 동결) |
+| 운영 기준 버전 | **V63.1** (V63.0 Feature Freeze 유지 · Production Assurance 및 PR #15 CI 회귀 수정) |
+| `main` 최신 커밋 | `f4f6cde` (PR #15 `Restore originally approved FI icon design` 병합 및 GitHub Pages 배포 완료, 2026-12-05) |
+| 활성 작업 브랜치 | `fix/v63.1-production-assurance` (`f4f6cde` 기준 분기, 신규 기능 개발 동결 유지) |
 | 운영 모드 | **연구 및 유지보수 모드 (Feature Freeze at V63.0)** — 중대 버그·계산 오류·보안·데이터 무결성 결함만 최소 범위 수정 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
 | GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **124건** 자동 검증) |
@@ -52,7 +52,7 @@
 | --- | :---: | --- |
 | 무빌드 점진 모듈화 · Mobile WebKit 최적화 · 옵저버 생명주기 | **구현됨 (V61.1)** | 강제 동기 리플로 제거, 연구 UI 지연 초기화(`ensureFi13Ui`/`fi61InitResearchTabs`), `headerMo`/`pageMo` 생명주기, CSS containment — Mobile WebKit `DCL` `-40.9%` (`208ms→123ms`), 연구/가치평가 전환 `-52%`/`-55%` ([ADR-002](docs/ADR-002-v61-1-mobile-webkit-perf.md)) |
 | 재무분석·공시 조회 (14개 페이지, 7그룹 내비게이션) | **구현됨 (V62.2 터미널 전환)** | Prototype A Swiss-Grid 고밀도 터미널(`228px` 레일, `48px` 커맨드 상단바 `#fi622CmdSearch`/`#fi622CloudBtn`, 인라인 KPI 티커, 클라우드 패널 기본 접힘, 모바일 `44px+` 링크·체크박스, 테이블 스크롤 힌트) |
-| **iOS 홈 화면 앱 아이콘 · PWA 매니페스트 · 모바일 드로어 복구** | **구현됨 (V62.2.1 핫픽스)** | `apple-touch-icon` 180×180 PNG + PWA 192/512 PNG + 통합 SVG 파비콘(`#292929`/`#43877c`), `short_name="FI"`, 모바일 드로어 너비(`min(84vw,290px)`) 및 `#fi6221DrawerClose` 복구 |
+| **iOS 홈 화면 앱 아이콘 · PWA 매니페스트 · 모바일 드로어 복구** | **구현됨 (V62.2.1 · V63.0 브랜딩 핫픽스)** | `apple-touch-icon-v2-180.png` + `fi-icon-v2-192/512.png` + 모노크롬 `fi-icon-v2.svg?v=63.0-brand1`(`#292929`/`#e6e6e6`, 세이지 밑줄 제거), `short_name="FI"`, 모바일 드로어 복구. 라이브 HTTP 200·해상도 확인(V63.1), 실기기 iOS 홈 화면 재등록은 **수동 확인 필요** |
 | 기업 검색 최적화 (`fi601Search`) | 구현됨 (V60.1 보존) | 로컬 인덱스·5분 캐시(`<100ms`), `180ms` 디바운스, 정확 일치 우선 랭킹, stale 응답 차단, 재무 조회 분리 |
 | 공시 무결성·출처·정정공시 검증 (`fi60ValidateFiling`) | 구현됨 (V60.0 보존) | 완전성·복수통화·중복계정·재무상태표 등식·출처(`rcept_no`)·복수 정정공시 탐지 |
 | 백업 호환성·원자적 복원·충돌/오프라인 격리 | 구현됨 (V60.0 보존) | `FI_WORKSPACE_V1`·`FI_RESEARCH_V13` UTF-8 BOM 호환, `apply()` 롤백, 오프라인 가드, 리비전 충돌 보호 |
@@ -62,7 +62,7 @@
 | **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 Playwright CI** | **구현됨 (V63.0 확장)** | Chromium + WebKit, PC·모바일 **124/124 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V63.0 성능 `DCL 128–256ms` · `load 150–278ms`, 오류 0건) |
 | **Supabase·DART 격리 통합 검증 및 성능 가드** | **구현됨 (V62.3)** | `tests/operational-assurance-v623.spec.js` (`https://fi-test.local/` 모의 HTTPS 환경): Supabase 로그인/계정 격리(`uid-a`↔`uid-b`)·CAS 충돌·복구 키 분리, `fi-api` JWT/401/403/429/CORS/오프라인 격리, Desktop/Mobile Chromium+WebKit 성능 프로파일링 (`DCL 130–379ms`, `load 154–408ms`, `#demo 20–49ms`, `nav5Ms 9–181ms`, `body <style>=0`, `forcedReflowAvoided>=1`) |
 | **V63.0 Valuation Intelligence (모형·불확실성·대사)** | **구현됨 (V63.0)** | `scripts/fi-valuation-v63.js`(`window.fi63Valuation`): `valModel` 재사용 기반 Hamada Beta, FCFF/WACC & Exit TV, $K_e$ 직접 FCFE(무차입 항등 + 이중차감 차단), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 사유·비율 공개), 업종 적합성 및 임의 평균 없는 모형 대사 ([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md)) |
-| **Supabase 서버 측 RLS / Edge Function 실제 검증** | **미검증 (저장소 외부)** | 운영 DB·Secrets 접근 불가 — [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 기준 운영자 별도 점검 필요 |
+| **운영 읽기 전용 점검 (V63.1 Production Assurance)** | **부분 확인 · 서버 내부 미검증** | 라이브 Pages(`manifest`·`v2` 아이콘·`cloud-config.js` `sb_publishable_` 전용) HTTP 200 및 4개 MCP(`playwright`, `chrome-devtools`, `context7`, `firecrawl`) 동작 확인. PostgREST 비인증 `GET` `401`(`42501`/`PGRST301`), `fi-api` CORS(`204`/`403` 비와일드카드 `ACAO`)·`GET` `405`·무/변조 JWT `401`, `opendart.fss.or.kr` 직접 도달성(HTTP 200) 확인. 단, **인증 RLS(`pg_tables`/`pg_policies`), `anon` 쓰기, `429` Rate Limit, DART Secret, 인증 후 DART 프록시 왕복은 미검증** |
 | **실서비스(DART/Supabase) 라이브 자동 통합 테스트** | **미구현** | 로컬·모의 HTTPS 격리 검증에 한정 (`*.supabase.co` 운영 호출 차단) |
 | **연구 엔진(`fi13Script`) 분리 / 번들러 파이프라인** | **동결 / 보류 (V63.0 Freeze)** | `fi13Script`(274 KB) 구조 리팩터링 중단, 무빌드 정적 배포 구조 유지 |
 
@@ -71,9 +71,9 @@
 ## 3. 미해결 사항 · 잔여 운영 보안 점검 및 리스크 (Open Issues)
 
 1. **GitHub `main` 브랜치 보호 미설정 (높음 · 설정 미변경 · 운영자 수동 점검 대상)**: `main` 푸시 시 GitHub Pages 운영 사이트에 즉시 반영되므로, [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 템플릿으로 PR 필수 및 `Playwright Financial & UI/UX Validation (Chromium + WebKit, PC + Mobile)` 필수 체크 설정이 필요함.
-2. **외부 백엔드 운영 보안 미검증 (높음 · 설정 미변경 · 운영자 수동 점검 대상)**: 저장소 외부(Supabase 대시보드/Secrets)에서 관리되는 아래 항목은 자동 검증 불가하며 운영자가 [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) SQL/체크리스트로 직접 확인해야 함:
-   - PostgreSQL RLS: `fi_workspace`, `fi_research_workspace_v41` 테이블의 `rowsecurity = true` 및 `auth.uid() = user_id` SELECT/INSERT/UPDATE/DELETE 정책, `anon` 비인증 직접 쓰기/읽기 차단 확인.
-   - Edge Function `functions/v1/fi-api`: 서버 측 JWT 인증(`401`), `Access-Control-Allow-Origin` 오리진 제한(CORS), IP/사용자 기준 Rate Limit(`429`), Open DART API Key Secret 격리 및 키 로테이션 이력.
+2. **외부 백엔드 운영 보안 잔여 미검증 항목 (높음 · 설정 미변경 · 운영자 수동 점검 대상)**: V63.1 읽기 전용 외부 점검으로 비인증 PostgREST `401` 및 `fi-api` JWT `401`/CORS `204`·`403`/`GET` `405`는 확인되었으나, 저장소 외부(Supabase 대시보드/Secrets)에서 관리되는 아래 항목은 **미검증**이며 운영자가 [SECURITY.md](SECURITY.md) 및 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) SQL/체크리스트로 직접 확인해야 함:
+   - PostgreSQL RLS (인증 세션 기준): `fi_workspace`, `fi_research_workspace_v41` 테이블의 `pg_tables.rowsecurity = true`, `auth.uid() = user_id` SELECT/INSERT/UPDATE/DELETE 정책, 타 계정 교차 접근 차단 및 `anon` 쓰기 차단.
+   - Edge Function `functions/v1/fi-api`: IP/사용자 기준 Rate Limit(`429` 임계치), Open DART API Key Secret 격리·로테이션 이력 및 인증 세션 기반 실제 DART 프록시 왕복(실기기 iOS 홈 화면 재등록 포함).
 3. **`fi13Script`(`274 KB`) 잔여 결합 리스크 (낮음 · 동결)**: V63.0 기능 동결에 따라 신규 모듈 분리·리팩터링을 중단하고 기존 동작을 보존한다.
 4. **실서비스 연동 자동 테스트 부재 (낮음)**: Open DART 공시 조회 및 운영 Supabase 동기화는 수동 스모크 테스트 대상.
 5. **과거 Git 이력 제한 (낮음)**: `V9.3.1` 이전 및 일부 중간 버전은 과거 웹 업로드 방식으로 줄 단위 Diff 추적 불가.

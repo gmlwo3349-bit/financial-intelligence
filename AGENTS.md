@@ -33,6 +33,12 @@
 ### 1.3 데이터 및 보안 준수
 - 실제 기업 분석 자료, 개인 데이터, 백업 JSON/CSV, 비밀키 및 Supabase `service_role` 키를 절대 커밋하거나 로그에 노출하지 않는다. 상세 기준은 [SECURITY.md](SECURITY.md)를 따른다.
 
+### 1.4 MCP 도구 및 운영 읽기 전용 점검 원칙
+1. **연결 확인된 4개 MCP 서버 (`V63.1` 점검 기준)**: `playwright`(브라우저 탐색·DOM/스크립트 평가), `chrome-devtools`(페이지 상태 조회), `context7`(공식 라이브러리 ID·문서 조회), `firecrawl`(공개 웹페이지·매니페스트 스크랩).
+2. **운영 읽기 전용(Read-Only) 점검 원칙**: 실서비스(GitHub Pages, Supabase, Open DART) 확인 시 비파괴적 읽기 요청(`GET`/`HEAD`/`OPTIONS`/비인증 `POST` 경계 확인)만 수행하며, 데이터 쓰기·삭제·과도한 반복 호출(DoS/부하 유발)·무단 보안/설정 변경을 금지한다.
+3. **미접근·미검증 항목의 정직한 분리**: 외부 대시보드·Secrets·실계정 세션이 없어 확인할 수 없는 통제(DB `pg_tables`/`pg_policies` 인증 사용자 RLS, `anon` 쓰기 권한, 서버 측 Rate Limit `429` 임계치, Open DART Secret 로테이션, 인증 후 DART 프록시 왕복 등)는 추정하지 않고 **미검증(Unverified)**으로 명시한다.
+4. **임시 MCP 아티팩트 정리**: `playwright` 등 MCP 실행 중 작업 디렉터리에 생성되는 임시 폴더(`.playwright-mcp/` 등)는 커밋·PR 전에 반드시 제거한다.
+
 ---
 
 ## 2. 금융·회계 검증 기준 (Financial & Accounting Validation)
