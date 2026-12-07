@@ -1,0 +1,224 @@
+{
+  "contract_schema": "fi_pi.research_bridge.v1",
+  "pi_encoder": "json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()",
+  "envelopes": {
+    "us_aapl": {
+      "schema": "fi_pi.research_bridge.v1",
+      "version": 1,
+      "producer": "financial-intelligence",
+      "producer_version": "72.0.0",
+      "pack_type": "fi_issuer_research_v1",
+      "research_only": true,
+      "trading_execution_allowed": false,
+      "synthetic": false,
+      "market": "US",
+      "currency": "USD",
+      "calendar": "XNYS",
+      "data_availability_utc": "2025-10-31T10:01:00Z",
+      "provenance": {
+        "sources": [
+          {
+            "id": "sec_edgar_filing",
+            "name": "SEC EDGAR 10-K (US-GAAP)",
+            "revision_class": "filing_vintage",
+            "fetched_at_utc": "2025-10-31T10:01:00Z",
+            "available_on": "2025-10-31",
+            "sha256": "9751ff42bf79e19fab748ab1b7a56cc915082c2f2acf13bfe52b93eb4cdca987",
+            "records": 2,
+            "url_host": "data.sec.gov"
+          }
+        ]
+      },
+      "survivorship": {
+        "status": "unverified_current_list",
+        "complete_membership": false,
+        "warning": "단일 발행사 공시 기반 FI 리서치 익스포트이므로 전체 시장 역사적 구성종목 생존자 편향 제거를 주장하지 않습니다."
+      },
+      "payload_sha256": "912e65eb882a86bfa3145169728003c7d4fb1665dee39c46daf051654a24d08e",
+      "payload": {
+        "facts": {
+          "tier": "VERIFIED_DISCLOSURE_FACTS",
+          "issuer": {
+            "name": "Apple Inc. (AAPL)",
+            "ticker": "AAPL",
+            "cik": "0000320193",
+            "corp_code": "0000320193",
+            "sector": "nonfinancial",
+            "market": "US",
+            "currency": "USD",
+            "accounting_standard": "US-GAAP",
+            "consolidation_basis": "CFS"
+          },
+          "units": {
+            "monetary": "USD_BASE_UNIT_1",
+            "ratios": "PERCENT",
+            "shares": "SHARES_COUNT"
+          },
+          "filing_availability": {
+            "source_system": "SEC_EDGAR",
+            "form": "10-K",
+            "receipt_no": "0000320193-25-000079",
+            "fiscal_year": 2025,
+            "fiscal_end_date": "2025-09-27",
+            "filed_date": "2025-10-31",
+            "acceptance_datetime_utc": "2025-10-31T10:01:00Z"
+          },
+          "fundamentals": {
+            "latest_metrics": {
+              "rev": 416161000000,
+              "op": 133050000000,
+              "net": 112010000000,
+              "assets": 380000000000,
+              "equityTotal": 70000000000,
+              "ocf": 128000000000,
+              "fcfCash": 117500000000
+            },
+            "latest_ratios": {
+              "opMargin": 31.97,
+              "netMargin": 26.92
+            },
+            "history_summary": {
+              "validYearsCount": 2
+            },
+            "valid_years_count": 2
+          }
+        },
+        "estimates": {
+          "tier": "MODEL_ESTIMATES_AND_ASSUMPTIONS",
+          "blended_target_price": null,
+          "explicit_assumptions": {
+            "growth": 6,
+            "margin": 30,
+            "tax": 21,
+            "rf": 4.25,
+            "erp": 5,
+            "beta": 1.1,
+            "tg": 2.5
+          },
+          "valuation": {
+            "fcff_per_share": 182.45,
+            "fcfe_per_share": null,
+            "apv_per_share": null,
+            "eva_per_share": null,
+            "ri_per_share": null,
+            "reverse_dcf_implied_growth_pct": 6.1,
+            "monte_carlo_p50": 181.2,
+            "monte_carlo_p10": 145.5,
+            "monte_carlo_p90": 225.8,
+            "currency": "USD"
+          },
+          "peer_summary": null
+        }
+      }
+    },
+    "kr_samsung": {
+      "schema": "fi_pi.research_bridge.v1",
+      "version": 1,
+      "producer": "financial-intelligence",
+      "producer_version": "72.0.0",
+      "pack_type": "fi_issuer_research_v1",
+      "research_only": true,
+      "trading_execution_allowed": false,
+      "synthetic": false,
+      "market": "KR",
+      "currency": "KRW",
+      "calendar": "XKRX",
+      "data_availability_utc": "2025-03-11T00:00:00Z",
+      "provenance": {
+        "sources": [
+          {
+            "id": "dart_fss_filing",
+            "name": "Open DART 11011 (K-IFRS)",
+            "revision_class": "filing_vintage",
+            "fetched_at_utc": "2025-03-11T00:00:00Z",
+            "available_on": "2025-03-11",
+            "sha256": "667041cc4f5fbaa798276af3419f00101a8ab2e69d9902457bd0fe61a11c0630",
+            "records": 2,
+            "url_host": "opendart.fss.or.kr"
+          }
+        ]
+      },
+      "survivorship": {
+        "status": "unverified_current_list",
+        "complete_membership": false,
+        "warning": "단일 발행사 공시 기반 FI 리서치 익스포트이므로 전체 시장 역사적 구성종목 생존자 편향 제거를 주장하지 않습니다."
+      },
+      "payload_sha256": "927716bd9fef15769193a86260d22f1eec69faf747f09f5dfce1f94a87cb3539",
+      "payload": {
+        "facts": {
+          "tier": "VERIFIED_DISCLOSURE_FACTS",
+          "issuer": {
+            "name": "삼성전자",
+            "ticker": "005930",
+            "cik": null,
+            "corp_code": "00126380",
+            "sector": "nonfinancial",
+            "market": "KR",
+            "currency": "KRW",
+            "accounting_standard": "K-IFRS",
+            "consolidation_basis": "CFS"
+          },
+          "units": {
+            "monetary": "KRW_BASE_UNIT_1",
+            "ratios": "PERCENT",
+            "shares": "SHARES_COUNT"
+          },
+          "filing_availability": {
+            "source_system": "DART",
+            "form": "11011",
+            "receipt_no": "20250311001085",
+            "fiscal_year": 2024,
+            "fiscal_end_date": "2024-12-31",
+            "filed_date": "2025-03-11",
+            "acceptance_datetime_utc": "2025-03-11T00:00:00Z"
+          },
+          "fundamentals": {
+            "latest_metrics": {
+              "rev": 300870903000000,
+              "op": 32725961000000,
+              "net": 34451351000000,
+              "assets": 514531948000000,
+              "equityTotal": 402192070000000,
+              "ocf": 72982621000000,
+              "fcfCash": 19336100000000
+            },
+            "latest_ratios": {
+              "opMargin": 10.88,
+              "netMargin": 11.45
+            },
+            "history_summary": {
+              "validYearsCount": 2
+            },
+            "valid_years_count": 2
+          }
+        },
+        "estimates": {
+          "tier": "MODEL_ESTIMATES_AND_ASSUMPTIONS",
+          "blended_target_price": null,
+          "explicit_assumptions": {
+            "growth": 6,
+            "margin": 30,
+            "tax": 21,
+            "rf": 4.25,
+            "erp": 5,
+            "beta": 1.1,
+            "tg": 2.5
+          },
+          "valuation": {
+            "fcff_per_share": 74500,
+            "fcfe_per_share": null,
+            "apv_per_share": null,
+            "eva_per_share": null,
+            "ri_per_share": null,
+            "reverse_dcf_implied_growth_pct": 4.2,
+            "monte_carlo_p50": 73800,
+            "monte_carlo_p10": 58000,
+            "monte_carlo_p90": 92000,
+            "currency": "KRW"
+          },
+          "peer_summary": null
+        }
+      }
+    }
+  }
+}
