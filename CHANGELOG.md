@@ -10,6 +10,17 @@
 
 ---
 
+## [V70.0] — 2026-12-07 (`feat/v70-global-financial-data`)
+
+### Global Financial Data Intelligence (SEC EDGAR) & V69.1 6대 보완
+- **SEC EDGAR 글로벌 재무데이터 엔진 ([fi-sec-v70.js](scripts/fi-sec-v70.js), `window.fi70Sec`, [GLOBAL_FINANCIAL_DATA_V70.md](docs/GLOBAL_FINANCIAL_DATA_V70.md))**: Ticker/CIK 검색(`searchTickers`), Submissions 파싱(`parseSubmissions`, 제출 대리인 CIK 구분 및 정정공시 연결), Company Facts 원본 XBRL 팩트·단위·네임스페이스 기반 회계기준 판정(`us-gaap`→`US-GAAP`/`ifrs-full`→`IFRS`, 통화 추측 금지), Point-in-Time(`filed <= asOfDate`) 및 정정공시 대체 추적(`supersededFilings`), 금융업 태그 지원, 표준 행 변환(`toCanonicalRows`), `overview` 지연 마운트 `#fi70SecPanel` 구현(기존 DART 검색 보존).
+- **인증 서버사이드 프록시 참조 소스 ([sec-edgar-proxy.ts](supabase/functions/fi-api/sec-edgar-proxy.ts))**: 유료 API 미사용, Supabase JWT 인증·CORS·10자리 CIK 검증·`SEC_EDGAR_USER_AGENT` 필수 읽기 전용 프록시 소스 추가(**승인 전 운영 미배포**).
+- **감사 공시 4사 검증 ([v70-sec-edgar-golden.json](tests/fixtures/v70-sec-edgar-golden.json))**: Apple(`0000320193`, FY `2024-09-28`), Microsoft(`0000789019`, FY `2024-06-30`, 제출 대리인 `0000950170`), Alphabet(`0001652044`, FY `2024-12-31`), JPMorgan(`0000019617`, FY `2024-12-31`, 은행 태그·무보간) + `10-K/A` Point-in-Time 시나리오 검증.
+- **V69.1 6대 보완 ([fi-industry-v69.js](scripts/fi-industry-v69.js))**: OCF/FCF 분리, 통화 기반 회계기준 추측 제거, `MISSING_CONSOLIDATION_BASIS`·`MISSING_FISCAL_END_DATE`·`UNVERIFIED_PEER_PROVENANCE` 가드, 활성 기업 타깃 연동(`#fi69SyncActiveTargetBtn`), Blob HTML 보고서 다운로드 링크(`#fi69DownloadHtmlLink`).
+- **V70.0 동기화 & CI**: `index.html`, `manifest.webmanifest`, `package.json`, `package-lock.json`을 `V70.0` / `?v=70.0` / `70.0.0`으로 동기화하고 [sec-edgar-v70.spec.js](tests/sec-edgar-v70.spec.js)(12건) 추가해 **256/256 PASS** 검증.
+
+---
+
 ## [V69.1] — 2026-12-07 (`feat/v69.1-industry-terminal`)
 
 ### Industry Terminal — 비교가능성·분모 유효성 강화, SVG 백분위/박스플롯/매트릭스, 인증 동기화 & V70–V72 로드맵

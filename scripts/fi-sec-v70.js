@@ -1,0 +1,742 @@
+/* Financial Intelligence V70.0 — Global Financial Data Intelligence (SEC EDGAR) */
+(function () {
+  'use strict';
+
+  const VERSION = '70.0.0';
+  const FORMAT = 'FI_SEC_V70_1';
+  const STORAGE_KEY = 'fi.sec.v70.state.v1';
+
+  const DEFAULT_FORMS = ['10-K', '10-K/A', '10-Q', '10-Q/A', '20-F', '20-F/A'];
+  const ANNUAL_FORMS = new Set(['10-K', '10-K/A', '20-F', '20-F/A']);
+  const QUARTERLY_FORMS = new Set(['10-Q', '10-Q/A']);
+  const PROXY_ROUTES = {
+    tickers: '/api/sec/tickers',
+    submissions: '/api/sec/submissions',
+    companyfacts: '/api/sec/companyfacts',
+  };
+
+  // Canonical financial metric tag candidates (ordered by GAAP/IFRS specificity).
+  // Original XBRL taxonomy, tag, unit, accn, filed, and form are always preserved.
+  const CANONICAL_TAG_MAP = {
+    rev: {
+      label: '매출액 / 총영업수익 (Revenue)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: [
+        'RevenueFromContractWithCustomerExcludingAssessedTax',
+        'RevenuesNetOfInterestExpense',
+        'Revenues',
+        'SalesRevenueNet',
+        'RevenueFromContractWithCustomerIncludingAssessedTax',
+        'InterestAndDividendIncomeOperating',
+        'Revenue',
+      ],
+    },
+    op: {
+      label: '영업이익 (Operating Income)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['OperatingIncomeLoss', 'ProfitLossFromOperatingActivities'],
+    },
+    net: {
+      label: '당기순이익 (Net Income)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['NetIncomeLoss', 'ProfitLoss'],
+    },
+    assets: {
+      label: '자산총계 (Total Assets)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['Assets'],
+    },
+    liab: {
+      label: '부채총계 (Total Liabilities)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['Liabilities'],
+    },
+    equity: {
+      label: '자본총계 (Stockholders Equity)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: [
+        'StockholdersEquity',
+        'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
+        'Equity',
+      ],
+    },
+    ocf: {
+      label: '영업활동현금흐름 (Operating Cash Flow)',
+      sj_div: 'CF',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['NetCashProvidedByUsedInOperatingActivities', 'CashFlowsFromUsedInOperatingActivities'],
+    },
+    capex: {
+      label: '자본적지출 (CAPEX)',
+      sj_div: 'CF',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: [
+        'PaymentsToAcquirePropertyPlantAndEquipment',
+        'PaymentsToAcquireProductiveAssets',
+        'CapitalExpendituresIncurredButNotYetPaid',
+      ],
+    },
+    shares: {
+      label: '보통주 주식수 (Common Shares)',
+      sj_div: 'BS',
+      kind: 'any',
+      unitKind: 'shares',
+      tags: [
+        'CommonStockSharesOutstanding',
+        'EntityCommonStockSharesOutstanding',
+        'WeightedAverageNumberOfDilutedSharesOutstanding',
+        'WeightedAverageNumberOfSharesOutstandingBasic',
+      ],
+    },
+  };
+
+  function padCik10(raw) {
+    if (raw === null || raw === undefined) return null;
+    const s = String(raw).trim().replace(/^CIK/i, '');
+    if (!/^\d{1,10}$/.test(s)) return null;
+    return s.padStart(10, '0');
+  }
+
+  function normalizeAccn(raw) {
+    const s = String(raw || '').trim();
+    if (/^\d{10}-\d{2}-\d{6}$/.test(s)) return s;
+    if (/^\d{18}$/.test(s)) return s.slice(0, 10) + '-' + s.slice(10, 12) + '-' + s.slice(12);
+    return s || null;
+  }
+
+  function isIsoDate(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  }
+
+  function isAmendmentForm(form) {
+    return typeof form === 'string' && /\/A$/i.test(form.trim());
+  }
+
+  function baseFormName(form) {
+    return String(form || '').trim().replace(/\/A$/i, '');
+  }
+
+  /**
+   * Accounting standard MUST be derived strictly from XBRL taxonomy namespace,
+   * never inferred from reporting currency (e.g., USD can be IFRS for 20-F filers).
+   */
+  function deriveAccountingStandardFromTaxonomy(taxonomy) {
+    const t = String(taxonomy || '').trim().toLowerCase();
+    if (t === 'us-gaap') return 'US-GAAP';
+    if (t === 'ifrs-full' || t === 'ifrs') return 'IFRS';
+    return null;
+  }
+
+  function extractCurrencyFromUnit(unit) {
+    const u = String(unit || '').trim();
+    if (/^[A-Z]{3}$/.test(u)) return u;
+    return null;
+  }
+
+  function isFiniteNum(v) {
+    return typeof v === 'number' && Number.isFinite(v);
+  }
+
+  function normalizeTickerIndex(tickerIndex) {
+    if (!tickerIndex) return [];
+    const list = Array.isArray(tickerIndex) ? tickerIndex : Object.values(tickerIndex);
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!item || typeof item !== 'object') continue;
+      const cik = padCik10(item.cik_str !== undefined ? item.cik_str : item.cik);
+      const ticker = String(item.ticker || '').trim().toUpperCase();
+      const title = String(item.title || item.name || '').trim();
+      if (!cik) continue;
+      out.push({ cik, ticker, title });
+    }
+    return out;
+  }
+
+  function searchTickers(query, tickerIndex, opts) {
+    const options = opts || {};
+    const limit = Math.max(1, Math.min(100, Number(options.limit) || 20));
+    const qRaw = String(query || '').trim();
+    const rows = normalizeTickerIndex(tickerIndex);
+    if (!qRaw) return rows.slice(0, limit).map((r) => ({ ...r, matchType: 'list' }));
+
+    const qUpper = qRaw.toUpperCase();
+    const qCik = padCik10(qRaw);
+    const scored = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      let score = 0;
+      let matchType = '';
+      if (r.ticker && r.ticker === qUpper) {
+        score = 100;
+        matchType = 'exact_ticker';
+      } else if (qCik && r.cik === qCik) {
+        score = 95;
+        matchType = 'exact_cik';
+      } else if (r.ticker && r.ticker.startsWith(qUpper)) {
+        score = 80;
+        matchType = 'prefix_ticker';
+      } else if (r.title && r.title.toUpperCase().includes(qUpper)) {
+        score = 60;
+        matchType = 'title_contains';
+      } else if (r.ticker && r.ticker.includes(qUpper)) {
+        score = 50;
+        matchType = 'ticker_contains';
+      }
+      if (score > 0) {
+        scored.push({ ...r, matchType, _score: score });
+      }
+    }
+
+    scored.sort((a, b) => b._score - a._score || a.ticker.localeCompare(b.ticker) || a.cik.localeCompare(b.cik));
+    return scored.slice(0, limit).map(({ _score, ...rest }) => rest);
+  }
+
+  function parseSubmissions(subJson, opts) {
+    const options = opts || {};
+    const allowedForms = new Set(options.forms || DEFAULT_FORMS);
+    const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
+    if (!subJson || typeof subJson !== 'object') {
+      return { ok: false, error: 'INVALID_SUBMISSIONS_JSON', filings: [] };
+    }
+
+    const issuerCik = padCik10(subJson.cik);
+    const recent = subJson.filings && subJson.filings.recent ? subJson.filings.recent : null;
+    if (!issuerCik || !recent || !Array.isArray(recent.accessionNumber)) {
+      return { ok: false, error: 'MISSING_RECENT_FILINGS', cik: issuerCik, filings: [] };
+    }
+
+    const len = recent.accessionNumber.length;
+    const filings = [];
+    for (let i = 0; i < len; i++) {
+      const form = String((recent.form && recent.form[i]) || '').trim();
+      if (allowedForms.size && !allowedForms.has(form)) continue;
+      const filingDate = (recent.filingDate && recent.filingDate[i]) || null;
+      if (asOfDate && isIsoDate(filingDate) && filingDate > asOfDate) continue;
+
+      const accn = normalizeAccn(recent.accessionNumber[i]);
+      const reportDate = (recent.reportDate && recent.reportDate[i]) || null;
+      const submitterCik = accn ? accn.split('-')[0] : null;
+      const isAmendment = isAmendmentForm(form);
+      const baseForm = baseFormName(form);
+
+      filings.push({
+        accessionNumber: accn,
+        form,
+        baseForm,
+        isAmendment,
+        filingDate,
+        reportDate,
+        fiscalYear: isIsoDate(reportDate) ? Number(reportDate.slice(0, 4)) : null,
+        primaryDocument: (recent.primaryDocument && recent.primaryDocument[i]) || null,
+        submitterCik,
+        issuerCik,
+        usesFilingAgent: Boolean(submitterCik && submitterCik !== issuerCik),
+        amendsAccession: null,
+        supersededBy: [],
+      });
+    }
+
+    // Link amendments (10-K/A, 10-Q/A, 20-F/A) to earlier filings sharing (baseForm, reportDate)
+    for (let i = 0; i < filings.length; i++) {
+      const f = filings[i];
+      if (!f.isAmendment || !f.reportDate) continue;
+      const earlier = filings
+        .filter((o) => o.accessionNumber !== f.accessionNumber && o.baseForm === f.baseForm && o.reportDate === f.reportDate && o.filingDate && f.filingDate && o.filingDate <= f.filingDate)
+        .sort((a, b) => String(b.filingDate).localeCompare(String(a.filingDate)));
+      if (earlier.length) {
+        f.amendsAccession = earlier[0].accessionNumber;
+        for (let j = 0; j < earlier.length; j++) {
+          earlier[j].supersededBy.push(f.accessionNumber);
+        }
+      }
+    }
+
+    filings.sort((a, b) => String(b.filingDate || '').localeCompare(String(a.filingDate || '')));
+
+    return {
+      ok: true,
+      cik: issuerCik,
+      entityName: subJson.name || null,
+      tickers: Array.isArray(subJson.tickers) ? subJson.tickers.slice() : [],
+      sic: subJson.sic || null,
+      sicDescription: subJson.sicDescription || null,
+      fiscalYearEnd: subJson.fiscalYearEnd || null,
+      asOfDate,
+      filings,
+    };
+  }
+
+  function flattenCompanyFacts(factsJson) {
+    const out = [];
+    if (!factsJson || typeof factsJson !== 'object' || !factsJson.facts) return out;
+    const taxonomies = Object.keys(factsJson.facts);
+    for (let t = 0; t < taxonomies.length; t++) {
+      const taxonomy = taxonomies[t];
+      const tagMap = factsJson.facts[taxonomy];
+      if (!tagMap || typeof tagMap !== 'object') continue;
+      const tags = Object.keys(tagMap);
+      for (let g = 0; g < tags.length; g++) {
+        const tag = tags[g];
+        const tagObj = tagMap[tag];
+        if (!tagObj || !tagObj.units || typeof tagObj.units !== 'object') continue;
+        const units = Object.keys(tagObj.units);
+        for (let u = 0; u < units.length; u++) {
+          const unit = units[u];
+          const entries = tagObj.units[unit];
+          if (!Array.isArray(entries)) continue;
+          for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            if (!e || !isFiniteNum(e.val)) continue;
+            const form = String(e.form || '').trim();
+            out.push({
+              taxonomy,
+              tag,
+              label: tagObj.label || tag,
+              unit,
+              currency: extractCurrencyFromUnit(unit),
+              accountingStandard: deriveAccountingStandardFromTaxonomy(taxonomy),
+              val: e.val,
+              start: e.start || null,
+              end: e.end || null,
+              fy: e.fy !== undefined && e.fy !== null ? Number(e.fy) : null,
+              fp: e.fp || null,
+              form,
+              baseForm: baseFormName(form),
+              isAmendment: isAmendmentForm(form),
+              accn: normalizeAccn(e.accn),
+              filed: e.filed || null,
+              frame: e.frame || null,
+            });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function isFullYearDuration(fact) {
+    if (!isIsoDate(fact.start) || !isIsoDate(fact.end)) return true;
+    const ms = Date.parse(fact.end) - Date.parse(fact.start);
+    const days = ms / 86400000;
+    return days >= 300 && days <= 400;
+  }
+
+  function isQuarterDuration(fact) {
+    if (!isIsoDate(fact.start) || !isIsoDate(fact.end)) return true;
+    const ms = Date.parse(fact.end) - Date.parse(fact.start);
+    const days = ms / 86400000;
+    return days >= 65 && days <= 115;
+  }
+
+  function filterFactsPointInTime(allFacts, opts) {
+    const options = opts || {};
+    const allowedForms = new Set(options.forms || DEFAULT_FORMS);
+    const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
+    const targetFy = options.fy !== undefined && options.fy !== null ? Number(options.fy) : null;
+    const targetFp = options.fp ? String(options.fp).toUpperCase() : null;
+    const targetEnd = isIsoDate(options.fiscalEndDate) ? options.fiscalEndDate : null;
+
+    return allFacts.filter((f) => {
+      if (allowedForms.size && !allowedForms.has(f.form)) return false;
+      if (asOfDate) {
+        if (!isIsoDate(f.filed) || f.filed > asOfDate) return false;
+      }
+      if (targetFy !== null && f.fy !== null && f.fy !== targetFy) return false;
+      if (targetFp && f.fp && String(f.fp).toUpperCase() !== targetFp) return false;
+      if (targetEnd && f.end && f.end !== targetEnd) return false;
+      return true;
+    });
+  }
+
+  /**
+   * Resolves a single canonical metric with point-in-time (`filed <= asOfDate`)
+   * and amendment superseding (latest `filed` wins, recording `supersededFilings`).
+   */
+  function resolveMetricFact(filteredFacts, metricKey, spec, opts) {
+    const options = opts || {};
+    const periodType = options.periodType || 'FY';
+    const wantQuarterly = periodType === 'Q' || (options.fp && /^Q[1-4]$/i.test(options.fp));
+
+    for (let t = 0; t < spec.tags.length; t++) {
+      const tag = spec.tags[t];
+      const candidates = filteredFacts.filter((f) => {
+        if (f.tag !== tag) return false;
+        if (spec.unitKind === 'shares' && f.unit !== 'shares') return false;
+        if (spec.unitKind === 'currency' && !f.currency) return false;
+        if (spec.kind === 'duration') {
+          if (wantQuarterly) {
+            if (!QUARTERLY_FORMS.has(f.form) && !isQuarterDuration(f)) return false;
+          } else {
+            if (ANNUAL_FORMS.has(f.form) && !isFullYearDuration(f)) return false;
+          }
+        }
+        return true;
+      });
+
+      if (!candidates.length) continue;
+
+      // Group by period end date; pick the latest period end if fiscalEndDate wasn't pinned
+      const latestEnd = candidates
+        .map((c) => c.end || '')
+        .sort((a, b) => b.localeCompare(a))[0];
+
+      const samePeriod = candidates.filter((c) => (c.end || '') === latestEnd);
+      // Sort by filed descending; on tie, prefer amendment form over original
+      samePeriod.sort((a, b) => {
+        const cmp = String(b.filed || '').localeCompare(String(a.filed || ''));
+        if (cmp !== 0) return cmp;
+        return (b.isAmendment ? 1 : 0) - (a.isAmendment ? 1 : 0);
+      });
+
+      const winner = samePeriod[0];
+      const superseded = samePeriod.slice(1).map((s) => ({
+        metric: metricKey,
+        tag: s.tag,
+        accn: s.accn,
+        form: s.form,
+        filed: s.filed,
+        val: s.val,
+        supersededByAccn: winner.accn,
+        supersededByForm: winner.form,
+        supersededByFiled: winner.filed,
+      }));
+
+      return { winner, superseded };
+    }
+    return { winner: null, superseded: [] };
+  }
+
+  function parseCompanyFacts(factsJson, opts) {
+    const options = opts || {};
+    if (!factsJson || typeof factsJson !== 'object' || !factsJson.facts) {
+      return { ok: false, error: 'INVALID_COMPANYFACTS_JSON' };
+    }
+
+    const cik = padCik10(factsJson.cik);
+    const entityName = factsJson.entityName || null;
+    const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
+    const allFacts = flattenCompanyFacts(factsJson);
+    const filtered = filterFactsPointInTime(allFacts, options);
+
+    const metrics = {};
+    const selectedFacts = {};
+    const supersededFilings = [];
+    const currencies = new Set();
+    const standards = new Set();
+    const formsSeen = new Set();
+    let latestEndDate = options.fiscalEndDate || null;
+    let latestFiledDate = null;
+    let primaryAccn = null;
+    let primaryForm = null;
+
+    const metricKeys = Object.keys(CANONICAL_TAG_MAP);
+    for (let i = 0; i < metricKeys.length; i++) {
+      const k = metricKeys[i];
+      const { winner, superseded } = resolveMetricFact(filtered, k, CANONICAL_TAG_MAP[k], options);
+      if (superseded.length) supersededFilings.push.apply(supersededFilings, superseded);
+      if (winner) {
+        metrics[k] = winner.val;
+        selectedFacts[k] = winner;
+        if (winner.currency) currencies.add(winner.currency);
+        if (winner.accountingStandard) standards.add(winner.accountingStandard);
+        if (winner.form) formsSeen.add(winner.form);
+        if (winner.end && (!latestEndDate || winner.end > latestEndDate)) latestEndDate = winner.end;
+        if (winner.filed && (!latestFiledDate || winner.filed > latestFiledDate)) {
+          latestFiledDate = winner.filed;
+          primaryAccn = winner.accn;
+          primaryForm = winner.form;
+        }
+      } else {
+        metrics[k] = null;
+      }
+    }
+
+    const currency = currencies.size === 1 ? Array.from(currencies)[0] : null;
+    // Strictly derived from XBRL taxonomy namespace (never currency)
+    const accountingStandard = standards.size === 1 ? Array.from(standards)[0] : null;
+
+    return {
+      ok: true,
+      format: FORMAT,
+      version: VERSION,
+      cik,
+      entityName,
+      fiscalYear: options.fy !== undefined && options.fy !== null
+        ? Number(options.fy)
+        : (isIsoDate(latestEndDate) ? Number(latestEndDate.slice(0, 4)) : null),
+      fiscalPeriod: options.fp || (selectedFacts.rev && selectedFacts.rev.fp) || (selectedFacts.assets && selectedFacts.assets.fp) || null,
+      fiscalEndDate: latestEndDate,
+      filedDate: latestFiledDate,
+      accessionNumber: primaryAccn,
+      form: primaryForm,
+      currency,
+      accountingStandard,
+      metrics,
+      selectedFacts,
+      originalFacts: filtered,
+      provenance: {
+        source: 'SEC EDGAR CompanyFacts',
+        cik,
+        entityName,
+        asOfDate,
+        formsIncluded: Array.from(formsSeen),
+        amendmentApplied: Object.values(selectedFacts).some((f) => f && f.isAmendment),
+        supersededFilings,
+        totalOriginalFacts: allFacts.length,
+        pointInTimeFacts: filtered.length,
+        accountingStandardSource: accountingStandard ? 'xbrl_taxonomy' : 'unavailable',
+      },
+    };
+  }
+
+  function toCanonicalRows(parsed, meta) {
+    if (!parsed || !parsed.ok || !parsed.selectedFacts) return [];
+    const extra = meta || {};
+    const rows = [];
+    const keys = Object.keys(CANONICAL_TAG_MAP);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const fact = parsed.selectedFacts[k];
+      if (!fact) continue;
+      const spec = CANONICAL_TAG_MAP[k];
+      rows.push({
+        sj_div: spec.sj_div,
+        account_id: fact.taxonomy + ':' + fact.tag,
+        account_nm: spec.label,
+        thstrm_amount: String(fact.val),
+        currency: fact.currency || parsed.currency || null,
+        unit: fact.unit,
+        cik: parsed.cik,
+        ticker: extra.ticker || null,
+        corp_name: extra.entityName || parsed.entityName || null,
+        bsns_year: String(parsed.fiscalYear || (fact.fy || '')),
+        fiscalEndDate: fact.end || parsed.fiscalEndDate || null,
+        fiscalStartDate: fact.start || null,
+        filedDate: fact.filed || null,
+        rcept_no: fact.accn || null,
+        form: fact.form || null,
+        isAmendment: Boolean(fact.isAmendment),
+        xbrlTag: fact.tag,
+        taxonomy: fact.taxonomy,
+        accountingStandard: fact.accountingStandard || parsed.accountingStandard || null,
+        source: 'SEC EDGAR ' + (fact.form || 'Filing'),
+        provenanceTier: 'verified',
+      });
+    }
+    return rows;
+  }
+
+  /**
+   * Read-only authenticated client to the server-side SEC EDGAR proxy.
+   * Fails closed when unauthenticated, proxy base is unavailable, or endpoint is invalid.
+   */
+  async function fetchViaProxy(endpoint, params, opts) {
+    const options = opts || {};
+    const route = PROXY_ROUTES[endpoint];
+    if (!route) {
+      return { ok: false, status: 400, error: 'UNSUPPORTED_SEC_ENDPOINT' };
+    }
+
+    const baseUrl = String(
+      options.proxyBaseUrl ||
+      (window.FI_CLOUD_CONFIG && window.FI_CLOUD_CONFIG.apiBaseUrl) ||
+      ''
+    ).replace(/\/+$/, '');
+    if (!baseUrl) {
+      return { ok: false, status: 503, error: 'SEC_PROXY_NOT_CONFIGURED' };
+    }
+
+    const token = options.accessToken ||
+      (window.fiCloudApi && typeof window.fiCloudApi.getAccessToken === 'function'
+        ? await window.fiCloudApi.getAccessToken()
+        : null);
+    if (!token) {
+      return { ok: false, status: 401, error: 'AUTHENTICATION_REQUIRED' };
+    }
+
+    const qs = new URLSearchParams();
+    if (endpoint === 'submissions' || endpoint === 'companyfacts') {
+      const cik10 = padCik10(params && params.cik);
+      if (!cik10) return { ok: false, status: 400, error: 'INVALID_CIK' };
+      qs.set('cik', cik10);
+    }
+
+    const url = baseUrl + route + (qs.toString() ? '?' + qs.toString() : '');
+    const fetcher = typeof options.fetcher === 'function' ? options.fetcher : window.fetch.bind(window);
+    try {
+      const res = await fetcher(url, {
+        method: 'GET',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/json',
+        },
+      });
+      if (!res || !res.ok) {
+        return { ok: false, status: res ? res.status : 0, error: 'SEC_PROXY_REQUEST_FAILED' };
+      }
+      const data = await res.json();
+      return { ok: true, status: res.status, url, data };
+    } catch (err) {
+      return { ok: false, status: 0, error: 'SEC_PROXY_NETWORK_ERROR', detail: String(err && err.message || err) };
+    }
+  }
+
+  // --- Lightweight lazy UI panel mounted on [data-page="overview"] ---
+  const uiState = {
+    tickerIndex: [],
+    lastQuery: '',
+    lastSearch: [],
+    lastParsed: null,
+  };
+
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtMoney(v, unit) {
+    if (!isFiniteNum(v)) return '—';
+    const abs = Math.abs(v);
+    if (unit === 'shares') return (v / 1e9).toFixed(3) + 'B sh';
+    if (abs >= 1e9) return (v / 1e9).toFixed(2) + 'B ' + (unit || '');
+    if (abs >= 1e6) return (v / 1e6).toFixed(2) + 'M ' + (unit || '');
+    return v.toLocaleString('en-US') + (unit ? ' ' + unit : '');
+  }
+
+  function renderPanelBody(panel) {
+    const resultsEl = panel.querySelector('#fi70SecResults');
+    if (!resultsEl) return;
+    if (uiState.lastParsed && uiState.lastParsed.ok) {
+      const p = uiState.lastParsed;
+      const m = p.metrics;
+      resultsEl.innerHTML =
+        '<div style="font-size:12px;line-height:1.5;overflow-wrap:anywhere;">' +
+        '<strong>' + esc(p.entityName || p.cik) + '</strong> (CIK ' + esc(p.cik) + ') · ' +
+        esc(p.form || 'SEC') + ' · FY ' + esc(p.fiscalYear) + ' (결산일 ' + esc(p.fiscalEndDate || '—') + ') · ' +
+        '회계기준: <strong>' + esc(p.accountingStandard || '미확인') + '</strong> · 통화: ' + esc(p.currency || '—') +
+        (p.provenance.asOfDate ? ' · Point-in-Time ≤ ' + esc(p.provenance.asOfDate) : '') +
+        (p.provenance.amendmentApplied ? ' · <span style="color:#b45309;font-weight:600;">정정공시 반영</span>' : '') +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px;">' +
+        '<div>매출: <b>' + esc(fmtMoney(m.rev, p.currency)) + '</b></div>' +
+        '<div>영업이익: <b>' + esc(fmtMoney(m.op, p.currency)) + '</b></div>' +
+        '<div>순이익: <b>' + esc(fmtMoney(m.net, p.currency)) + '</b></div>' +
+        '<div>자산총계: <b>' + esc(fmtMoney(m.assets, p.currency)) + '</b></div>' +
+        '<div>자본총계: <b>' + esc(fmtMoney(m.equity, p.currency)) + '</b></div>' +
+        '<div>영업현금흐름: <b>' + esc(fmtMoney(m.ocf, p.currency)) + '</b></div>' +
+        '</div>' +
+        '<div style="margin-top:6px;font-size:11px;color:var(--t3,#64748b);">접수번호: ' + esc(p.accessionNumber || '—') +
+        ' · 제출일: ' + esc(p.filedDate || '—') +
+        ' · 원본 XBRL 팩트 ' + esc(p.provenance.pointInTimeFacts) + '건</div>' +
+        '</div>';
+      return;
+    }
+    if (uiState.lastSearch.length) {
+      resultsEl.innerHTML = uiState.lastSearch.slice(0, 8).map((r) =>
+        '<div style="padding:4px 0;border-bottom:1px solid var(--bd,rgba(148,163,184,.2));font-size:12px;">' +
+        '<strong>' + esc(r.ticker || '—') + '</strong> · CIK ' + esc(r.cik) + ' · ' + esc(r.title) +
+        '</div>'
+      ).join('');
+      return;
+    }
+    resultsEl.innerHTML = '<div style="font-size:12px;color:var(--t3,#64748b);">DART 국내 공시 검색과 병행하여 SEC EDGAR 글로벌 기업(Ticker/CIK)·10-K/10-Q·원본 XBRL 팩트·Point-in-Time 시점을 검증합니다. (유료 API 미사용, 인증 프록시 읽기 전용)</div>';
+  }
+
+  function mountPanel() {
+    if (typeof document === 'undefined') return null;
+    let panel = document.getElementById('fi70SecPanel');
+    if (panel) {
+      renderPanelBody(panel);
+      return panel;
+    }
+    const host = document.querySelector('[data-page="overview"]');
+    if (!host) return null;
+
+    panel = document.createElement('section');
+    panel.id = 'fi70SecPanel';
+    panel.className = 'card';
+    panel.style.cssText = 'margin-top:12px;padding:14px;max-width:100%;box-sizing:border-box;overflow-x:hidden;';
+    panel.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 인텔리전스 (SEC EDGAR · V70.0)</div>' +
+      '<span style="font-size:11px;color:var(--t3,#64748b);">10-K/10-Q · XBRL 원본 팩트 · Point-in-Time</span>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
+      '<input id="fi70SecQuery" type="text" placeholder="Ticker 또는 CIK (예: AAPL, 0000320193)" style="flex:1 1 180px;min-width:0;padding:6px 8px;border:1px solid var(--bd,#cbd5e1);border-radius:6px;font-size:12px;" />' +
+      '<input id="fi70SecAsOf" type="text" placeholder="기준일 YYYY-MM-DD (선택)" style="flex:0 1 150px;min-width:0;padding:6px 8px;border:1px solid var(--bd,#cbd5e1);border-radius:6px;font-size:12px;" />' +
+      '<button id="fi70SecSearchBtn" type="button" class="btn" style="padding:6px 10px;font-size:12px;">SEC 검색</button>' +
+      '</div>' +
+      '<div id="fi70SecResults"></div>';
+
+    host.appendChild(panel);
+    const btn = panel.querySelector('#fi70SecSearchBtn');
+    const qInput = panel.querySelector('#fi70SecQuery');
+    if (btn && qInput) {
+      btn.addEventListener('click', () => {
+        uiState.lastQuery = qInput.value.trim();
+        uiState.lastParsed = null;
+        uiState.lastSearch = searchTickers(uiState.lastQuery, uiState.tickerIndex, { limit: 10 });
+        renderPanelBody(panel);
+      });
+    }
+    renderPanelBody(panel);
+    return panel;
+  }
+
+  function onPageFlush(pageName) {
+    if (pageName === 'overview') mountPanel();
+  }
+
+  function loadTickerIndex(index) {
+    uiState.tickerIndex = normalizeTickerIndex(index);
+    return uiState.tickerIndex.length;
+  }
+
+  function previewParsedFacts(parsed) {
+    uiState.lastParsed = parsed;
+    const panel = mountPanel();
+    if (panel) renderPanelBody(panel);
+    return parsed;
+  }
+
+  window.fi70Sec = {
+    version: VERSION,
+    format: FORMAT,
+    storageKey: STORAGE_KEY,
+    canonicalTagMap: CANONICAL_TAG_MAP,
+    padCik10,
+    normalizeAccn,
+    isAmendmentForm,
+    baseFormName,
+    deriveAccountingStandardFromTaxonomy,
+    searchTickers,
+    parseSubmissions,
+    flattenCompanyFacts,
+    parseCompanyFacts,
+    selectPointInTimeFacts: parseCompanyFacts,
+    toCanonicalRows,
+    fetchViaProxy,
+    loadTickerIndex,
+    previewParsedFacts,
+    mountPanel,
+    onPageFlush,
+  };
+})();

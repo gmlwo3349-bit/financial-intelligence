@@ -21,7 +21,7 @@ test.describe('PC & Mobile Browser Smoke, Layout & Safety Checks', () => {
     });
 
     await page.goto('/index.html', { waitUntil: 'networkidle' });
-    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V69.1');
+    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V70.0');
 
     // Navigate through all 14 top-level pages
     const targets = await page.evaluate(() =>
