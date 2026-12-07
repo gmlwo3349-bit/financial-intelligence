@@ -10,6 +10,16 @@
 
 ---
 
+## [V69.0] — 2026-12-07 (`feat/v69-industry-intelligence`)
+
+### Industry Intelligence — 업종 KPI·피어 벤치마킹·백분위·밸류에이션 분포·경쟁지위·사이클·리스크 & V68.1 4대 보완
+- **Industry Intelligence 엔진 ([fi-industry-v69.js](scripts/fi-industry-v69.js), `window.fi69Industry`, [INDUSTRY_INTELLIGENCE_V69.md](docs/INDUSTRY_INTELLIGENCE_V69.md))**: 동일 결산연도·통화·회계기준(`K-IFRS`/`US-GAAP`/`IFRS`) 비교 강제 및 허위/가상/출처 누락 피어 차단(`filterComparablePeers`), 6개 업종 KPI R-7 분위수·Mid-rank 백분위 순위(`benchmarkPeers`), 밸류에이션 분포·Tukey 이상치 필터·금융업 EV 차단(`computeValuationDistributions`), 경쟁지위 4분면(`assessCompetitivePosition`), 사이클·근거 필수 리스크 레지스터(`assessIndustryCycleAndRisks`), 근거 연결 산업 보고서(`generateIndustryReport`) 및 `peers` 페이지 지연 마운트 `#fi69IndustryPanel` 구현.
+- **Python 50자리 `Decimal` 독립 검증**: [v69_industry_reference.py](scripts/validation/v69_industry_reference.py) & [v69-industry-golden.json](tests/fixtures/v69-industry-golden.json) 대사 검증.
+- **V68.1 4대 보완 ([fi-report-v68.js](scripts/fi-report-v68.js), [fi-research-v65.js](scripts/fi-research-v65.js))**: 이전 기업 구 DOM(`#altOut`/`#msStatus`) 증거 누출 차단, `missingProvenanceFields[]` 추적, 비12월 결산일 임의 `-12-31` 생성 제거, `v68Reports` 보고서 스냅샷 인증 클라우드 동기화(`fi_research_workspace_v41`, 5-키 원자적 롤백) 통합.
+- **V69.0 버전·캐시 버스팅 동기화**: `index.html`, `manifest.webmanifest`, `package.json`, `package-lock.json`을 `V69.0` / `?v=69.0` / `69.0.0`으로 동기화하고 [industry-v69.spec.js](tests/industry-v69.spec.js)(12건) 추가해 **232/232 PASS** 검증.
+
+---
+
 ## [V68.1] — 2026-12-07 (`feat/v68.1-reporting-assurance`)
 
 ### Reporting Assurance — `gatherLiveContext` 실엔진 연동, 기업·기간·통화 정합성 격리, 스냅샷 `SHA-256`, A4 한국어 PDF & Flaky 2건 수정
