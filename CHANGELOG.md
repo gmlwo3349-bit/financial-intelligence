@@ -10,6 +10,19 @@
 
 ---
 
+## [V71.2] — 2026-12-08 (`feat/v71.2-global-industry`)
+
+### Global Industry & Peer Analysis — DART/SEC 크로스보더 피어 비교 · 명시적 FX · 회계/결산일 정합 · Tukey 이상치 통제
+- **신규 무빌드 모듈 ([fi-global-industry-v712.js](scripts/fi-global-industry-v712.js), `window.fi712GlobalIndustry`)**: DART(`K-IFRS`/`KRW`) 및 SEC EDGAR(`US-GAAP`/`IFRS`/`USD`) 검증 공시 피어를 통합 비교(`benchmarkGlobalPeers`).
+- **엄격한 비교가능성·환율·시장출처·금융/비금융 분리·이상치 통제**:
+  - **회계기준·연결/별도·결산일 정렬**: 동일 회계기준 기본 강제(`allowCrossStandard: true` 시에만 크로스-스탠다드 공시 경고 부착), `CFS`/`OFS` 및 `FY`/분기 혼입 차단, 결산일 차이 `95`일 초과 자동 제외(`FISCAL_END_GAP_EXCEEDED`), 타깃 자가 제외(`TARGET_SELF_EXCLUDED`).
+  - **명시적 FX (`convertPeerCurrency`)**: 암묵적 환율 변환 금지(`rate`/`asOfDate`/`source` 필수, 미제공 시 `MISSING_EXPLICIT_FX` 차단); 멀티플은 자국 통화 기준 산출(시장/재무 통화 불일치 차단).
+  - **금융/비금융 엄격 분리**: 금융업(`financial`)과 비금융업 혼입 차단(`SECTOR_MISMATCH_FINANCIAL_VS_NONFINANCIAL`), 금융업 EV 멀티플(`EV/EBITDA`·`EV/EBIT`·`P/FCF`) 차단 및 `PER`/`PBR`/`ROE`/`ROA` 한정.
+  - **시장 출처·결측 비보간·이상치 통제**: `marketProvenance({ asOfDate, source })` 미제공 시 시장 멀티플 차단, 불완전 EV 브릿지 0 보간 금지, R-7 백분위 순위 및 Tukey IQR 1.5× 이상치 투명 공개(원본/정제 중앙값 병기, `blendedTargetPrice: null`), 샘플 데이터 오염 차단.
+- **V71.2 동기화 & CI**: `V71.2` / `?v=71.2` / `71.2.0` 동기화 및 [global-industry-v712.spec.js](tests/global-industry-v712.spec.js)(8건) 추가(기존 V71.1 엔진·Open DART·Supabase·`fi-api`·`fi-api-sec` 무변경).
+
+---
+
 ## [V71.1] — 2026-12-08 (`feat/v71.1-global-valuation`)
 
 ### Global Valuation — USD FCFF/FCFE DCF · APV · EVA · RI · Reverse DCF · Seeded Monte Carlo
