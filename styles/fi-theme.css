@@ -2084,6 +2084,16 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     border-color: #b7d6cf;
     color: #2c5f56;
   }
+  .fi65-pill-verified {
+    background: #e9f6ee;
+    border-color: #9ed4b2;
+    color: #14532d;
+  }
+  .fi65-pill-declared {
+    background: #f3f5f8;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
   .fi65-pill-assump,
   .fi65-tag-assump {
     background: #f4f4f4;
