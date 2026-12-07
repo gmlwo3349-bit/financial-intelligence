@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V65.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V64.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V66.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V65.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -69,7 +69,8 @@
 - [x] **V63.1 Production Assurance (`d98a0ac`, PR #16 병합 완료)**: PR #15 파비콘 회귀 수정(`tests/terminal-v622.spec.js`), 4-MCP 규칙 반영([AGENTS.md](AGENTS.md)), 운영 읽기 전용 확인 vs 미검증 범위 분리([SECURITY.md](SECURITY.md))
 - [x] **V64.0 Financial Model Validation (`bd98f26`, PR #17 병합 완료)**: 삼성전자(FY25 K-IFRS) · AAPL/MSFT/GOOGL/JPM(FY24 SEC 10-K) 감사 공시 기반 50자리 Python `Decimal` + 196수식 Excel `.xlsx` 교차 검증, 허용오차(`T0`–`T3`) 및 한계 문서화([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)), 136/136 Playwright CI 확장(기존 엔진·UI·Supabase 무변경)
 - [x] **V65.0 Research Intelligence (`020f361`, PR #18 병합 완료)**: 기업 리서치 워크스페이스, 투자 논리, 1차 공시 출처 검증·허위 데이터 방지, 근거 연결 매출 드라이버·5Y 실적 예측, V64 검증 엔진 재사용 시나리오 평가, Forecast-vs-Actual 추적, 가치평가 이력·Diff, V65.0 버전/캐시버스팅 동기화([RESEARCH_INTELLIGENCE_V65.md](docs/RESEARCH_INTELLIGENCE_V65.md)), 148/148 Playwright CI 확장(기존 엔진·저장소 키·PWA 정체성·Supabase 무변경)
-- [x] **V65.1 Research Assurance (`feat/v65.1-research-assurance`)**: 실제 DART/SEC 공시 신원 검증(형식 단독 탈피), `VERIFIED`/`DECLARED`/`UNVERIFIED` 3단계 근거 분리, 예측·가치평가 이력 해시체인 무결성, 기존 `fi_research_workspace_v41` 인증 Supabase 동기화 통합(소유자 격리·CAS·복구·레거시 V13 보존·데스크톱↔모바일 동기화), DB/Secrets 무변경, 160/160 Playwright CI 확장([RESEARCH_ASSURANCE_V651.md](docs/RESEARCH_ASSURANCE_V651.md))
+- [x] **V65.1 Research Assurance (`95add85`, PR #19 병합 완료)**: 실제 DART/SEC 공시 신원 검증(형식 단독 탈피), `VERIFIED`/`DECLARED`/`UNVERIFIED` 3단계 근거 분리, 예측·가치평가 이력 해시체인 무결성, 기존 `fi_research_workspace_v41` 인증 Supabase 동기화 통합(소유자 격리·CAS·복구·레거시 V13 보존·데스크톱↔모바일 동기화), DB/Secrets 무변경, 160/160 Playwright CI 확장([RESEARCH_ASSURANCE_V651.md](docs/RESEARCH_ASSURANCE_V651.md))
+- [x] **V66.0 Audit Intelligence (`feat/v66-audit-intelligence`)**: KSA/ISA 230·240·315·320·330·450·500·530 기반 통합 교육용 모의감사 워크플로(`scripts/fi-audit-v66.js`, `window.fi66Audit`), V65.1 SEC submitter-CIK 오탐 수정 및 체크섬 한계 문서화, `V66.0` 버전/캐시버스팅 동기화, 172/172 Playwright CI 확장([AUDIT_INTELLIGENCE_V66.md](docs/AUDIT_INTELLIGENCE_V66.md))
 
 ---
 

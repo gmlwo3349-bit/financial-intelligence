@@ -87,17 +87,21 @@ test.describe('V65.1 Research Assurance — Filing Identity, Evidence Tiers, For
         { rows, meta: { source: '가상 데이터', code: '00126380', year: '2025', fs: 'CFS' } }
       );
 
-      // 5) SEC Accession + CIK cross-check (registry match vs CIK mismatch)
-      const secVerified = r.verifyFilingIdentity(
-        { filingReceipt: '0000320193-24-000123', cik: '320193', fiscalYear: '2024' },
+      // 5) SEC Accession: third-party filing agent submitter CIK differs from issuer CIK (valid!)
+      //    vs actual issuer CIK mismatch against SEC registry (rejected!)
+      const secFilingAgentVerified = r.verifyFilingIdentity(
+        { filingReceipt: '0001193125-24-012345', cik: '320193', fiscalYear: '2024' },
+        {
+          meta: { source: 'SEC EDGAR 10-K', cik: '0000320193', year: '2024' },
+          registry: [{ accessionNumber: '0001193125-24-012345', cik: '0000320193', fiscalYear: '2024', form: '10-K' }],
+        }
+      );
+      const secWrongIssuerCik = r.verifyFilingIdentity(
+        { filingReceipt: '0000320193-24-000123', cik: '0000789019', fiscalYear: '2024' },
         {
           meta: { source: 'SEC EDGAR 10-K', cik: '0000320193', year: '2024' },
           registry: [{ accessionNumber: '0000320193-24-000123', cik: '0000320193', fiscalYear: '2024', form: '10-K' }],
         }
-      );
-      const secWrongCik = r.verifyFilingIdentity(
-        { filingReceipt: '0000320193-24-000123', cik: '0000789019', fiscalYear: '2024' },
-        null
       );
 
       // 6) Remote DART registry verification (read-only fetcher mock)
@@ -140,8 +144,8 @@ test.describe('V65.1 Research Assurance — Filing Identity, Evidence Tiers, For
         wrongCorp,
         wrongReceipt,
         demoSource,
-        secVerified,
-        secWrongCik,
+        secFilingAgentVerified,
+        secWrongIssuerCik,
         remoteOk,
         remoteMissing,
         summary,
@@ -172,10 +176,12 @@ test.describe('V65.1 Research Assurance — Filing Identity, Evidence Tiers, For
     expect(res.demoSource.verified).toBe(false);
     expect(res.demoSource.verificationStatus).toBe('UNVERIFIED');
 
-    expect(res.secVerified.verified).toBe(true);
-    expect(res.secVerified.authority).toBe('SEC');
-    expect(res.secWrongCik.verified).toBe(false);
-    expect(res.secWrongCik.reasons).toContain('SEC_CIK_ACCESSION_MISMATCH');
+    expect(res.secFilingAgentVerified.verified).toBe(true);
+    expect(res.secFilingAgentVerified.authority).toBe('SEC');
+    expect(res.secFilingAgentVerified.checks.submitterCik10).toBe('0001193125');
+    expect(res.secFilingAgentVerified.checks.submitterMatchesIssuer).toBe(false);
+    expect(res.secWrongIssuerCik.verified).toBe(false);
+    expect(res.secWrongIssuerCik.reasons).toContain('SEC_ENTITY_CIK_MISMATCH');
 
     expect(res.remoteOk.verified).toBe(true);
     expect(res.remoteOk.remoteChecked).toBe(true);

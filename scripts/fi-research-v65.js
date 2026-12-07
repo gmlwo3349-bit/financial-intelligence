@@ -132,7 +132,8 @@
       periodMatch: false,
       fsMatch: true,
       integrityOk: false,
-      cikPrefixMatch: true,
+      submitterCik10: secParsed ? secParsed.cik10 : null,
+      submitterMatchesIssuer: secParsed && c.cik ? padCik10(c.cik) === secParsed.cik10 : null,
     };
 
     if (!formatValid) {
@@ -149,26 +150,29 @@
       };
     }
 
-    if (secParsed && c.cik) {
-      const claimCik10 = padCik10(c.cik);
-      if (!claimCik10 || claimCik10 !== secParsed.cik10) {
-        checks.cikPrefixMatch = false;
-        reasons.push('SEC_CIK_ACCESSION_MISMATCH');
-        return {
-          ok: true,
-          verified: false,
-          verificationStatus: 'UNVERIFIED',
-          authority,
-          formatValid: true,
-          identityMatched: false,
-          checks,
-          reasons,
-        };
-      }
+    // Note: In SEC EDGAR accession numbers (SSSSSSSSSS-YY-NNNNNN), the 10-digit prefix is the
+    // *submitter* (often a third-party filing agent/printer), NOT always the registrant/issuer CIK.
+    // Therefore submitter !== issuer CIK is recorded informatively and NEVER treated as a mismatch
+    // by itself; actual issuer CIK must be verified against the filing record or SEC registry.
+    if (secParsed && c.cik && !padCik10(c.cik)) {
+      reasons.push('INVALID_SEC_CIK_FORMAT');
+      return {
+        ok: true,
+        verified: false,
+        verificationStatus: 'UNVERIFIED',
+        authority,
+        formatValid: true,
+        identityMatched: false,
+        checks,
+        reasons,
+      };
     }
 
     if (!context || typeof context !== 'object') {
       reasons.push('FORMAT_ONLY_NO_FILING_CONTEXT');
+      if (secParsed && checks.submitterMatchesIssuer === false) {
+        reasons.push('SEC_SUBMITTER_DIFFERS_FROM_ISSUER_CIK');
+      }
       return {
         ok: true,
         verified: false,
@@ -230,7 +234,10 @@
         checks.entityMatch = Boolean(regCorp && DART_CORP_RE.test(regCorp) && (!claimCorp || claimCorp === regCorp));
         if (!checks.entityMatch) reasons.push('DART_CORP_CODE_MISMATCH');
       } else {
-        checks.entityMatch = Boolean(regCik && regCik === secParsed.cik10 && (!claimCik || claimCik === regCik));
+        // Match against actual issuer CIK in SEC registry (submitter prefix may be a filing agent)
+        const regIssuerCik = padCik10(match.cik || '');
+        checks.submitterMatchesIssuer = regIssuerCik ? regIssuerCik === secParsed.cik10 : null;
+        checks.entityMatch = Boolean(regIssuerCik && (!claimCik || claimCik === regIssuerCik));
         if (!checks.entityMatch) reasons.push('SEC_ENTITY_CIK_MISMATCH');
       }
 
@@ -240,7 +247,7 @@
       if (!checks.periodMatch) reasons.push('FISCAL_YEAR_MISMATCH');
       checks.integrityOk = true;
 
-      const verified = checks.receiptMatch && checks.entityMatch && checks.periodMatch && checks.cikPrefixMatch;
+      const verified = checks.receiptMatch && checks.entityMatch && checks.periodMatch;
       return {
         ok: true,
         verified,
@@ -323,10 +330,11 @@
         checks.nonDemoSource = false;
         reasons.push('NON_PRIMARY_SEC_SOURCE');
       }
-      const loadedCik = padCik10(ctxMeta.cik || ctxRows.find((r) => r?.cik)?.cik || secParsed.cik10);
+      const loadedCik = padCik10(ctxMeta.cik || ctxRows.find((r) => r?.cik)?.cik || '');
       const claimCik = padCik10(c.cik || loadedCik || '');
-      checks.entityMatch = Boolean(loadedCik && loadedCik === secParsed.cik10 && (!claimCik || claimCik === loadedCik));
-      if (!checks.entityMatch) reasons.push('SEC_CIK_MISMATCH');
+      checks.submitterMatchesIssuer = loadedCik ? loadedCik === secParsed.cik10 : null;
+      checks.entityMatch = Boolean(loadedCik && (!claimCik || claimCik === loadedCik));
+      if (!checks.entityMatch) reasons.push('SEC_ENTITY_CIK_MISMATCH');
 
       const loadedYear = String(ctxMeta.year || ctxRows.find((r) => r?.bsns_year)?.bsns_year || '').trim();
       const claimYear = String(c.fiscalYear || loadedYear || '').trim();
@@ -351,8 +359,7 @@
       checks.entityMatch &&
       checks.periodMatch &&
       checks.fsMatch &&
-      checks.integrityOk &&
-      checks.cikPrefixMatch;
+      checks.integrityOk;
 
     return {
       ok: true,
