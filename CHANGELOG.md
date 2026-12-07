@@ -10,6 +10,19 @@
 
 ---
 
+## [V72.0] — 2026-12-08 (`feat/v72.0-fi-pi-research-bridge`)
+
+### FI–PI Research Bridge — `fi_pi.research_bridge.v1` 크로스-저장소 읽기 전용 JSON 브리지
+- **PI 실제 계약(`portfolio-intelligence/portfolio/research_data.py`, `monitoring.py`) 검증 반영**:
+  - 정확히 16개 필수 키(`schema: "fi_pi.research_bridge.v1"`, `version: 1`, `producer: "financial-intelligence"`, `research_only: true`, `trading_execution_allowed: false`, `market`/`currency`/`calendar` 정합성 `US/USD/XNYS`·`KR/KRW/XKRX`, `data_availability_utc`, `provenance.sources`, `survivorship`, `payload_sha256`, `payload`) 강제.
+  - PI `portfolio.monitoring.encode` (`json.dumps(..., ensure_ascii=False, sort_keys=True, allow_nan=False)`)와 바이트 단위 일치하는 결정론적 캐노니컬 JSON 인코더(`canonicalPythonJson`) 및 `SHA-256` 서명(`fingerprintPayload`) 구현([fi-pi-bridge-v72.js](scripts/fi-pi-bridge-v72.js), `window.fi72PiBridge`).
+- **엄격한 사실/추정 분리 및 보안·품질 차단 게이트**:
+  - `payload.facts` (`VERIFIED_DISCLOSURE_FACTS`: 발행사 펀더멘털·단위·통화·공시 가용 시각·출처)와 `payload.estimates` (`MODEL_ESTIMATES_AND_ASSUMPTIONS`: 가치평가 추정·명시 가정·피어 요약, `blended_target_price: null`) 분리.
+  - 금지 키(`password`/`token`/`access_token`/`email`/`api_key`/`service_role` 등) 재귀 탐지 차단, 경과 공시·경과 시장자료·복수 통화·가상 샘플·자동매매 플래그(`trading_execution_allowed: true`)·미지 키·변조 해시 차단(읽기 전용 JSON 전용, 자동매매·공용 DB 없음).
+- **크로스-저장소 계약 픽스처 & CI**: [v72-fi-pi-bridge-golden.json](tests/fixtures/v72-fi-pi-bridge-golden.json) (US AAPL + KR 삼성전자), [fi-pi-bridge-v72.spec.js](tests/fi-pi-bridge-v72.spec.js)(8건), `V72.0` / `?v=72.0` / `72.0.0` 동기화.
+
+---
+
 ## [V71.3] — 2026-12-08 (`feat/v71.3-global-report`)
 
 ### Global Research Report — V71.0 재무 + V71.1 가치평가 + V71.2 피어 통합 보고서 (사실/추정 엄격 분리)
