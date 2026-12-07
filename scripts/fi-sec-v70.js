@@ -420,6 +420,7 @@
     const allowedForms = new Set(options.forms || DEFAULT_FORMS);
     const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
     const asOfTimestamp = isIsoTimestamp(options.asOfTimestamp) ? options.asOfTimestamp : null;
+    const strictAcceptanceTimestamp = options.strictAcceptanceTimestamp === true;
     const acceptanceMap = (options.acceptanceMap && typeof options.acceptanceMap === 'object') ? options.acceptanceMap : null;
     const targetFy = options.fy !== undefined && options.fy !== null ? Number(options.fy) : null;
     const targetFp = options.fp ? String(options.fp).toUpperCase() : null;
@@ -427,11 +428,26 @@
 
     return allFacts.filter((f) => {
       if (allowedForms.size && !allowedForms.has(f.form)) return false;
-      const mappedAcc = (acceptanceMap && f.accn && acceptanceMap[f.accn]) || f.acceptanceDateTime || null;
-      if (mappedAcc && !f.acceptanceDateTime) f.acceptanceDateTime = mappedAcc;
+      const fromMap = (acceptanceMap && f.accn && isIsoTimestamp(acceptanceMap[f.accn])) ? acceptanceMap[f.accn] : null;
+      const embedded = isIsoTimestamp(f.acceptanceDateTime) ? f.acceptanceDateTime : null;
+      if (fromMap) {
+        f.acceptanceDateTime = fromMap;
+        f.acceptanceDateTimeSource = 'submissions_recent';
+      } else if (embedded) {
+        f.acceptanceDateTimeSource = 'fact_embedded';
+      } else if (isIsoDate(f.filed)) {
+        f.acceptanceDateTimeSource = 'filed_date_fallback';
+      } else {
+        f.acceptanceDateTimeSource = 'unavailable';
+      }
       if (asOfTimestamp) {
-        const effTs = isIsoTimestamp(mappedAcc) ? mappedAcc : (isIsoDate(f.filed) ? f.filed + 'T23:59:59Z' : null);
-        if (!effTs || effTs > asOfTimestamp) return false;
+        if (fromMap || embedded) {
+          if ((fromMap || embedded) > asOfTimestamp) return false;
+        } else {
+          if (strictAcceptanceTimestamp) return false;
+          const effTs = isIsoDate(f.filed) ? f.filed + 'T23:59:59Z' : null;
+          if (!effTs || effTs > asOfTimestamp) return false;
+        }
       } else if (asOfDate) {
         if (!isIsoDate(f.filed) || f.filed > asOfDate) return false;
       }
@@ -569,11 +585,13 @@
         cik,
         entityName,
         asOfDate,
+        asOfTimestamp: isIsoTimestamp(options.asOfTimestamp) ? options.asOfTimestamp : null,
         formsIncluded: Array.from(formsSeen),
         amendmentApplied: Object.values(selectedFacts).some((f) => f && f.isAmendment),
         supersededFilings,
         totalOriginalFacts: allFacts.length,
         pointInTimeFacts: filtered.length,
+        acceptanceTimestampFallbackCount: Object.values(selectedFacts).filter((f) => f && f.acceptanceDateTimeSource === 'filed_date_fallback').length,
         accountingStandardSource: accountingStandard ? 'xbrl_taxonomy' : 'unavailable',
       },
     };
@@ -627,9 +645,56 @@
     lastProxyReqAt = 0;
   }
 
+  function resolveCloudProxyConfig(options) {
+    const cfg = (typeof window !== 'undefined' && window.FI_CLOUD_CONFIG) || null;
+    let baseUrl = '';
+    let transport = options.transport || null;
+    if (options.proxyBaseUrl) {
+      baseUrl = String(options.proxyBaseUrl).replace(/\/+$/, '');
+      if (!transport) transport = /\/functions\/v1\/fi-api$/i.test(baseUrl) ? 'post' : 'get';
+    } else if (cfg && typeof cfg.apiBaseUrl === 'string' && cfg.apiBaseUrl.trim()) {
+      baseUrl = cfg.apiBaseUrl.trim().replace(/\/+$/, '');
+      if (!transport) transport = /\/functions\/v1\/fi-api$/i.test(baseUrl) ? 'post' : 'get';
+    } else if (cfg && typeof cfg.url === 'string' && cfg.url.trim()) {
+      baseUrl = cfg.url.trim().replace(/\/+$/, '') + '/functions/v1/fi-api';
+      if (!transport) transport = 'post';
+    }
+    const apiKey = options.apiKey || (cfg && typeof cfg.key === 'string' ? cfg.key.trim() : '') || null;
+    return { baseUrl, apiKey, transport: transport || 'get' };
+  }
+
+  async function resolveSessionToken(options) {
+    if (options && Object.prototype.hasOwnProperty.call(options, 'accessToken')) {
+      return options.accessToken || null;
+    }
+    if (typeof window !== 'undefined' && window.fiCloudApi && typeof window.fiCloudApi.getAccessToken === 'function') {
+      const t = await window.fiCloudApi.getAccessToken();
+      if (t) return t;
+    }
+    // Read-only lookup of the active Supabase Auth session stored by index.html (`storageKey: 'fi-v8-auth'`)
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('fi-v8-auth');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const session = parsed && (parsed.currentSession || parsed);
+          const tok = session && typeof session.access_token === 'string' ? session.access_token.trim() : '';
+          const exp = session && Number(session.expires_at);
+          if (tok && (!Number.isFinite(exp) || exp * 1000 > Date.now() + 5000)) {
+            return tok;
+          }
+        }
+      }
+    } catch (_) {
+      // Fail closed on unreadable storage
+    }
+    return null;
+  }
+
   /**
    * Read-only authenticated client to the server-side SEC EDGAR proxy with
-   * rate limiting (<= 8 req/sec default), bounded TTL caching, and retries on 429/5xx.
+   * actual `FI_CLOUD_CONFIG` & Supabase session token wiring, rate limiting (<= 8 req/sec),
+   * bounded TTL caching, and retries on 429/5xx.
    * Fails closed when unauthenticated, proxy base is unavailable, or endpoint is invalid.
    */
   async function fetchViaProxy(endpoint, params, opts) {
@@ -639,42 +704,39 @@
       return { ok: false, status: 400, error: 'UNSUPPORTED_SEC_ENDPOINT' };
     }
 
-    const baseUrl = String(
-      options.proxyBaseUrl ||
-      (window.FI_CLOUD_CONFIG && window.FI_CLOUD_CONFIG.apiBaseUrl) ||
-      ''
-    ).replace(/\/+$/, '');
+    const { baseUrl, apiKey, transport } = resolveCloudProxyConfig(options);
     if (!baseUrl) {
       return { ok: false, status: 503, error: 'SEC_PROXY_NOT_CONFIGURED' };
     }
 
-    const token = options.accessToken ||
-      (window.fiCloudApi && typeof window.fiCloudApi.getAccessToken === 'function'
-        ? await window.fiCloudApi.getAccessToken()
-        : null);
+    const token = await resolveSessionToken(options);
     if (!token) {
       return { ok: false, status: 401, error: 'AUTHENTICATION_REQUIRED' };
     }
 
+    const reqParams = {};
     const qs = new URLSearchParams();
     if (endpoint === 'submissions' || endpoint === 'companyfacts') {
       const cik10 = padCik10(params && params.cik);
       if (!cik10) return { ok: false, status: 400, error: 'INVALID_CIK' };
       qs.set('cik', cik10);
+      reqParams.cik = cik10;
     }
 
-    const url = baseUrl + route + (qs.toString() ? '?' + qs.toString() : '');
+    const isPost = transport === 'post';
+    const url = isPost ? baseUrl : (baseUrl + route + (qs.toString() ? '?' + qs.toString() : ''));
+    const cacheKey = isPost ? (baseUrl + '::' + route + '?' + qs.toString()) : url;
     const nowFn = typeof options.now === 'function' ? options.now : () => Date.now();
     const sleepFn = typeof options.sleep === 'function'
       ? options.sleep
       : (ms) => new Promise((r) => setTimeout(r, ms));
 
     if (!options.bypassCache) {
-      const hit = proxyCache.get(url);
+      const hit = proxyCache.get(cacheKey);
       if (hit && hit.expiresAt > nowFn()) {
-        return { ok: true, status: 200, url, data: hit.data, cached: true, attempts: 0 };
+        return { ok: true, status: 200, url, data: hit.data, cached: true, attempts: 0, transport };
       }
-      if (hit) proxyCache.delete(url);
+      if (hit) proxyCache.delete(cacheKey);
     }
 
     // SEC fair-access client pacing (default 125ms => <= 8 req/sec)
@@ -688,18 +750,22 @@
     const baseRetryMs = isFiniteNum(options.retryDelayMs) && options.retryDelayMs >= 0 ? options.retryDelayMs : 150;
     const fetcher = typeof options.fetcher === 'function' ? options.fetcher : window.fetch.bind(window);
 
+    const headers = {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/json',
+    };
+    if (apiKey) headers.apikey = apiKey;
+    if (isPost) headers['Content-Type'] = 'application/json';
+
     let attempt = 0;
     while (attempt <= maxRetries) {
       attempt++;
       lastProxyReqAt = nowFn();
       try {
-        const res = await fetcher(url, {
-          method: 'GET',
-          headers: {
-            Authorization: 'Bearer ' + token,
-            Accept: 'application/json',
-          },
-        });
+        const res = await fetcher(url, isPost
+          ? { method: 'POST', headers, body: JSON.stringify({ path: route, params: reqParams }) }
+          : { method: 'GET', headers }
+        );
         if (res && res.ok) {
           const data = await res.json();
           if (!options.bypassCache) {
@@ -708,13 +774,13 @@
               if (oldestKey !== undefined) proxyCache.delete(oldestKey);
             }
             const ttlMs = isFiniteNum(options.cacheTtlMs) ? options.cacheTtlMs : (PROXY_CACHE_TTL[endpoint] || 300000);
-            proxyCache.set(url, { data, expiresAt: nowFn() + ttlMs });
+            proxyCache.set(cacheKey, { data, expiresAt: nowFn() + ttlMs });
           }
-          return { ok: true, status: res.status, url, data, cached: false, attempts: attempt };
+          return { ok: true, status: res.status, url, data, cached: false, attempts: attempt, transport };
         }
         const status = res ? res.status : 0;
         if (!RETRYABLE_HTTP.has(status) || attempt > maxRetries) {
-          return { ok: false, status, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt };
+          return { ok: false, status, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt, transport };
         }
         const retryHdr = res && res.headers && typeof res.headers.get === 'function'
           ? Number(res.headers.get('retry-after') || '')
@@ -725,12 +791,12 @@
         await sleepFn(delayMs);
       } catch (err) {
         if (attempt > maxRetries) {
-          return { ok: false, status: 0, error: 'SEC_PROXY_NETWORK_ERROR', detail: String(err && err.message || err), attempts: attempt };
+          return { ok: false, status: 0, error: 'SEC_PROXY_NETWORK_ERROR', detail: String(err && err.message || err), attempts: attempt, transport };
         }
         await sleepFn(baseRetryMs * Math.pow(2, attempt - 1));
       }
     }
-    return { ok: false, status: 0, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt };
+    return { ok: false, status: 0, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt, transport };
   }
 
   // --- Lightweight lazy UI panel mounted on [data-page="overview"] ---
@@ -941,6 +1007,8 @@
     selectPointInTimeFacts: parseCompanyFacts,
     toCanonicalRows,
     fetchViaProxy,
+    resolveCloudProxyConfig,
+    resolveSessionToken,
     clearProxyCache,
     configureProxy,
     selectCompany,
