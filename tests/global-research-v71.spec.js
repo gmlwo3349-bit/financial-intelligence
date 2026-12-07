@@ -88,7 +88,8 @@ test.describe('V71.0 Global Research — US Financial Statements, Ratios & Histo
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route('**/*.supabase.co/**', (route) => route.abort());
-    await page.goto('/index.html', { waitUntil: 'networkidle' });
+    await page.goto('/index.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.fi71Global && window.fi71Bridge && window.fi70Sec));
 
     const payload = buildMultiYearSecPayload();
     const res = await page.evaluate(async (p) => {
@@ -210,7 +211,8 @@ test.describe('V71.0 Global Research — US Financial Statements, Ratios & Histo
 
   test('Enforces strict currency homogeneity, NCI protection, no-imputation, Cash CAPEX isolation & fail-closed behavior', async ({ page }) => {
     await page.route('**/*.supabase.co/**', (route) => route.abort());
-    await page.goto('/index.html', { waitUntil: 'networkidle' });
+    await page.goto('/index.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.fi71Global && window.fi71Bridge && window.fi70Sec));
 
     const mixedCurrencyPayload = buildMultiYearSecPayload({
       years: [
