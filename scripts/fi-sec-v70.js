@@ -743,12 +743,8 @@
       if (hit) proxyCache.delete(cacheKey);
     }
 
-    // SEC fair-access client pacing (default 125ms => <= 8 req/sec)
+    // SEC fair-access client pacing (default 125ms => <= 8 req/sec), enforced on every attempt including retries
     const minIntervalMs = isFiniteNum(options.rateLimitMs) && options.rateLimitMs >= 0 ? options.rateLimitMs : 125;
-    if (minIntervalMs > 0 && lastProxyReqAt > 0) {
-      const waitMs = minIntervalMs - (nowFn() - lastProxyReqAt);
-      if (waitMs > 0) await sleepFn(waitMs);
-    }
 
     const maxRetries = Number.isInteger(options.maxRetries) && options.maxRetries >= 0 ? options.maxRetries : 2;
     const baseRetryMs = isFiniteNum(options.retryDelayMs) && options.retryDelayMs >= 0 ? options.retryDelayMs : 150;
@@ -763,6 +759,10 @@
 
     let attempt = 0;
     while (attempt <= maxRetries) {
+      if (minIntervalMs > 0 && lastProxyReqAt > 0) {
+        const waitMs = minIntervalMs - (nowFn() - lastProxyReqAt);
+        if (waitMs > 0) await sleepFn(waitMs);
+      }
       attempt++;
       lastProxyReqAt = nowFn();
       try {

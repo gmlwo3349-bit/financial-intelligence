@@ -151,11 +151,30 @@ async function fetchSecWithRetry(
   targetUrl: string,
   userAgent: string,
   fetchImpl: typeof fetch,
+  rateLimiter: SlidingWindowRateLimiter,
   maxRetries = 2,
-): Promise<{ response: Response; attempts: number }> {
+): Promise<{ response: Response; attempts: number; rateLimitedOnRetry?: boolean }> {
   let attempt = 0;
   let lastRes: Response | null = null;
   while (attempt <= maxRetries) {
+    if (attempt > 0) {
+      // Every retry attempt must also acquire a rate-limiter slot to respect SEC fair-access limits
+      let slot = rateLimiter.tryAcquire();
+      if (!slot.allowed) {
+        await new Promise((r) => setTimeout(r, slot.retryAfterMs));
+        slot = rateLimiter.tryAcquire();
+        if (!slot.allowed) {
+          return {
+            response: new Response(JSON.stringify({ error: 'RATE_LIMIT_EXCEEDED_ON_RETRY' }), {
+              status: 429,
+              headers: { 'retry-after': String(Math.max(1, Math.ceil(slot.retryAfterMs / 1000))) },
+            }),
+            attempts: attempt,
+            rateLimitedOnRetry: true,
+          };
+        }
+      }
+    }
     attempt++;
     const res = await fetchImpl(targetUrl, {
       method: 'GET',
@@ -290,7 +309,7 @@ export async function handleStandaloneSecRequest(
     );
   }
 
-  const { response: upstream, attempts } = await fetchSecWithRetry(targetUrl, userAgent, fetchImpl, 2);
+  const { response: upstream, attempts } = await fetchSecWithRetry(targetUrl, userAgent, fetchImpl, limiter, 2);
   if (!upstream.ok) {
     const status = upstream.status === 404 ? 404 : upstream.status === 429 ? 429 : 502;
     return jsonResp(
