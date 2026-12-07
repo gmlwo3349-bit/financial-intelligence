@@ -10,6 +10,20 @@
 
 ---
 
+## [V65.0] — 2026-12-07 (`feat/v65-research-intelligence`)
+
+### Research Intelligence — 기업 리서치 워크스페이스·근거 연결 실적 예측·FvA·가치평가 이력 및 V65.0 버전 동기화
+- **Research Intelligence 모듈 (`scripts/fi-research-v65.js`, `window.fi65Research`, [RESEARCH_INTELLIGENCE_V65.md](docs/RESEARCH_INTELLIGENCE_V65.md))**:
+  - **1차 공시 출처 검증 및 허위 데이터 방지**: `verifyProvenance`·`validateEvidence`로 `PRIMARY_FILING`(14자리 Open DART 접수번호 또는 SEC Accession + BS 정합 + 단일 통화) vs `NON_PRIMARY_DEMO` vs `UNVERIFIED`를 엄격히 분리하고, 근거 없는 주장·위조 1차 공시 접수번호를 거부.
+  - **기업 리서치 워크스페이스 & 투자 논리**: 계정 격리 네임스페이스 `fi.research.v65.<scope>`(기존 `localStorage` 키·Supabase 호환성 무변경), `FI_RESEARCH_V65_1` 백업/복원(UTF-8 BOM 제거·2MB 제한·FNV-1a 체크섬·원자적 롤백).
+  - **근거 연결 매출 드라이버 & 5개년 실적 예측**: 부문별 드라이버 합산과 감사 기준 매출 간 차이를 `unallocatedResidual`로 노출하고, 주식수 미입력 시 `EPS=null`(비보간) 유지.
+  - **V64 검증 엔진 재사용 시나리오 평가**: `window.fi63Valuation`(`assessSectorSuitability`, `fcffValuation`/`valModel`, `fcfeValuation`, `reconcileModels`) 재사용, 금융업 FCFF DCF 차단 및 임의 `blendedTarget` 배제.
+  - **Forecast-vs-Actual & 가치평가 이력**: 결측 실적 비보간(`MISSING`), `MAE`/`MAPE`/`biasPct`/`hitRate5Pct` 집계 및 기업별 최대 50건 스냅샷·Diff(`evDelta`, `equityDelta`, `priceDelta`, `waccDeltaBps`, `assumptionsChanged`).
+  - **지연 UI 마운트**: `scripts/fi-workspace.js` `onPageFlush('research')` 훅과 `styles/fi-theme.css` `.fi65-*` Swiss-Grid 반응형 스타일(320–1440px 오버플로 0px, 모바일 44px+ 터치 타겟).
+- **V65.0 버전·메타데이터·캐시 버스팅 동기화**: `index.html`(`<title>`, 사이드바, `#fi13Panel`, 보고서/AI 패킷, `?v=65.0`), `manifest.webmanifest`(`?v=65.0`, PWA 정체성·`v2` 아이콘 보존), `package.json`/`package-lock.json`(`65.0.0`) 동기화 및 `tests/research-v65.spec.js`(12건)·버전 단언 갱신으로 Desktop/Mobile Chromium + WebKit **148/148** 검증.
+
+---
+
 ## [V64.0] — 2026-12-07 (`feat/v64-financial-model-validation`)
 
 ### Financial Model Validation — 실제 공개 공시 · Python 50자리 Decimal · Excel 실시간 수식 독립 검증
