@@ -10,6 +10,18 @@
 
 ---
 
+## [V71.3] — 2026-12-08 (`feat/v71.3-global-report`)
+
+### Global Research Report — V71.0 재무 + V71.1 가치평가 + V71.2 피어 통합 보고서 (사실/추정 엄격 분리)
+- **신규 무빌드 모듈 ([fi-global-report-v713.js](scripts/fi-global-report-v713.js), `window.fi713GlobalReport`)**: V71.0 다년도 재무·비율, V71.1 7대 글로벌 가치평가·민감도, V71.2 크로스보더 피어 벤치마킹을 단일 글로벌 리서치 보고서(`buildGlobalReport`, `renderGlobalReportHtml`, `SHA-256` 변조 탐지 `verifyGlobalReportHash`)로 통합.
+- **사실/추정 분리 · 이익의 질 · 회계차이 · 리스크 · 차단 게이트**:
+  - `facts` (`VERIFIED_DISCLOSURE_FACTS`: 원천 공시 출처·다년도 실적·이익의 질 현금전환율/발생액비율/FCF전환율/BS 등식/NCI)와 `estimates` (`MODEL_ESTIMATES_AND_ASSUMPTIONS`: 명시 가정·가치평가·민감도·피어·회계기준 차이·근거 연결 리스크, `blendedTargetPrice: null`)를 엄격 분리하고 표시 통화(USD/KRW 등)를 원형 보존.
+  - 장기 경과 공시(`STALE_FILING_BLOCKED`), 경과 시장자료(`STALE_MARKET_DATA_BLOCKED`), 필수 섹션 누락(`INCOMPLETE_*`), 섹션 간 통화/기업 불일치(`CROSS_SECTION_*`), 가상 샘플 오염(`SAMPLE_DATA_CONTAMINATION_BLOCKED`) 사전 차단.
+  - 기존 보고서 내보내기(`#reportGenerate`·V68·V57·X50), V71.0–V71.2 엔진, Open DART·Supabase·`fi-api`·`fi-api-sec` 무변경 보존.
+- **V71.3 동기화 & CI**: `V71.3` / `?v=71.3` / `71.3.0` 동기화 및 [global-report-v713.spec.js](tests/global-report-v713.spec.js)(8건) 추가.
+
+---
+
 ## [V71.2] — 2026-12-08 (`feat/v71.2-global-industry`)
 
 ### Global Industry & Peer Analysis — DART/SEC 크로스보더 피어 비교 · 명시적 FX · 회계/결산일 정합 · Tukey 이상치 통제
