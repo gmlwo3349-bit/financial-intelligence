@@ -1528,7 +1528,7 @@
     return { ok: true, restoredId: target.id, workspaceCount: Object.keys(target.v65Store.workspaces || {}).length };
   }
 
-  function packEnvelope(v13Raw, v65Store, v66Store = null) {
+  function packEnvelope(v13Raw, v65Store, v66Store = null, v67Store = null) {
     let baseObj;
     if (v13Raw && typeof v13Raw === 'string') {
       baseObj = JSON.parse(v13Raw);
@@ -1544,6 +1544,9 @@
     const packed = { ...baseObj, v65Research: v65Store };
     if (v66Store && typeof v66Store === 'object' && v66Store.format === 'FI_AUDIT_V66_1' && typeof v66Store.engagements === 'object' && !Array.isArray(v66Store.engagements)) {
       packed.v66Audit = v66Store;
+    }
+    if (v67Store && typeof v67Store === 'object' && v67Store.format === 'FI_MA_V67_1' && typeof v67Store.deals === 'object' && !Array.isArray(v67Store.deals)) {
+      packed.v67Ma = v67Store;
     }
     const serialized = JSON.stringify(packed);
     if (serialized.length > MAX_ENVELOPE_BYTES) {
@@ -1574,7 +1577,15 @@
       }
       v66Store = v66;
     }
-    return { v13Obj: obj, v65Store, v66Store };
+    let v67Store = null;
+    if (Object.hasOwn(obj, 'v67Ma') && obj.v67Ma !== null) {
+      const v67 = obj.v67Ma;
+      if (!v67 || typeof v67 !== 'object' || v67.format !== 'FI_MA_V67_1' || typeof v67.deals !== 'object' || Array.isArray(v67.deals)) {
+        throw Error('클라우드 V67 M&A 데이터 구조가 손상되었습니다.');
+      }
+      v67Store = v67;
+    }
+    return { v13Obj: obj, v65Store, v66Store, v67Store };
   }
 
   function classifySync(localHash, remoteRow, baseMeta) {
@@ -1641,8 +1652,11 @@
     const v66Key = window.fi66Audit?.storageKey ? window.fi66Audit.storageKey(ctx.account) : null;
     const v66Raw = v66Key ? localStorage.getItem(v66Key) : null;
     const v66Store = v66Raw !== null && window.fi66Audit?.loadStore ? window.fi66Audit.loadStore(ctx.account) : null;
-    const hasLocal = v13Raw !== null || v65Raw !== null || v66Raw !== null;
-    const packedLocal = hasLocal ? packEnvelope(v13Raw, loadStore(ctx.account), v66Store) : null;
+    const v67Key = window.fi67Ma?.storageKey ? window.fi67Ma.storageKey(ctx.account) : null;
+    const v67Raw = v67Key ? localStorage.getItem(v67Key) : null;
+    const v67Store = v67Raw !== null && window.fi67Ma?.loadStore ? window.fi67Ma.loadStore(ctx.account) : null;
+    const hasLocal = v13Raw !== null || v65Raw !== null || v66Raw !== null || v67Raw !== null;
+    const packedLocal = hasLocal ? packEnvelope(v13Raw, loadStore(ctx.account), v66Store, v67Store) : null;
     const localHash = packedLocal !== null ? await sha256Hex(packedLocal) : null;
     if (hasLocal && !localHash) throw Error('SHA-256 미지원 환경에서는 동기화를 실행하지 않습니다.');
 
@@ -1658,10 +1672,12 @@
       localHash,
       localWorkspaceCount: Object.keys(loadStore(ctx.account).workspaces || {}).length,
       localAuditCount: Object.keys(v66Store?.engagements || {}).length,
+      localMaCount: Object.keys(v67Store?.deals || {}).length,
       remoteRevision: remoteRow?.revision ?? null,
       remoteSha256: remoteRow?.sha256 ?? null,
       remoteWorkspaceCount: Object.keys(remoteRow?.unpacked?.v65Store?.workspaces || {}).length,
       remoteAuditCount: Object.keys(remoteRow?.unpacked?.v66Store?.engagements || {}).length,
+      remoteMaCount: Object.keys(remoteRow?.unpacked?.v67Store?.deals || {}).length,
       legacyProjectCount: Object.keys(remoteRow?.unpacked?.v13Obj?.projects || {}).length,
       baseRevision: baseMeta?.revision ?? null,
     };
@@ -1674,7 +1690,10 @@
     const v66Key = window.fi66Audit?.storageKey ? window.fi66Audit.storageKey(ctx.account) : null;
     const v66Raw = v66Key ? localStorage.getItem(v66Key) : null;
     const v66Store = v66Raw !== null && window.fi66Audit?.loadStore ? window.fi66Audit.loadStore(ctx.account) : null;
-    const packedLocal = packEnvelope(v13Raw, v65Store, v66Store);
+    const v67Key = window.fi67Ma?.storageKey ? window.fi67Ma.storageKey(ctx.account) : null;
+    const v67Raw = v67Key ? localStorage.getItem(v67Key) : null;
+    const v67Store = v67Raw !== null && window.fi67Ma?.loadStore ? window.fi67Ma.loadStore(ctx.account) : null;
+    const packedLocal = packEnvelope(v13Raw, v65Store, v66Store, v67Store);
     const localHash = await sha256Hex(packedLocal);
     if (!localHash) throw Error('SHA-256 미지원 환경에서는 동기화를 실행하지 않습니다.');
 
@@ -1694,6 +1713,9 @@
       if (v66Store && window.fi66Audit?.sync?.saveRecoveryCheckpoint) {
         window.fi66Audit.sync.saveRecoveryCheckpoint(ctx.account, `sync-push-blocked-${kind}`, v66Store);
       }
+      if (v67Store && window.fi67Ma?.sync?.saveRecoveryCheckpoint) {
+        window.fi67Ma.sync.saveRecoveryCheckpoint(ctx.account, `sync-push-blocked-${kind}`, v67Store);
+      }
       return {
         ok: false,
         status: kind,
@@ -1711,6 +1733,9 @@
     if (!cp.ok) throw Error('전송 전 복구 지점 저장 실패: ' + cp.error);
     if (v66Store && window.fi66Audit?.sync?.saveRecoveryCheckpoint) {
       window.fi66Audit.sync.saveRecoveryCheckpoint(ctx.account, 'pre-cloud-push', v66Store);
+    }
+    if (v67Store && window.fi67Ma?.sync?.saveRecoveryCheckpoint) {
+      window.fi67Ma.sync.saveRecoveryCheckpoint(ctx.account, 'pre-cloud-push', v67Store);
     }
 
     const nextRev = (remoteRow?.revision || 0) + 1;
@@ -1748,9 +1773,14 @@
     const prevV65Raw = localStorage.getItem(ctx.v65Key);
     const v66Key = window.fi66Audit?.storageKey ? window.fi66Audit.storageKey(ctx.account) : null;
     const prevV66Raw = v66Key ? localStorage.getItem(v66Key) : null;
+    const v67Key = window.fi67Ma?.storageKey ? window.fi67Ma.storageKey(ctx.account) : null;
+    const prevV67Raw = v67Key ? localStorage.getItem(v67Key) : null;
     const localV65 = loadStore(ctx.account);
     const localV66 = prevV66Raw !== null && window.fi66Audit?.loadStore ? window.fi66Audit.loadStore(ctx.account) : null;
-    const packedLocal = (v13Raw !== null || prevV65Raw !== null || prevV66Raw !== null) ? packEnvelope(v13Raw, localV65, localV66) : null;
+    const localV67 = prevV67Raw !== null && window.fi67Ma?.loadStore ? window.fi67Ma.loadStore(ctx.account) : null;
+    const packedLocal = (v13Raw !== null || prevV65Raw !== null || prevV66Raw !== null || prevV67Raw !== null)
+      ? packEnvelope(v13Raw, localV65, localV66, localV67)
+      : null;
     const localHash = packedLocal !== null ? await sha256Hex(packedLocal) : null;
     const baseMeta = readSyncBase(ctx.syncMetaKey);
     const kind = classifySync(localHash, remoteRow, baseMeta);
@@ -1763,6 +1793,9 @@
       });
       if (localV66 && window.fi66Audit?.sync?.saveRecoveryCheckpoint) {
         window.fi66Audit.sync.saveRecoveryCheckpoint(ctx.account, 'sync-pull-conflict', localV66);
+      }
+      if (localV67 && window.fi67Ma?.sync?.saveRecoveryCheckpoint) {
+        window.fi67Ma.sync.saveRecoveryCheckpoint(ctx.account, 'sync-pull-conflict', localV67);
       }
       return {
         ok: false,
@@ -1782,6 +1815,9 @@
     if (localV66 && window.fi66Audit?.sync?.saveRecoveryCheckpoint) {
       window.fi66Audit.sync.saveRecoveryCheckpoint(ctx.account, 'pre-cloud-pull', localV66);
     }
+    if (localV67 && window.fi67Ma?.sync?.saveRecoveryCheckpoint) {
+      window.fi67Ma.sync.saveRecoveryCheckpoint(ctx.account, 'pre-cloud-pull', localV67);
+    }
 
     try {
       localStorage.setItem(ctx.v13Key, remoteRow.payload);
@@ -1792,6 +1828,10 @@
       if (remoteRow.unpacked.v66Store && window.fi66Audit?.saveStoreDirect) {
         const savedAudit = window.fi66Audit.saveStoreDirect(remoteRow.unpacked.v66Store, ctx.account);
         if (!savedAudit.ok) throw Error(savedAudit.error);
+      }
+      if (remoteRow.unpacked.v67Store && window.fi67Ma?.saveStoreDirect) {
+        const savedMa = window.fi67Ma.saveStoreDirect(remoteRow.unpacked.v67Store, ctx.account);
+        if (!savedMa.ok) throw Error(savedMa.error);
       }
       writeSyncBase(ctx.syncMetaKey, remoteRow);
     } catch (e) {
@@ -1804,6 +1844,10 @@
           if (prevV66Raw === null) localStorage.removeItem(v66Key);
           else localStorage.setItem(v66Key, prevV66Raw);
         }
+        if (v67Key) {
+          if (prevV67Raw === null) localStorage.removeItem(v67Key);
+          else localStorage.setItem(v67Key, prevV67Raw);
+        }
       } catch {}
       throw Error('클라우드 연구 적용 실패(원본 복원됨): ' + (e?.message || String(e)));
     }
@@ -1815,6 +1859,7 @@
       sha256: remoteRow.sha256,
       workspaceCount: Object.keys(remoteRow.unpacked.v65Store?.workspaces || {}).length,
       auditCount: Object.keys(remoteRow.unpacked.v66Store?.engagements || {}).length,
+      maCount: Object.keys(remoteRow.unpacked.v67Store?.deals || {}).length,
       legacyProjectCount: Object.keys(remoteRow.unpacked.v13Obj.projects || {}).length,
       checkpointId: cp.checkpoint.id,
     };

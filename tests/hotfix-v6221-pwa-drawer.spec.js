@@ -40,14 +40,14 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     expect(headMeta.mobileCapable).toBe('yes');
     expect(headMeta.statusBar).toBe('black');
     expect(headMeta.appleTitle).toBe('FI');
-    expect(headMeta.manifestHref).toBe('./manifest.webmanifest?v=66.1');
-    expect(headMeta.svgIconHref).toBe('./assets/icons/fi-icon-v2.svg?v=66.1');
-    expect(headMeta.pngIconHref).toBe('./assets/icons/fi-icon-v2-192.png?v=66.1');
-    expect(headMeta.appleTouchHref).toBe('./assets/icons/apple-touch-icon-v2-180.png?v=66.1');
+    expect(headMeta.manifestHref).toBe('./manifest.webmanifest?v=67.0');
+    expect(headMeta.svgIconHref).toBe('./assets/icons/fi-icon-v2.svg?v=67.0');
+    expect(headMeta.pngIconHref).toBe('./assets/icons/fi-icon-v2-192.png?v=67.0');
+    expect(headMeta.appleTouchHref).toBe('./assets/icons/apple-touch-icon-v2-180.png?v=67.0');
     expect(headMeta.appleTouchSizes).toBe('180x180');
 
     // Verify manifest JSON & relative GitHub Pages paths + cache-busting query
-    const manifestRes = await request.get('/manifest.webmanifest?v=66.1');
+    const manifestRes = await request.get('/manifest.webmanifest?v=67.0');
     expect(manifestRes.status()).toBe(200);
     const manifest = await manifestRes.json();
     expect(manifest.name).toBe('FINANCIAL INTELLIGENCE');
@@ -58,7 +58,7 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     expect(manifest.background_color).toBe('#292929');
     expect(manifest.theme_color).toBe('#292929');
     expect(manifest.icons.map((i) => i.sizes)).toEqual(['192x192', '512x512']);
-    expect(manifest.icons.every((i) => i.src.startsWith('./assets/icons/') && i.src.includes('?v=66.1'))).toBe(true);
+    expect(manifest.icons.every((i) => i.src.startsWith('./assets/icons/') && i.src.includes('?v=67.0'))).toBe(true);
 
     // Verify all icon assets load with HTTP 200 and exact natural dimensions
     const dims = await page.evaluate(async () => {
@@ -80,10 +80,10 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
         img.onerror = () => reject(new Error('Failed image: ' + src));
         img.src = src;
       });
-      const i180 = await loadImg('./assets/icons/apple-touch-icon-v2-180.png?v=66.1');
-      const i192 = await loadImg('./assets/icons/fi-icon-v2-192.png?v=66.1');
-      const i512 = await loadImg('./assets/icons/fi-icon-v2-512.png?v=66.1');
-      const svgRes = await fetch('./assets/icons/fi-icon-v2.svg?v=66.1');
+      const i180 = await loadImg('./assets/icons/apple-touch-icon-v2-180.png?v=67.0');
+      const i192 = await loadImg('./assets/icons/fi-icon-v2-192.png?v=67.0');
+      const i512 = await loadImg('./assets/icons/fi-icon-v2-512.png?v=67.0');
+      const svgRes = await fetch('./assets/icons/fi-icon-v2.svg?v=67.0');
       const svgText = await svgRes.text();
       return { i180, i192, i512, svgStatus: svgRes.status, hasPalette: svgText.includes('#292929') && svgText.includes('#e6e6e6') && !svgText.includes('#43877c') };
     });
