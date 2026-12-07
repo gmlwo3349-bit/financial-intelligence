@@ -64,26 +64,63 @@
     return new Date(ms).toISOString().replace(/\.000Z$/, 'Z');
   }
 
+  function compareCodePoints(a, b) {
+    const ca = Array.from(a);
+    const cb = Array.from(b);
+    const len = Math.min(ca.length, cb.length);
+    for (let i = 0; i < len; i++) {
+      const diff = ca[i].codePointAt(0) - cb[i].codePointAt(0);
+      if (diff !== 0) return diff;
+    }
+    return ca.length - cb.length;
+  }
+
+  function formatPythonNumber(value) {
+    if (!Number.isFinite(value)) throw new Error('NON_FINITE_NUMBER_IN_PAYLOAD');
+    if (Object.is(value, -0)) return '-0.0';
+    if (value === 0) return '0';
+    const abs = Math.abs(value);
+    let s;
+    if (abs < 1e-4) {
+      // Python switches to scientific notation at < 1e-4 with 2-digit exponent padding (e.g. 1e-05)
+      s = value.toExponential();
+    } else {
+      s = String(value);
+    }
+    return s.replace(/e([+-])(\d)$/, 'e$10$2');
+  }
+
+  function normalizeNegativeZeroDeep(node) {
+    if (typeof node === 'number') return Object.is(node, -0) ? 0 : node;
+    if (Array.isArray(node)) return node.map(normalizeNegativeZeroDeep);
+    if (node && typeof node === 'object') {
+      const out = {};
+      const keys = Object.keys(node);
+      for (let i = 0; i < keys.length; i++) {
+        out[keys[i]] = normalizeNegativeZeroDeep(node[keys[i]]);
+      }
+      return out;
+    }
+    return node;
+  }
+
   /**
    * Byte-for-byte compatible canonical JSON encoder matching PI's:
    *   json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
-   * Uses Python default separators (", ", ": "), sorted UTF-16/codepoint keys,
-   * and fails closed on NaN/Infinity/undefined.
+   * Uses Python default separators (", ", ": "), Unicode code-point sorted keys,
+   * Python float formatting (including <1e-4 scientific notation & -0.0), and fails closed on NaN/Infinity.
    */
   function canonicalPythonJson(value) {
     if (value === null) return 'null';
     const t = typeof value;
     if (t === 'boolean') return value ? 'true' : 'false';
-    if (t === 'number') {
-      if (!Number.isFinite(value)) throw new Error('NON_FINITE_NUMBER_IN_PAYLOAD');
-      return Object.is(value, -0) ? '0' : String(value);
-    }
+    if (t === 'number') return formatPythonNumber(value);
     if (t === 'string') return JSON.stringify(value);
     if (Array.isArray(value)) {
       return '[' + value.map((item) => canonicalPythonJson(item)).join(', ') + ']';
     }
     if (t === 'object') {
-      const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+      const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort(compareCodePoints);
       return '{' + keys.map((k) => JSON.stringify(k) + ': ' + canonicalPythonJson(value[k])).join(', ') + '}';
     }
     throw new Error('UNSUPPORTED_JSON_TYPE:' + t);
@@ -366,10 +403,10 @@
       } : null,
     };
 
-    const payload = {
+    const payload = normalizeNegativeZeroDeep({
       facts: factsBlock,
       estimates: estimatesBlock,
-    };
+    });
 
     const payloadSha256 = await fingerprintPayload(payload);
     const filingSourceSha256 = await fingerprintPayload(factsBlock.filing_availability);

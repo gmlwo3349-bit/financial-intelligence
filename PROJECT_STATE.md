@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V72.0** (FI–PI Research Bridge — PI `fi_pi.research_bridge.v1` 호환 읽기 전용 JSON 익스포트 · 결정론적 SHA-256 · 사실/추정 분리 · 자격증명/경과/혼합/샘플 차단 · 크로스-저장소 계약 픽스처) |
-| `main` 최신 커밋 | `e79b209` (PR #37 `feat/v71.3-global-report` 병합 완료, 2026-12-07) |
-| 활성 작업 브랜치 | `feat/v72.0-fi-pi-research-bridge` (`e79b209` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V72.0 FI–PI Research Bridge PR 검증 모드** — 읽기 전용 JSON 익스포트 전용(자동매매·공용 DB 없음), 기존 V57–V71.3·`fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경 보존 |
+| 운영 기준 버전 | **V72.1** (Final Assurance — JS/Python 3.15 브리지 해시 3대 회귀 수정 · SEC/DART/가치평가/경과/모바일/저장소/보안 최종 보증 · 미검증 실운영 항목 명시) |
+| `main` 최신 커밋 | `724872c` (PR #38 `feat/v72.0-fi-pi-research-bridge` 병합 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `fix/v72.1-final-assurance` (`724872c` 기준 분기, PR 검토 대기 — 미병합) |
+| 운영 모드 | **V72.1 Final Assurance 회귀 수정·보증 모드** — 신규 기능 없음, 기존 V57–V72.0·`fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경 보존 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **344건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **352건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -48,9 +48,9 @@
   - **`supabase/functions/fi-api/index.ts` & `sec-edgar-proxy.ts`** (**V70.2 참조 소스 전용 — 운영 미배포**: 기존 `fi-api` 5개 DART `POST { path, params }` 라우터 보존 + 인증 `/api/sec/*` 통합, Rate Limiter·TTL 캐시·재시도, 격리 배포/인증 스모크/롤백 가이드 [SEC_PRODUCTION_READINESS_V702.md](docs/SEC_PRODUCTION_READINESS_V702.md))
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json` (`72.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `package.json` (`72.1.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`, `tests/fixtures/v661-audit-golden.json`, `tests/fixtures/v67-ma-golden.json`, `tests/fixtures/v69-industry-golden.json`, `tests/fixtures/v70-sec-edgar-golden.json`, `tests/fixtures/v701-accounting-normalization-golden.json`, `tests/fixtures/v72-fi-pi-bridge-golden.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`, `tests/sec-production-readiness-v702.spec.js`, `tests/sec-search-ui-v7022.spec.js`, `tests/sec-coherent-period-v7023.spec.js`, `tests/global-research-v71.spec.js`, `tests/global-valuation-v711.spec.js`, `tests/global-industry-v712.spec.js`, `tests/global-report-v713.spec.js`, `tests/fi-pi-bridge-v72.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`, `tests/sec-production-readiness-v702.spec.js`, `tests/sec-search-ui-v7022.spec.js`, `tests/sec-coherent-period-v7023.spec.js`, `tests/global-research-v71.spec.js`, `tests/global-valuation-v711.spec.js`, `tests/global-industry-v712.spec.js`, `tests/global-report-v713.spec.js`, `tests/fi-pi-bridge-v72.spec.js`, `tests/final-assurance-v721.spec.js`
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`, `scripts/validation/v67_ma_reference_models.py`, `docs/validation/FI_V67_MA_Reference_Workbook.xlsx`, `scripts/validation/v69_industry_reference.py`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:

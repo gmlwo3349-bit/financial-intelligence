@@ -10,6 +10,18 @@
 
 ---
 
+## [V72.1] — 2026-12-08 (`fix/v72.1-final-assurance`)
+
+### Final Assurance — JS/Python 해시 정합성 회귀 수정 · 전 영역 최종 보증 · 미검증 실운영 항목 명시
+- **JS/Python 브리지 캐노니컬 인코딩 회귀 3건 수정 ([fi-pi-bridge-v72.js](scripts/fi-pi-bridge-v72.js))**:
+  1. 소수 과학적 표기법 (`0 < |x| < 1e-4`, 2자리 지수 패딩 `1e-05`·`1e-07`): Python 3.15 `json.dumps` 실측 해시와 100% 일치하도록 `formatPythonNumber()` 보강.
+  2. 음의 영(`-0.0`): `canonicalPythonJson`이 Python `json.dumps(-0.0) == "-0.0"`과 일치하도록 맞추고, FI 익스포트 시 `normalizeNegativeZeroDeep()`로 `-0`을 `+0`으로 정규화하여 Python 왕복 일치 보장.
+  3. 유니코드 코드포인트 정렬(`compareCodePoints`): BMP 외 보조평면 문자(`U+10000+`, 예: `📊`) 포함 키 정렬이 Python `sort_keys=True`와 100% 일치하도록 수정.
+- **최종 보증 테스트 ([final-assurance-v721.spec.js](tests/final-assurance-v721.spec.js), 8건)**: 실제 Python 3.15 실측 해시 8종(PI 픽스처·유니코드·`-0.0`·`1e-5`·`1e-7`·대정수·고정밀 부동소수)·US/KR 크로스-저장소 골든 픽스처·SEC/DART 보존·가치평가 무차입 항등식·금융업 EV 차단·저장소 호환성·보안(`service_role` 부재/시크릿 차단)·모바일/데스크톱 오버플로 0px 검증(신규 기능 없음).
+- **미검증 실운영 항목 정직 기록 ([PROJECT_STATE.md](PROJECT_STATE.md))**: 인증 세션 기반 실서비스 DART/SEC 프록시 왕복, 운영 Supabase DB 인증 RLS(`pg_tables`/`pg_policies`), 서버 측 Rate Limit `429` 임계치, Open DART Secret 로테이션, 실기기 iOS 홈 화면 재등록은 저장소 외부/인증 세션 필요로 **미검증(Unverified)** 유지.
+
+---
+
 ## [V72.0] — 2026-12-08 (`feat/v72.0-fi-pi-research-bridge`)
 
 ### FI–PI Research Bridge — `fi_pi.research_bridge.v1` 크로스-저장소 읽기 전용 JSON 브리지
