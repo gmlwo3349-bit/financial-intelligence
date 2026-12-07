@@ -59,7 +59,9 @@ test.describe('V70.2 SEC Production Readiness — Cloud Config, Session Token, H
       return { resolvedCfg, unauth, expired, okRes, captured };
     }, v70Fixture);
 
-    expect(res.resolvedCfg.baseUrl).toBe('https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api');
+    expect(res.resolvedCfg.baseUrl).toBe('https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api-sec');
+    expect(res.resolvedCfg.baseUrl).not.toContain('/functions/v1/fi-api?');
+    expect(res.resolvedCfg.baseUrl.endsWith('/functions/v1/fi-api')).toBe(false);
     expect(res.resolvedCfg.apiKey).toBe('sb_publishable_test_key_v702');
     expect(res.resolvedCfg.transport).toBe('post');
 
@@ -70,7 +72,7 @@ test.describe('V70.2 SEC Production Readiness — Cloud Config, Session Token, H
 
     expect(res.okRes.ok).toBe(true);
     expect(res.okRes.transport).toBe('post');
-    expect(res.captured.url).toBe('https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api');
+    expect(res.captured.url).toBe('https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api-sec');
     expect(res.captured.method).toBe('POST');
     expect(res.captured.headers.apikey).toBe('sb_publishable_test_key_v702');
     expect(res.captured.headers.Authorization).toBe('Bearer valid-session-jwt-v702');
@@ -208,7 +210,7 @@ test.describe('V70.2 SEC Production Readiness — Cloud Config, Session Token, H
       const summary = {};
       for (const [ticker, c] of Object.entries(fx.companies)) {
         const sel = await sec.selectCompany(c.cik, {
-          proxyBaseUrl: 'https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api',
+          proxyBaseUrl: 'https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api-sec',
           apiKey: 'sb_publishable_smoke_key',
           accessToken: 'smoke-jwt',
           transport: 'post',

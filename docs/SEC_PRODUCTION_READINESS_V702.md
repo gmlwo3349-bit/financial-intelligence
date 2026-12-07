@@ -16,15 +16,34 @@
 4. **분기/YTD/TTM 기간 정렬 엄격화**: `computeQuarterlyFromYtd`는 `(YTD_Q2 - Q)`, `(YTD_Q3 - YTD_Q2)`, `(FY - YTD_Q3)`만 허용(`INVALID_Q_YTD_ALIGNMENT` 차단); `computeTtm`은 `ytdCurrent`와 `ytdPrior` 간 350–380일(1년 정렬) 및 유효 YTD 구분을 강제(`YTD_ALIGNMENT_MISMATCH` 차단).
 5. **접수시각(Acceptance Timestamp) 출처 추적**: `acceptanceDateTimeSource`(`submissions_recent` / `fact_embedded` / `filed_date_fallback` / `unavailable`)를 기록하고, `strictAcceptanceTimestamp: true` 시 실제 접수시각이 없는 팩트의 자정 추정 폴백을 차단.
 
-## 3. 격리 배포 → 인증 브라우저 스모크 테스트 → 롤백 절차 (승인 후 운영자 실행)
-1. **격리 스테이징 배포(운영 `fi-api` 무영향)**:
+## 3. 독립 Edge Function(`fi-api-sec`) 배포 → 인증 브라우저 스모크 테스트 → 롤백 절차 (승인 후 운영자 실행)
+
+> **핵심 격리 원칙**: `supabase/functions/fi-api-sec/index.ts`는 독립 함수(`fi-api-sec`, `Deno.serve` 엔트리포인트)로 배포하며, **기존 운영 `fi-api` 및 Open DART 연동은 단 1줄도 수정·재배포하지 않습니다.** 프론트엔드(`scripts/fi-sec-v70.js`) 역시 SEC 요청만 `/functions/v1/fi-api-sec`로 분리 라우팅합니다.
+
+1. **사전 승인 후 독립 함수 배포 (`fi-api` 및 DB 무변경)**:
    ```bash
-   # 기존 운영 fi-api를 덮어쓰지 않고 별도 함수명(예: fi-api-sec-staging)으로 먼저 배포 검증
-   supabase secrets set SEC_EDGAR_USER_AGENT="FinancialIntelligence/70.2 (your-email@domain.com)" --project-ref <PROJECT_REF>
-   supabase functions deploy fi-api-sec-staging --project-ref <PROJECT_REF>
+   # 1) SEC 공정접근 User-Agent 시크릿 등록 (기존 DART_API_KEY 및 DB 무변경)
+   supabase secrets set SEC_EDGAR_USER_AGENT="FinancialIntelligence/70.2 (your-email@domain.com)" --project-ref dsukldtcibppndhnxfta
+
+   # 2) 독립 SEC Edge Function 배포 (기존 운영 fi-api 무변경)
+   supabase functions deploy fi-api-sec --project-ref dsukldtcibppndhnxfta
    ```
-2. **인증 브라우저 스모크 테스트**:
-   - 로그인된 세션(`fi-v8-auth`)에서 DevTools 콘솔로 `window.fi70Sec.selectCompany('0000320193', { proxyBaseUrl: '<STAGING_URL>', transport: 'post' })` 실행 → `ok: true`, `US-GAAP`, `acceptanceDateTimeSource: 'submissions_recent'`, DART `/api/status` 정상 동작 확인.
-   - 비인증 상태에서 호출 시 `401` fail-closed 확인.
-3. **본 배포 및 롤백**:
-   - 스테이징 검증 통과 후에만 기존 운영 `fi-api`의 DART 핸들러와 병합 배포하며, 이상 시 [SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md](SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md) 4절에 따라 `SEC_EDGAR_USER_AGENT` 해제(즉시 `503` 차단) 및 직전 커밋 재배포로 원복.
+2. **배포 직후 인증/비인증 스모크 테스트**:
+   - **비인증 차단 (`401`)**:
+     ```bash
+     curl -i -X POST "https://dsukldtcibppndhnxfta.supabase.co/functions/v1/fi-api-sec" \
+       -H "Content-Type: application/json" \
+       -H "apikey: <PUBLISHABLE_KEY>" \
+       -d '{"path":"/api/sec/status","params":{}}'
+     # 기대: HTTP 401 UNAUTHORIZED
+     ```
+   - **인증 브라우저 스모크 (AAPL/MSFT/GOOGL/JPM)**:
+     로그인된 브라우저 세션(`fi-v8-auth`)에서 `#fi70SecPanel` 검색 → 기업 선택 또는 `window.fi70Sec.selectCompany('0000320193')` 실행 → `US-GAAP`, `acceptanceDateTimeSource: 'submissions_recent'` 및 기존 DART `/api/status` 정상 동작 확인.
+3. **즉시 롤백 (`fi-api` 무영향)**:
+   ```bash
+   # 옵션 A: 즉시 fail-closed(503) 차단
+   supabase secrets unset SEC_EDGAR_USER_AGENT --project-ref dsukldtcibppndhnxfta
+
+   # 옵션 B: 독립 함수 완전 제거 (기존 fi-api/DART 무영향)
+   supabase functions delete fi-api-sec --project-ref dsukldtcibppndhnxfta
+   ```
