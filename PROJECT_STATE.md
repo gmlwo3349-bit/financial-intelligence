@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V70.1** (Global Accounting Normalization — DART/SEC 표준화 · 분기/YTD/TTM · 접수시각 · 지배/비지배지분 · 기말/가중주식수 · 현금 CAPEX · SEC Rate Limit/캐시/재시도 · 프록시 배포/롤백 가이드) |
-| `main` 최신 커밋 | `fe986a6` (PR #27 `V70.0 Global Financial Data Intelligence` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
-| 활성 작업 브랜치 | `feat/v70.1-global-accounting-normalization` (`fe986a6` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V70.1 Global Accounting Normalization 확장 및 검증 모드** — 기존 DART·V57.0–V70.0 엔진·저장소 키·인증 동기화·Supabase DB/Secrets 무변경 보존 (운영 Edge Function 미배포) |
+| 운영 기준 버전 | **V70.2** (SEC Production Readiness — 기존 `fi-api` 라우터 보존·SEC 통합 · 실클라우드 설정/세션 연동 · 5대 정합성 fail-closed 보강 · 격리 배포/인증 브라우저 스모크/롤백 가이드) |
+| `main` 최신 커밋 | `07b9a7d` (PR #28 `V70.1 Global Accounting Normalization` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `feat/v70.2-sec-production-readiness` (`07b9a7d` 기준 분기, PR 검토 대기 — 미병합) |
+| 운영 모드 | **V70.2 SEC Production Readiness 검증 모드** — 기존 DART·V57.0–V70.1 엔진·저장소 키·인증 동기화·Supabase DB/Secrets 무변경 보존 (운영 Edge Function 미배포) |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **268건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **280건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -40,12 +40,12 @@
   - **`scripts/fi-industry-v69.js`** (**V69.0/V69.1/V70.0 Industry Intelligence**: 6개 업종 KPI, 동일 연도·통화·회계기준 피어 비교, OCF/FCF 분리, 통화 기반 회계기준 추측 제거, 연결/별도·결산일·출처 검증 가드, 활성 기업 타깃 연동, HTML Blob 보고서 출력, `window.fi69Industry`, `defer`)
   - **`scripts/fi-sec-v70.js`** (**V70.0/V70.1 Global Financial Data Intelligence**: SEC EDGAR Ticker/CIK 검색→기업 선택→인증 프록시 워크플로, Submissions/Company Facts, `acceptanceDateTime` 기반 Point-in-Time, Rate Limiting·TTL 캐시·재시도, `window.fi70Sec`, `defer`)
   - **`scripts/fi-accounting-v701.js`** (**V70.1 Global Accounting Normalization**: DART/SEC 재무제표 정규화, 분기/YTD/TTM 산출, 통화·단위 표준화, 지배자본/비지배지분(NCI) 분리, 기말실제/가중평균 주식수 분리, 현금/비현금 CAPEX 분리, 교차공시 비교감사, `window.fi701Norm`, `defer`)
-  - **`supabase/functions/fi-api/sec-edgar-proxy.ts`** (**V70.1 참조 소스 전용 — 운영 미배포**: Supabase JWT 인증·CORS·10자리 CIK·`SEC_EDGAR_USER_AGENT`·Rate Limiter·TTL 캐시·재시도, 배포/롤백 가이드 [SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md](docs/SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md))
+  - **`supabase/functions/fi-api/index.ts` & `sec-edgar-proxy.ts`** (**V70.2 참조 소스 전용 — 운영 미배포**: 기존 `fi-api` 5개 DART `POST { path, params }` 라우터 보존 + 인증 `/api/sec/*` 통합, Rate Limiter·TTL 캐시·재시도, 격리 배포/인증 스모크/롤백 가이드 [SEC_PRODUCTION_READINESS_V702.md](docs/SEC_PRODUCTION_READINESS_V702.md))
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json` (`70.1.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `package.json` (`70.2.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`, `tests/fixtures/v661-audit-golden.json`, `tests/fixtures/v67-ma-golden.json`, `tests/fixtures/v69-industry-golden.json`, `tests/fixtures/v70-sec-edgar-golden.json`, `tests/fixtures/v701-accounting-normalization-golden.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`, `tests/sec-production-readiness-v702.spec.js`
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`, `scripts/validation/v67_ma_reference_models.py`, `docs/validation/FI_V67_MA_Reference_Workbook.xlsx`, `scripts/validation/v69_industry_reference.py`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:

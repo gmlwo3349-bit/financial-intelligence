@@ -237,6 +237,19 @@
       return { ok: false, error: 'FI70_SEC_ENGINE_UNAVAILABLE' };
     }
     const options = opts || {};
+    const factsCik = factsJson ? window.fi70Sec.padCik10(factsJson.cik) : null;
+    const subCik = submissionsJson ? window.fi70Sec.padCik10(submissionsJson.cik) : null;
+    if (submissionsJson && (!factsCik || !subCik || factsCik !== subCik)) {
+      return {
+        ok: false,
+        error: 'ISSUER_CIK_MISMATCH',
+        factsCik,
+        submissionsCik: subCik,
+        metrics: null,
+        flags: ['ISSUER_CIK_MISMATCH'],
+      };
+    }
+
     const subParsed = submissionsJson ? window.fi70Sec.parseSubmissions(submissionsJson, {
       asOfDate: options.asOfDate,
       asOfTimestamp: options.asOfTimestamp,
@@ -262,22 +275,53 @@
     const sf = parsed.selectedFacts || {};
     const flags = [];
 
-    // Enforce consistent period end dates across selected primary facts
+    // Fail-closed validation on mixed fiscal end dates across primary facts
     const endDates = new Set();
     const checkKeys = ['rev', 'op', 'net', 'assets', 'liab', 'equityParent', 'equityTotal', 'ocf'];
     for (let i = 0; i < checkKeys.length; i++) {
       const f = sf[checkKeys[i]];
       if (f && f.end) endDates.add(f.end);
     }
-    if (endDates.size > 1) flags.push('MIXED_FISCAL_END_DATES');
+    if (endDates.size > 1) {
+      return {
+        ok: false,
+        error: 'MIXED_FISCAL_END_DATES',
+        mixedEndDates: Array.from(endDates).sort(),
+        metrics: null,
+        flags: ['MIXED_FISCAL_END_DATES'],
+      };
+    }
 
     const equityParent = isFiniteNum(m.equityParent) ? m.equityParent : null;
     const equityNci = isFiniteNum(m.equityNci) ? m.equityNci : null;
     let equityTotal = isFiniteNum(m.equityTotal) ? m.equityTotal : null;
-    if (equityTotal === null && equityParent !== null && equityNci !== null) {
+    let nciStatus = 'UNKNOWN_NOT_REPORTED';
+    let impliedNciGap = null;
+
+    if (equityTotal !== null) {
+      nciStatus = equityNci !== null ? 'EXPLICIT_REPORTED' : 'TOTAL_EQUITY_EXPLICIT';
+    } else if (equityParent !== null && equityNci !== null) {
       equityTotal = equityParent + equityNci;
-    } else if (equityTotal === null && equityParent !== null && equityNci === null) {
-      equityTotal = equityParent;
+      nciStatus = 'EXPLICIT_PARENT_PLUS_NCI';
+    } else if (equityParent !== null && equityNci === null) {
+      // Do NOT silently equate equityTotal = equityParent if BS does not reconcile!
+      if (isFiniteNum(m.assets) && isFiniteNum(m.liab)) {
+        const gap = m.assets - m.liab - equityParent;
+        const tol = Math.max(1, Math.abs(m.assets) * 1e-6);
+        if (Math.abs(gap) <= tol) {
+          equityTotal = equityParent;
+          nciStatus = 'IMPLICIT_ZERO_BS_RECONCILED';
+        } else {
+          equityTotal = null;
+          impliedNciGap = gap;
+          nciStatus = 'UNKNOWN_NCI_UNRECONCILED';
+          flags.push('UNKNOWN_NCI_UNRECONCILED');
+        }
+      } else {
+        equityTotal = null;
+        nciStatus = 'UNKNOWN_NOT_REPORTED';
+        flags.push('UNKNOWN_NCI_NOT_REPORTED');
+      }
     }
 
     const capexCash = isFiniteNum(m.capex) ? Math.abs(m.capex) : null;
@@ -290,14 +334,25 @@
     const periodInfo = classifyDurationPeriod(startIso, endIso, parsed.form, parsed.fiscalPeriod);
 
     const identity = evaluateBalanceSheetIdentity(m.assets, m.liab, equityTotal, equityParent, equityNci);
+    if (nciStatus === 'UNKNOWN_NCI_UNRECONCILED') {
+      identity.bsBalanced = false;
+      identity.impliedNciGap = impliedNciGap;
+    }
+    identity.nciStatus = nciStatus;
     flags.push.apply(flags, identity.flags);
     if (parsed.provenance.amendmentApplied) flags.push('AMENDMENT_SUPERSEDED_ORIGINAL');
 
     const primaryAccn = parsed.accessionNumber;
+    const primaryFact = sf.rev || sf.assets || sf.net || null;
     const primaryAcceptance = (primaryAccn && acceptanceMap[primaryAccn]) ||
-      (sf.rev && sf.rev.acceptanceDateTime) ||
-      (sf.assets && sf.assets.acceptanceDateTime) ||
+      (primaryFact && primaryFact.acceptanceDateTime) ||
       null;
+    const acceptanceDateTimeSource = (primaryAccn && acceptanceMap[primaryAccn])
+      ? 'submissions_recent'
+      : ((primaryFact && primaryFact.acceptanceDateTimeSource) || (parsed.filedDate ? 'filed_date_fallback' : 'unavailable'));
+    if (options.asOfTimestamp && parsed.provenance.acceptanceTimestampFallbackCount > 0) {
+      flags.push('ACCEPTANCE_TIMESTAMP_FALLBACK');
+    }
 
     return {
       ok: true,
@@ -323,6 +378,7 @@
         isAmendment: Boolean(parsed.provenance.amendmentApplied),
         filedDate: parsed.filedDate,
         acceptanceDateTime: primaryAcceptance,
+        acceptanceDateTimeSource,
         supersededFilings: parsed.provenance.supersededFilings || [],
       },
       basis: {
@@ -380,6 +436,15 @@
    */
   function computeQuarterlyFromYtd(ytdCurrent, priorPeriod) {
     const reasons = checkFlowBasisPair(ytdCurrent, priorPeriod, 'Q_YTD');
+    const curKind = ytdCurrent && ytdCurrent.period ? ytdCurrent.period.periodKind : null;
+    const prevKind = priorPeriod && priorPeriod.period ? priorPeriod.period.periodKind : null;
+    const validAlignment =
+      (curKind === 'YTD_Q2' && prevKind === 'Q') ||
+      (curKind === 'YTD_Q3' && prevKind === 'YTD_Q2') ||
+      (curKind === 'FY' && prevKind === 'YTD_Q3');
+    if (!validAlignment) {
+      reasons.push(`INVALID_Q_YTD_ALIGNMENT(${curKind || 'NONE'} - ${prevKind || 'NONE'})`);
+    }
     if (ytdCurrent.period.fiscalYear !== priorPeriod.period.fiscalYear) {
       reasons.push('FISCAL_YEAR_MISMATCH');
     }
@@ -427,9 +492,16 @@
       .concat(checkFlowBasisPair(ytdCurrent, ytdPrior, 'YTD_YTD'));
 
     if (fyPrior.period.periodKind !== 'FY') reasons.push('PRIOR_NOT_FULL_YEAR');
-    if (ytdCurrent.period.periodKind !== ytdPrior.period.periodKind) reasons.push('YTD_PERIOD_KIND_MISMATCH');
+    const validYtdKinds = new Set(['Q', 'YTD_Q2', 'YTD_Q3']);
+    if (!validYtdKinds.has(ytdCurrent.period.periodKind) || ytdCurrent.period.periodKind !== ytdPrior.period.periodKind) {
+      reasons.push('YTD_PERIOD_KIND_MISMATCH');
+    }
     if (ytdCurrent.period.fiscalYear !== fyPrior.period.fiscalYear + 1) reasons.push('NON_CONSECUTIVE_FISCAL_YEAR');
     if (ytdPrior.period.fiscalYear !== fyPrior.period.fiscalYear) reasons.push('YTD_PRIOR_FISCAL_YEAR_MISMATCH');
+    const yoyGap = daysBetween(ytdPrior.period.fiscalEndDate, ytdCurrent.period.fiscalEndDate);
+    if (yoyGap === null || yoyGap < 350 || yoyGap > 380) {
+      reasons.push('YTD_ALIGNMENT_MISMATCH');
+    }
 
     if (reasons.length) return { ok: false, reasons, metrics: null };
 

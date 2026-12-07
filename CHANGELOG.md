@@ -10,6 +10,16 @@
 
 ---
 
+## [V70.2] — 2026-12-07 (`feat/v70.2-sec-production-readiness`)
+
+### SEC Production Readiness — `fi-api` 라우터 보존·통합, 실클라우드 설정/세션 연동 & 5대 정합성 Fail-Closed 보강
+- **기존 `fi-api` 라우터 보존 및 SEC 라우트 통합 ([index.ts](supabase/functions/fi-api/index.ts), [SEC_PRODUCTION_READINESS_V702.md](docs/SEC_PRODUCTION_READINESS_V702.md))**: `index.html`의 `POST /functions/v1/fi-api` `{ path, params }` 프로토콜과 기존 5개 DART/시장 라우트(`/api/status`, `/api/search`, `/api/financials`, `/api/market`, `/api/audit-opinion`)를 보존하면서 인증 `/api/sec/*` 3개 라우트를 통합(**승인 전 운영 미배포**).
+- **실클라우드 설정 & 세션 토큰 연동 ([fi-sec-v70.js](scripts/fi-sec-v70.js))**: `window.FI_CLOUD_CONFIG.url`(`/functions/v1/fi-api`), `window.FI_CLOUD_CONFIG.key`(`apikey`), `localStorage['fi-v8-auth']` 유효 세션 토큰 자동 연동 및 만료/미인증 `401` fail-closed 차단.
+- **5대 정합성 Fail-Closed 보강 ([fi-accounting-v701.js](scripts/fi-accounting-v701.js), [fi-sec-v70.js](scripts/fi-sec-v70.js))**: 혼합 결산일 fail-closed(`MIXED_FISCAL_END_DATES`), 발행사 CIK 불일치 차단(`ISSUER_CIK_MISMATCH`), 미확인 비지배지분(NCI) 오판 방지(`UNKNOWN_NCI_UNRECONCILED` vs `IMPLICIT_ZERO_BS_RECONCILED`), 분기/YTD(`INVALID_Q_YTD_ALIGNMENT`)·TTM 1년 정렬(`YTD_ALIGNMENT_MISMATCH`) 강제, 접수시각 출처 추적(`acceptanceDateTimeSource` & `strictAcceptanceTimestamp`).
+- **V70.2 동기화 & CI**: `V70.2` / `?v=70.2` / `70.2.0` 동기화 및 [sec-production-readiness-v702.spec.js](tests/sec-production-readiness-v702.spec.js)(12건) 추가해 **280/280 PASS** 검증.
+
+---
+
 ## [V70.1] — 2026-12-07 (`feat/v70.1-global-accounting-normalization`)
 
 ### Global Accounting Normalization, Connected SEC Proxy Workflow & Rate Limiting/Caching/Retries
