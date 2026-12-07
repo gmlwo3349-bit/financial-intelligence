@@ -10,6 +10,19 @@
 
 ---
 
+## [V71.1] — 2026-12-08 (`feat/v71.1-global-valuation`)
+
+### Global Valuation — USD FCFF/FCFE DCF · APV · EVA · RI · Reverse DCF · Seeded Monte Carlo
+- **신규 무빌드 모듈 ([fi-global-valuation-v711.js](scripts/fi-global-valuation-v711.js), `window.fi711Valuation`)**: KRW `1e8` 억원 스케일링 왜곡 없이 USD 기준 단위에서 7대 글로벌 가치평가 모형(`runUsdFcffDcf`, `runUsdFcfeDcf`, `runUsdApv`, `runUsdEva`, `runUsdResidualIncome`, `runUsdReverseDcf`, `runUsdMonteCarlo`) 제공(APV/EVA/RI는 검증된 V67 `window.fi67Ma` 재사용, 무차입 FCFF≡FCFE 항등식 검증).
+- **엄격한 통화·주식수·업종·시장출처·가정·샘플오염 통제**:
+  - 현금흐름 통화와 할인율 통화 일치 강제(`DISCOUNT_RATE_CURRENCY_MISMATCH` 차단).
+  - `actualEnding` / `weightedDiluted` / `weightedBasic` 주식수 기준 분리 및 결측·비양수 차단(`MISSING_OR_INVALID_SHARE_COUNT`).
+  - 금융업(`sector: 'financial'`, 예: JPM)에서 EV 모형(FCFF/APV/EVA) 차단(`SECTOR_BLOCKED_FINANCIAL_EV`) 및 FCFE/RI 경로 강제; 복합기업(`mixed`)은 명시적 확인 요구.
+  - 시장 주가·목표 주가 사용 시 `marketProvenance({ asOfDate, source })` 필수(`MISSING_MARKET_PROVENANCE`), 필수 가정 누락 시 임의 보간 차단(`MISSING_REQUIRED_ASSUMPTION`), 가상 샘플 오염 차단(`SAMPLE_DATA_CONTAMINATION_BLOCKED`).
+- **V71.1 동기화 & CI**: `V71.1` / `?v=71.1` / `71.1.0` 동기화 및 [global-valuation-v711.spec.js](tests/global-valuation-v711.spec.js)(8건) 추가(기존 Open DART·Supabase·`fi-api`·`fi-api-sec` 무변경).
+
+---
+
 ## [V71.0] — 2026-12-08 (`feat/v71.0-global-research`)
 
 ### Global Research — 미국 SEC EDGAR 재무제표·비율·다년도 추세 기존 FI 엔진 통합

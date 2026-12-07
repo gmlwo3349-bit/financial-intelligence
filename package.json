@@ -1,6 +1,6 @@
 {
   "name": "financial-intelligence",
-  "version": "71.0.0",
+  "version": "71.1.0",
   "private": true,
   "type": "module",
   "description": "Corporate financial analysis, valuation, UI/UX, and data integrity validation suite for FINANCIAL INTELLIGENCE",
