@@ -314,6 +314,9 @@ test.describe('V62.3 Operational Assurance — Security, Isolated Integration, D
     await expect(page.locator('#libFavorites')).toContainText('SK하이닉스');
     await expect(page.locator('#libFavorites')).not.toContainText('삼성전자');
 
+    // Wait for any in-flight sync fetch to settle before navigating (prevents WebKit navigation-abort CORS error)
+    await page.waitForLoadState('networkidle');
+
     // Cross-user isolation: switch session to User B in the SAME browser context (shared localStorage)
     env.setSession({ access_token: 'jwt-uid-b-valid', user: { id: 'uid-b', email: 'userb@firm.co.kr' } });
     await page.goto(env.url, { waitUntil: 'networkidle' });

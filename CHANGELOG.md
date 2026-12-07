@@ -10,6 +10,17 @@
 
 ---
 
+## [V66.1] — 2026-12-07 (`feat/v66.1-audit-assurance`)
+
+### Audit Assurance — MUS 무편향 `BigInt` 표본, 법인 정책 vs KSA/ISA 분리, 질적 왜곡표시, 인증 클라우드 동기화 & Flaky 2건 수정
+- **MUS 무편향 대정수 `BigInt` 표본 수정 ([fi-audit-v66.js](scripts/fi-audit-v66.js), [AUDIT_ASSURANCE_V661.md](docs/AUDIT_ASSURANCE_V661.md))**: `1e9` 절사 편향을 제거하고 32비트 청크 기반 무편향 기각 표본추출(`uniformBigIntZeroBased`)을 도입해 임의 크기의 `BigInt` 구간 `[1n, interval]`에서 균등 `randomStart`와 `selectionHits`를 산출.
+- **법인 정책 예시 범위 vs KSA/ISA 요건 분리 & 오해 유발 준수 문구 제거**: `computeMateriality`에서 `standardRequirements`(`mandatesFixedPercentages: false`)와 `firmPolicyGuidance`(`isStatutoryRule: false`)를 분리하고, `planProcedures`의 `isa330Compliant`를 `mockProcedureChecklistPassed` + `complianceDisclaimer`로 대체.
+- **질적 왜곡표시 & 전문가 판단 (KSA/ISA 450.11/A16)**: `qualitativeFactors`/`qualitativeMaterial` 항목은 `CTT` 미만이라도 사소 항목으로 제외하지 않고 `QUALITATIVELY_MATERIAL_REVIEW_REQUIRED`로 상향.
+- **인증 클라우드 동기화·복구 통합 (`fi_research_workspace_v41`)**: DB/Secrets 무변경으로 `FI_RESEARCH_V13` 엔벨로프에 `v66Audit`를 통합하고 `window.fi66Audit.sync`·`fi.audit.v66.recovery.<account>` 소유자 격리·CAS·원자적 3-키 롤백 지원.
+- **Flaky 테스트 2건 해결 & V66.1 동기화**: `operational-assurance-v623.spec.js` WebKit `networkidle` 대기 및 `terminal-v622.spec.js` `#fi59SubBar` 자동 재시도 단언 적용, 재현 가능 골든 픽스처([v661-audit-golden.json](tests/fixtures/v661-audit-golden.json))·[audit-assurance-v661.spec.js](tests/audit-assurance-v661.spec.js)(12건) 추가, `V66.1`/`?v=66.1`/`66.1.0` 동기화(**184/184 PASS**).
+
+---
+
 ## [V66.0] — 2026-12-07 (`feat/v66-audit-intelligence`)
 
 ### Audit Intelligence — KSA/ISA 통합 교육용 모의감사 워크플로, V65.1 SEC Submitter-CIK 수정 & V66.0 동기화

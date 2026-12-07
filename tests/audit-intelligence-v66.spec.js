@@ -56,7 +56,7 @@ test.describe('V66.0 Audit Intelligence — Unified KSA/ISA Educational Mock Aud
       return { version: a.version, mat, lossMat, rmm, badRmm, proc };
     });
 
-    expect(res.version).toBe('66.0.0');
+    expect(res.version).toBe('66.1.0');
     expect(res.mat.ok).toBe(true);
     expect(res.mat.overallMateriality).toBe('5000000000');
     expect(res.mat.performanceMateriality).toBe('3750000000');
@@ -72,7 +72,8 @@ test.describe('V66.0 Audit Intelligence — Unified KSA/ISA Educational Mock Aud
     expect(res.badRmm.ok).toBe(false);
 
     expect(res.proc.ok).toBe(true);
-    expect(res.proc.isa330Compliant).toBe(true);
+    expect(res.proc.mockProcedureChecklistPassed).toBe(true);
+    expect(res.proc.isa330Compliant).toBeUndefined();
     expect(res.proc.procedures[0].hasTestOfDetails).toBe(true);
     expect(res.proc.procedures[1].hasSubstantive).toBe(true);
   });

@@ -1,0 +1,87 @@
+{
+  "format": "FI_AUDIT_GOLDEN_V661",
+  "disclaimer": "100% synthetic educational mock audit golden cases for independent BigInt/MUS/qualitative-materiality verification.",
+  "cases": [
+    {
+      "id": "GOLD-LARGE-KRW-MUS",
+      "description": "Large KRW population (120T KRW) where MUS interval > 1e9 (15T KRW) verifying unbiased BigInt random start across full [1, interval]",
+      "materialityInput": {
+        "benchmarkType": "PRETAX_INCOME",
+        "benchmarkAmount": "50000000000000",
+        "ratePct": 5.0,
+        "pmRatioPct": 60,
+        "cttRatioPct": 4,
+        "rationale": "대규모 제조기업 예시 법인 정책 적용"
+      },
+      "expectedMateriality": {
+        "overallMateriality": "2500000000000",
+        "performanceMateriality": "1500000000000",
+        "clearlyTrivial": "100000000000"
+      },
+      "musPopulation": [
+        { "id": "HV-1", "amount": "2000000000000" },
+        { "id": "RES-1", "amount": "1200000000000" },
+        { "id": "RES-2", "amount": "1400000000000" },
+        { "id": "RES-3", "amount": "1100000000000" },
+        { "id": "RES-4", "amount": "1300000000000" },
+        { "id": "RES-5", "amount": "1000000000000" }
+      ],
+      "musSampleSize": 3,
+      "expectedInterval": "2000000000000"
+    },
+    {
+      "id": "GOLD-QUALITATIVE-BELOW-CTT",
+      "description": "Quantitatively below CTT (< 50M KRW) but breaches debt covenant (qualitatively material under KSA/ISA 450.A16)",
+      "materialityInput": {
+        "benchmarkType": "REVENUE",
+        "benchmarkAmount": "100000000000",
+        "ratePct": 1.0,
+        "pmRatioPct": 75,
+        "cttRatioPct": 5
+      },
+      "misstatements": [
+        {
+          "id": "Q-1",
+          "account": "단기차입금",
+          "status": "CONFIRMED_UNCORRECTED",
+          "category": "FACTUAL",
+          "amount": "20000000",
+          "qualitativeFactors": ["DEBT_COVENANT_BREACH", "CLASSIFICATION_CURRENT_VS_NONCURRENT"],
+          "qualitativeRationale": "유동성 대체 누락 시 차입금 재무비율 약정 위반 초래"
+        },
+        {
+          "id": "C-1",
+          "account": "매출액",
+          "status": "CANDIDATE",
+          "category": "FACTUAL",
+          "amount": "900000000"
+        }
+      ],
+      "expected": {
+        "quantitativeConclusion": "BELOW_PM",
+        "hasQualitativeMateriality": true,
+        "overallEducationalAssessment": "QUALITATIVELY_MATERIAL_REVIEW_REQUIRED",
+        "excludedClearlyTrivialCount": 0,
+        "confirmedUncorrectedNetSum": "20000000",
+        "candidateAbsoluteSum": "900000000"
+      }
+    },
+    {
+      "id": "GOLD-CUSTOM-JUDGMENT-MATERIALITY",
+      "description": "Custom PM=40% (outside illustrative 50-85% firm-policy heuristic) accepted under KSA/ISA 320 with policy guidance note",
+      "materialityInput": {
+        "benchmarkType": "EQUITY",
+        "benchmarkAmount": "50000000000",
+        "ratePct": 2.0,
+        "pmRatioPct": 40,
+        "cttRatioPct": 3,
+        "rationale": "초도감사·높은 고유위험 반영을 위한 보수적 수행중요성 40% 적용"
+      },
+      "expectedMateriality": {
+        "overallMateriality": "1000000000",
+        "performanceMateriality": "400000000",
+        "clearlyTrivial": "30000000"
+      }
+    }
+  ]
+}
