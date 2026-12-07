@@ -1,22 +1,27 @@
-/* V65.0 Research Intelligence — Company Research Workspace, Evidence-Linked Drivers,
- * Earnings Forecasts, Scenario Management, Forecast-vs-Actual Tracking & Valuation History.
- * Reuses V64-validated engines (valModel, fi623Integrity, fi63Valuation).
- * Zero mutations to existing localStorage keys or Supabase tables.
+/* V65.1 Research Assurance — Company Research Workspace, Actual DART/SEC Filing Identity Verification,
+ * VERIFIED/DECLARED/UNVERIFIED Evidence Separation, Forecast History Integrity Chain,
+ * Authenticated Supabase Sync Integration (fi_research_workspace_v41), & Valuation History.
+ * Reuses V64-validated engines (valModel, fi623Integrity, fi63Valuation) and existing V41 sync layer.
+ * Zero DB schema changes, zero Secrets changes, zero mutations to legacy V13/V41/V57-V64 data.
  */
 (() => {
   'use strict';
 
-  const VERSION = '65.0.0';
+  const VERSION = '65.1.0';
   const FORMAT = 'FI_RESEARCH_V65_1';
   const MAX_IMPORT_BYTES = 2_000_000;
+  const MAX_ENVELOPE_BYTES = 3_500_000;
   const MAX_HISTORY = 50;
+  const MAX_RECOVERY = 5;
   const MAX_WORKSPACES = 40;
   const VALID_STANCES = ['LONG', 'NEUTRAL', 'SHORT', 'WATCH'];
   const VALID_SOURCE_TYPES = ['PRIMARY_FILING', 'EARNINGS_CALL', 'INDUSTRY_REPORT', 'USER_ESTIMATE'];
   const VALID_CATEGORIES = ['SEGMENT_GROWTH', 'VOLUME_PRICE', 'ARPU_USERS'];
   const DART_RCP_RE = /^\d{14}$/;
+  const DART_CORP_RE = /^\d{8}$/;
   const SEC_ACCN_RE = /^\d{10}-\d{2}-\d{6}$/;
   const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const SHA256_RE = /^[a-f0-9]{64}$/;
 
   const F = (x) => typeof x === 'number' && Number.isFinite(x);
   const esc = (s) =>
@@ -35,6 +40,10 @@
     if (typeof window.fiCloudAccountScope === 'string' && window.fiCloudAccountScope.trim()) {
       return window.fiCloudAccountScope.trim();
     }
+    if (typeof window.fi13Account === 'function') {
+      const acct = window.fi13Account();
+      if (acct && typeof acct === 'string' && acct.trim()) return acct.trim();
+    }
     const accEl = document.getElementById('fiCloudAccount');
     const txt = accEl?.textContent?.trim() || '';
     if (typeof fiCloudMode !== 'undefined' && fiCloudMode && txt && txt !== '로컬' && txt !== '미로그인') {
@@ -44,8 +53,52 @@
   }
 
   function storageKey(scope) {
-    const sc = String(scope || currentScope()).trim().replace(/[^A-Za-z0-9._-]/g, '_') || 'local';
+    const sc = String(scope || currentScope()).trim().replace(/[^A-Za-z0-9._:/-]/g, '_') || 'local';
     return `fi.research.v65.${sc}`;
+  }
+
+  function recoveryKey(scope) {
+    const sc = String(scope || currentScope()).trim().replace(/[^A-Za-z0-9._:/-]/g, '_') || 'local';
+    return `fi.research.v65.recovery.${sc}`;
+  }
+
+  function isValidDartReceipt(rcp) {
+    const s = String(rcp || '').trim();
+    if (!DART_RCP_RE.test(s)) return false;
+    const y = Number(s.slice(0, 4));
+    const m = Number(s.slice(4, 6));
+    const d = Number(s.slice(6, 8));
+    if (y < 1999 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+
+  function parseSecAccession(accn) {
+    const s = String(accn || '').trim();
+    if (!SEC_ACCN_RE.test(s)) return null;
+    const [cik10, yyStr, seq] = s.split('-');
+    return { cik10, yy: Number(yyStr), seq };
+  }
+
+  function padCik10(cik) {
+    const digits = String(cik || '').replace(/\D/g, '');
+    if (!digits || digits.length > 10) return null;
+    return digits.padStart(10, '0');
+  }
+
+  function isDemoSourceText(src) {
+    const s = String(src || '').trim();
+    return s === '가상 데이터' || /가상|샘플|synthetic|demo/i.test(s);
+  }
+
+  function isSecSourceText(src) {
+    return /SEC\s*(EDGAR|10-K|10-Q|20-F|Filing)/i.test(String(src || '').trim());
+  }
+
+  async function sha256Hex(raw) {
+    if (!globalThis.crypto?.subtle) return null;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(raw)));
+    return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
   }
 
   function fmtNum(x, digits = 2) {
@@ -59,9 +112,319 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 1. Primary Filing Provenance & Anti-Fabrication Guards
+  // 1. Primary Filing Provenance, Actual DART/SEC Identity Verification & 3-Tier Evidence
   // ---------------------------------------------------------------------------
-  function validateEvidence(ev) {
+  function verifyFilingIdentity(claim, context = null) {
+    const c = claim && typeof claim === 'object' ? claim : {};
+    const receipt = String(c.filingReceipt || c.rceptNo || c.accessionNumber || '').trim();
+    const isDart = isValidDartReceipt(receipt);
+    const secParsed = parseSecAccession(receipt);
+    const formatValid = isDart || Boolean(secParsed);
+    const authority = isDart ? 'DART' : (secParsed ? 'SEC' : 'UNKNOWN');
+    const reasons = [];
+
+    const checks = {
+      format: formatValid,
+      calendarDate: isDart ? true : (secParsed ? true : false),
+      nonDemoSource: true,
+      receiptMatch: false,
+      entityMatch: false,
+      periodMatch: false,
+      fsMatch: true,
+      integrityOk: false,
+      cikPrefixMatch: true,
+    };
+
+    if (!formatValid) {
+      reasons.push('INVALID_RECEIPT_FORMAT_OR_DATE');
+      return {
+        ok: false,
+        verified: false,
+        verificationStatus: 'UNVERIFIED',
+        authority,
+        formatValid: false,
+        identityMatched: false,
+        checks,
+        reasons,
+      };
+    }
+
+    if (secParsed && c.cik) {
+      const claimCik10 = padCik10(c.cik);
+      if (!claimCik10 || claimCik10 !== secParsed.cik10) {
+        checks.cikPrefixMatch = false;
+        reasons.push('SEC_CIK_ACCESSION_MISMATCH');
+        return {
+          ok: true,
+          verified: false,
+          verificationStatus: 'UNVERIFIED',
+          authority,
+          formatValid: true,
+          identityMatched: false,
+          checks,
+          reasons,
+        };
+      }
+    }
+
+    if (!context || typeof context !== 'object') {
+      reasons.push('FORMAT_ONLY_NO_FILING_CONTEXT');
+      return {
+        ok: true,
+        verified: false,
+        verificationStatus: 'DECLARED',
+        authority,
+        formatValid: true,
+        identityMatched: false,
+        checks,
+        reasons,
+      };
+    }
+
+    const ctxMeta = context.meta && typeof context.meta === 'object' ? context.meta : {};
+    const ctxRows = Array.isArray(context.rows) ? context.rows : [];
+    const ctxRegistry = Array.isArray(context.registry) ? context.registry : [];
+    const srcText = String(ctxMeta.source || c.source || '').trim();
+
+    if (isDemoSourceText(srcText)) {
+      checks.nonDemoSource = false;
+      reasons.push('DEMO_OR_SYNTHETIC_SOURCE');
+      return {
+        ok: true,
+        verified: false,
+        verificationStatus: 'UNVERIFIED',
+        authority,
+        formatValid: true,
+        identityMatched: false,
+        checks,
+        reasons,
+      };
+    }
+
+    // Path A: Registry list verification (e.g., Open DART /api/dart/list or SEC submissions list)
+    if (ctxRegistry.length > 0) {
+      const match = ctxRegistry.find((item) => {
+        const ir = String(item?.rcept_no || item?.accessionNumber || item?.filingReceipt || '').trim();
+        return ir === receipt;
+      });
+      if (!match) {
+        reasons.push('RECEIPT_NOT_FOUND_IN_REGISTRY');
+        return {
+          ok: true,
+          verified: false,
+          verificationStatus: 'UNVERIFIED',
+          authority,
+          formatValid: true,
+          identityMatched: false,
+          checks,
+          reasons,
+        };
+      }
+      checks.receiptMatch = true;
+      const regCorp = String(match.corp_code || '').trim();
+      const regCik = padCik10(match.cik || (secParsed ? secParsed.cik10 : ''));
+      const claimCorp = String(c.corpCode || ctxMeta.code || '').trim();
+      const claimCik = padCik10(c.cik || ctxMeta.cik || '');
+
+      if (authority === 'DART') {
+        checks.entityMatch = Boolean(regCorp && DART_CORP_RE.test(regCorp) && (!claimCorp || claimCorp === regCorp));
+        if (!checks.entityMatch) reasons.push('DART_CORP_CODE_MISMATCH');
+      } else {
+        checks.entityMatch = Boolean(regCik && regCik === secParsed.cik10 && (!claimCik || claimCik === regCik));
+        if (!checks.entityMatch) reasons.push('SEC_ENTITY_CIK_MISMATCH');
+      }
+
+      const regYear = String(match.bsns_year || match.fiscalYear || '').trim();
+      const claimYear = String(c.fiscalYear || ctxMeta.year || '').trim();
+      checks.periodMatch = !claimYear || !regYear ? Boolean(regYear || claimYear) : regYear === claimYear;
+      if (!checks.periodMatch) reasons.push('FISCAL_YEAR_MISMATCH');
+      checks.integrityOk = true;
+
+      const verified = checks.receiptMatch && checks.entityMatch && checks.periodMatch && checks.cikPrefixMatch;
+      return {
+        ok: true,
+        verified,
+        verificationStatus: verified ? 'VERIFIED' : 'UNVERIFIED',
+        authority,
+        formatValid: true,
+        identityMatched: verified,
+        checks,
+        reasons,
+        matchedRecord: {
+          rceptNo: receipt,
+          corpCode: regCorp || null,
+          cik: regCik || null,
+          fiscalYear: regYear || null,
+          reportName: match.report_nm || match.form || null,
+        },
+      };
+    }
+
+    // Path B: Loaded primary filing rows verification
+    if (!ctxRows.length) {
+      reasons.push('NO_LOADED_FILING_ROWS');
+      return {
+        ok: true,
+        verified: false,
+        verificationStatus: 'DECLARED',
+        authority,
+        formatValid: true,
+        identityMatched: false,
+        checks,
+        reasons,
+      };
+    }
+
+    const rowReceipts = new Set(
+      ctxRows
+        .map((r) => String(r?.rcept_no || r?.accessionNumber || '').trim())
+        .filter(Boolean)
+    );
+    if (ctxMeta.rceptNo) rowReceipts.add(String(ctxMeta.rceptNo).trim());
+    checks.receiptMatch = rowReceipts.has(receipt);
+    if (!checks.receiptMatch) reasons.push('RECEIPT_MISMATCH_WITH_LOADED_FILING');
+
+    const rowCorpCodes = new Set(
+      ctxRows.map((r) => String(r?.corp_code || '').trim()).filter((x) => DART_CORP_RE.test(x))
+    );
+    const metaCorp = String(ctxMeta.code || '').trim();
+    const claimCorp = String(c.corpCode || metaCorp || '').trim();
+
+    if (authority === 'DART') {
+      const isPrimaryDartSource = srcText === 'Open DART 실데이터';
+      if (!isPrimaryDartSource) {
+        checks.nonDemoSource = false;
+        reasons.push('NON_PRIMARY_DART_SOURCE');
+      }
+      const loadedCorp = rowCorpCodes.size === 1 ? [...rowCorpCodes][0] : (DART_CORP_RE.test(metaCorp) ? metaCorp : null);
+      checks.entityMatch = Boolean(loadedCorp && DART_CORP_RE.test(loadedCorp) && (!claimCorp || claimCorp === loadedCorp));
+      if (!checks.entityMatch) reasons.push('DART_CORP_CODE_UNVERIFIED_OR_MISMATCH');
+
+      const rowYears = new Set(ctxRows.map((r) => String(r?.bsns_year || '').trim()).filter((y) => /^\d{4}$/.test(y)));
+      const loadedYear = rowYears.size === 1 ? [...rowYears][0] : String(ctxMeta.year || '').trim();
+      const claimYear = String(c.fiscalYear || loadedYear || '').trim();
+      const rcpYear = Number(receipt.slice(0, 4));
+      const fyNum = Number(loadedYear);
+      checks.periodMatch = Boolean(
+        /^\d{4}$/.test(loadedYear) &&
+        (!claimYear || claimYear === loadedYear) &&
+        Number.isFinite(fyNum) &&
+        rcpYear >= fyNum
+      );
+      if (!checks.periodMatch) reasons.push('DART_FISCAL_YEAR_MISMATCH');
+
+      const loadedFs = String(ctxMeta.fs || ctxRows.find((r) => r?.fs_div)?.fs_div || '').trim().toUpperCase();
+      const claimFs = String(c.fs || loadedFs || '').trim().toUpperCase();
+      checks.fsMatch = ['CFS', 'OFS'].includes(loadedFs) && (!claimFs || claimFs === loadedFs);
+      if (!checks.fsMatch) reasons.push('DART_FS_DIV_MISMATCH');
+    } else {
+      const isPrimarySecSource = isSecSourceText(srcText);
+      if (!isPrimarySecSource) {
+        checks.nonDemoSource = false;
+        reasons.push('NON_PRIMARY_SEC_SOURCE');
+      }
+      const loadedCik = padCik10(ctxMeta.cik || ctxRows.find((r) => r?.cik)?.cik || secParsed.cik10);
+      const claimCik = padCik10(c.cik || loadedCik || '');
+      checks.entityMatch = Boolean(loadedCik && loadedCik === secParsed.cik10 && (!claimCik || claimCik === loadedCik));
+      if (!checks.entityMatch) reasons.push('SEC_CIK_MISMATCH');
+
+      const loadedYear = String(ctxMeta.year || ctxRows.find((r) => r?.bsns_year)?.bsns_year || '').trim();
+      const claimYear = String(c.fiscalYear || loadedYear || '').trim();
+      checks.periodMatch = Boolean(/^\d{4}$/.test(loadedYear) && (!claimYear || claimYear === loadedYear));
+      if (!checks.periodMatch) reasons.push('SEC_FISCAL_YEAR_MISMATCH');
+    }
+
+    const integrity = window.fi623Integrity?.validateFiling
+      ? window.fi623Integrity.validateFiling(ctxRows, {
+          source: srcText,
+          fs: ctxMeta.fs || 'CFS',
+          year: ctxMeta.year || '',
+        })
+      : null;
+    checks.integrityOk = integrity ? Boolean(integrity.ok && !integrity.mixedCurrency && integrity.bsBalanced !== false) : true;
+    if (!checks.integrityOk) reasons.push('FILING_INTEGRITY_FAILED');
+
+    const verified =
+      checks.format &&
+      checks.nonDemoSource &&
+      checks.receiptMatch &&
+      checks.entityMatch &&
+      checks.periodMatch &&
+      checks.fsMatch &&
+      checks.integrityOk &&
+      checks.cikPrefixMatch;
+
+    return {
+      ok: true,
+      verified,
+      verificationStatus: verified ? 'VERIFIED' : 'UNVERIFIED',
+      authority,
+      formatValid: true,
+      identityMatched: verified,
+      checks,
+      reasons,
+    };
+  }
+
+  async function verifyFilingIdentityRemote(claim, opts = {}) {
+    const c = claim && typeof claim === 'object' ? claim : {};
+    const receipt = String(c.filingReceipt || c.rceptNo || '').trim();
+    if (!isValidDartReceipt(receipt)) {
+      return {
+        ...verifyFilingIdentity(c, null),
+        remoteChecked: false,
+      };
+    }
+    const corpCode = String(c.corpCode || '').trim();
+    if (!DART_CORP_RE.test(corpCode)) {
+      return {
+        ok: false,
+        verified: false,
+        verificationStatus: 'DECLARED',
+        authority: 'DART',
+        formatValid: true,
+        identityMatched: false,
+        remoteChecked: false,
+        reasons: ['MISSING_CORP_CODE_FOR_REMOTE_CHECK'],
+      };
+    }
+    const fetcher = typeof opts.fetcher === 'function'
+      ? opts.fetcher
+      : (typeof fiCloudApi === 'function' ? fiCloudApi : null);
+    if (!fetcher || !navigator.onLine) {
+      return {
+        ok: true,
+        verified: false,
+        verificationStatus: 'DECLARED',
+        authority: 'DART',
+        formatValid: true,
+        identityMatched: false,
+        remoteChecked: false,
+        reasons: ['REMOTE_VERIFICATION_UNAVAILABLE'],
+      };
+    }
+    try {
+      const bgnDe = `${Number(receipt.slice(0, 4)) - 1}0101`;
+      const endDe = `${receipt.slice(0, 4)}1231`;
+      const res = await fetcher(`/api/dart/list?corp_code=${encodeURIComponent(corpCode)}&bgn_de=${bgnDe}&end_de=${endDe}`);
+      const list = Array.isArray(res?.list) ? res.list : (Array.isArray(res) ? res : []);
+      const verifiedRes = verifyFilingIdentity(c, { registry: list, meta: { source: 'Open DART 실데이터', code: corpCode } });
+      return { ...verifiedRes, remoteChecked: true };
+    } catch (e) {
+      return {
+        ok: false,
+        verified: false,
+        verificationStatus: 'DECLARED',
+        authority: 'DART',
+        formatValid: true,
+        identityMatched: false,
+        remoteChecked: false,
+        reasons: ['REMOTE_CHECK_ERROR', String(e?.message || e)],
+      };
+    }
+  }
+
+  function validateEvidence(ev, filingContext = null) {
     if (!ev || typeof ev !== 'object' || Array.isArray(ev)) {
       return { ok: false, error: '근거(evidence) 객체가 필요합니다.' };
     }
@@ -78,24 +441,69 @@
       return { ok: false, error: '근거 기준일(asOfDate)은 YYYY-MM-DD 형식이어야 합니다.' };
     }
     const filingReceipt = String(ev.filingReceipt || '').trim();
+    let identityCheck = null;
+    let verificationStatus = 'DECLARED';
+
     if (sourceType === 'PRIMARY_FILING') {
-      if (!DART_RCP_RE.test(filingReceipt) && !SEC_ACCN_RE.test(filingReceipt)) {
+      if (!isValidDartReceipt(filingReceipt) && !parseSecAccession(filingReceipt)) {
         return {
           ok: false,
-          error: 'PRIMARY_FILING 근거는 14자리 DART 접수번호 또는 SEC Accession(0000000000-00-000000)이 필수입니다.',
+          error: 'PRIMARY_FILING 근거는 유효한 날짜의 14자리 DART 접수번호 또는 SEC Accession(0000000000-00-000000)이 필수입니다.',
         };
       }
+      identityCheck = verifyFilingIdentity(
+        {
+          filingReceipt,
+          corpCode: ev.corpCode || filingContext?.meta?.code || null,
+          cik: ev.cik || filingContext?.meta?.cik || null,
+          fiscalYear: ev.fiscalYear || filingContext?.meta?.year || null,
+          fs: ev.fs || filingContext?.meta?.fs || null,
+          source: ev.source || filingContext?.meta?.source || null,
+        },
+        filingContext
+      );
+      verificationStatus = identityCheck.verificationStatus;
+    } else {
+      verificationStatus = 'DECLARED';
     }
+
     return {
       ok: true,
       evidence: {
         sourceType,
         citation,
         filingReceipt: filingReceipt || null,
+        corpCode: ev.corpCode ? String(ev.corpCode).trim() : null,
+        cik: ev.cik ? padCik10(ev.cik) : null,
+        fiscalYear: ev.fiscalYear ? String(ev.fiscalYear).trim() : null,
         asOfDate,
         tier: sourceType === 'PRIMARY_FILING' ? 'FACT_PRIMARY_FILING' : 'USER_EVIDENCE',
+        verificationStatus,
+        verifiedIdentity: verificationStatus === 'VERIFIED',
+        identityReasons: identityCheck ? identityCheck.reasons : ['USER_DECLARED_NON_FILING'],
       },
     };
+  }
+
+  function summarizeEvidenceTiers(ws) {
+    const counts = { verified: 0, declared: 0, unverified: 0, total: 0 };
+    if (!ws || typeof ws !== 'object') return counts;
+    const tally = (status) => {
+      counts.total++;
+      if (status === 'VERIFIED') counts.verified++;
+      else if (status === 'DECLARED') counts.declared++;
+      else counts.unverified++;
+    };
+    if (Array.isArray(ws.thesis?.evidence)) {
+      for (const ev of ws.thesis.evidence) tally(ev?.verificationStatus || 'DECLARED');
+    }
+    if (Array.isArray(ws.drivers)) {
+      for (const d of ws.drivers) tally(d?.evidence?.verificationStatus || 'UNVERIFIED');
+    }
+    if (Array.isArray(ws.actuals)) {
+      for (const a of ws.actuals) tally(a?.verificationStatus || (a?.filingReceipt ? 'DECLARED' : 'UNVERIFIED'));
+    }
+    return counts;
   }
 
   function verifyProvenance(rows, meta = {}) {
@@ -104,6 +512,7 @@
     const fs = String(meta.fs || '').trim();
     const year = String(meta.year || '').trim();
     const code = String(meta.code || '').trim();
+    const cik = padCik10(meta.cik || '');
     const name = String(meta.name || '').trim() || '미확인 기업';
     const warnings = [];
 
@@ -120,38 +529,54 @@
       ? integrity.currencies[0]
       : (safeRows.find((r) => r?.currency)?.currency || String(meta.currency || '').trim() || null);
 
-    const rceptNo = integrity?.latestReceipt || safeRows.find((r) => DART_RCP_RE.test(String(r?.rcept_no || '')))?.rcept_no || null;
-    const isDemo = source === '가상 데이터' || /가상|샘플|synthetic|demo/i.test(source);
-    const hasValidReceipt = Boolean(rceptNo && (DART_RCP_RE.test(String(rceptNo)) || SEC_ACCN_RE.test(String(rceptNo))));
+    const rceptNo =
+      integrity?.latestReceipt ||
+      safeRows.find((r) => isValidDartReceipt(r?.rcept_no) || parseSecAccession(r?.rcept_no || r?.accessionNumber))?.rcept_no ||
+      safeRows.find((r) => parseSecAccession(r?.accessionNumber))?.accessionNumber ||
+      (meta.rceptNo ? String(meta.rceptNo).trim() : null);
+
+    const isDemo = isDemoSourceText(source);
+    const identityCheck = rceptNo
+      ? verifyFilingIdentity(
+          { filingReceipt: rceptNo, corpCode: code, cik, fiscalYear: year, fs, source },
+          { rows: safeRows, meta: { source, code, cik, year, fs, rceptNo } }
+        )
+      : null;
     const bsBalanced = integrity ? integrity.bsBalanced : null;
     const mixedCurrency = integrity ? integrity.mixedCurrency : false;
 
     let status = 'UNVERIFIED';
+    let verificationStatus = 'UNVERIFIED';
     if (isDemo) {
       status = 'NON_PRIMARY_DEMO';
+      verificationStatus = 'UNVERIFIED';
       warnings.push('현재 적재 데이터는 가상/샘플 자료입니다. 실제 공시 사실로 간주할 수 없습니다.');
-    } else if (
-      source === 'Open DART 실데이터' &&
-      hasValidReceipt &&
-      !mixedCurrency &&
-      ['CFS', 'OFS'].includes(fs) &&
-      /^\d{4}$/.test(year) &&
-      (integrity ? integrity.ok : true)
-    ) {
+    } else if (identityCheck?.verified && !mixedCurrency) {
       status = 'PRIMARY_FILING';
+      verificationStatus = 'VERIFIED';
     } else {
       status = 'UNVERIFIED';
-      if (!hasValidReceipt) warnings.push('공시 접수번호(rcept_no / Accession)가 미확인되어 원문 출처 검증이 불가합니다.');
+      verificationStatus = identityCheck?.formatValid && !safeRows.length ? 'DECLARED' : 'UNVERIFIED';
+      if (!rceptNo || !identityCheck?.formatValid) {
+        warnings.push('공시 접수번호(rcept_no / Accession)가 미확인되어 원문 출처 검증이 불가합니다.');
+      } else if (identityCheck && !identityCheck.verified) {
+        warnings.push(`공시 신원 검증 미통과(${identityCheck.reasons.join(', ')}). 접수번호 형식만으로 1차 공시 검증을 인정하지 않습니다.`);
+      }
       if (mixedCurrency) warnings.push('복수 통화가 혼재되어 있어 재무 수치 비교 및 가치평가를 보류해야 합니다.');
       if (integrity && !integrity.ok) warnings.push('공시 무결성 점검에서 오류가 탐지되었습니다.');
     }
 
     return {
       status,
+      verificationStatus,
       isPrimaryFiling: status === 'PRIMARY_FILING',
+      identityVerified: Boolean(identityCheck?.verified),
+      identityChecks: identityCheck?.checks || null,
+      identityReasons: identityCheck?.reasons || [],
       tier: status === 'PRIMARY_FILING' ? 'FACT_PRIMARY_FILING' : (status === 'NON_PRIMARY_DEMO' ? 'FACT_SYNTHETIC_DEMO' : 'UNVERIFIED_SOURCE'),
       name,
       code: code || null,
+      cik,
       year: year || null,
       fs: fs || null,
       currency,
@@ -251,6 +676,7 @@
         drivers: [],
         scenarios: [],
         actuals: [],
+        forecastHistory: [],
         valuationHistory: [],
       };
     } else if (meta && Object.keys(meta).length) {
@@ -276,7 +702,7 @@
     return { ok: true, workspace: ws, checksum: saved.checksum };
   }
 
-  function upsertThesis(companyKey, thesisInput, scope, meta = {}) {
+  function upsertThesis(companyKey, thesisInput, scope, meta = {}, filingContext = null) {
     if (!thesisInput || typeof thesisInput !== 'object') {
       return { ok: false, error: '투자 논지(thesis) 객체가 필요합니다.' };
     }
@@ -294,7 +720,7 @@
     }
     const cleanEvidence = [];
     for (const ev of rawEvidence) {
-      const vr = validateEvidence(ev);
+      const vr = validateEvidence(ev, filingContext);
       if (!vr.ok) return { ok: false, error: `논지 근거 검증 실패: ${vr.error}` };
       cleanEvidence.push(vr.evidence);
     }
@@ -649,7 +1075,7 @@
   // ---------------------------------------------------------------------------
   // 5. Forecast-vs-Actual Tracking (Strict Non-Imputation)
   // ---------------------------------------------------------------------------
-  function recordActual(companyKey, actualInput, scope, meta = {}) {
+  function recordActual(companyKey, actualInput, scope, meta = {}, filingContext = null) {
     if (!actualInput || typeof actualInput !== 'object') {
       return { ok: false, error: '실적(actual) 입력 객체가 필요합니다.' };
     }
@@ -662,8 +1088,8 @@
     if (!filingReceipt && !sourceNote) {
       return { ok: false, error: '실적 기록에는 공시 접수번호(filingReceipt) 또는 출처 메모(sourceNote)가 필수입니다.' };
     }
-    if (filingReceipt && !DART_RCP_RE.test(filingReceipt) && !SEC_ACCN_RE.test(filingReceipt)) {
-      return { ok: false, error: '접수번호 형식이 올바르지 않습니다(14자리 DART 또는 SEC Accession).' };
+    if (filingReceipt && !isValidDartReceipt(filingReceipt) && !parseSecAccession(filingReceipt)) {
+      return { ok: false, error: '접수번호 형식이 올바르지 않습니다(유효 날짜 14자리 DART 또는 SEC Accession).' };
     }
     const optNum = (v) => (v === null || v === undefined || v === '' ? null : (F(Number(v)) ? Number(v) : NaN));
     const actualRev = optNum(actualInput.actualRev);
@@ -678,10 +1104,31 @@
       return { ok: false, error: '최소 1개 이상의 실제 실적 수치(매출/EBIT/순이익/EPS/FCFF)를 입력하세요.' };
     }
 
+    let verificationStatus = 'DECLARED';
+    let identityReasons = ['USER_DECLARED_ACTUAL'];
+    if (filingReceipt) {
+      const idCheck = verifyFilingIdentity(
+        {
+          filingReceipt,
+          corpCode: actualInput.corpCode || meta.code || null,
+          cik: actualInput.cik || meta.cik || null,
+          fiscalYear: String(year),
+          fs: actualInput.fs || meta.fs || null,
+          source: actualInput.source || meta.source || null,
+        },
+        filingContext
+      );
+      verificationStatus = idCheck.verificationStatus;
+      identityReasons = idCheck.reasons;
+    }
+
     const entry = {
       year,
       periodType: actualInput.periodType === 'QUARTERLY' ? 'QUARTERLY' : 'ANNUAL',
       tier: filingReceipt ? 'FACT_PRIMARY_FILING' : 'USER_REPORTED_ACTUAL',
+      verificationStatus,
+      verifiedIdentity: verificationStatus === 'VERIFIED',
+      identityReasons,
       actualRev,
       actualEbit,
       actualNetIncome,
@@ -862,6 +1309,468 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 6B. Forecast History Hash-Chain & Integrity Verification (V65.1)
+  // ---------------------------------------------------------------------------
+  function forecastSnapshotCore(snap) {
+    return {
+      timestamp: String(snap.timestamp || ''),
+      companyKey: String(snap.companyKey || ''),
+      scenarioName: String(snap.scenarioName || 'Base').trim(),
+      provenanceStatus: String(snap.provenanceStatus || 'UNVERIFIED'),
+      rceptNo: snap.rceptNo || null,
+      baseYear: Number(snap.baseYear),
+      baseRevenue: F(snap.baseRevenue) ? snap.baseRevenue : null,
+      rows: Array.isArray(snap.rows) ? snap.rows.map((r) => ({
+        year: Number(r.year),
+        rev: F(r.rev) ? r.rev : null,
+        ebit: F(r.ebit) ? r.ebit : null,
+        netIncome: F(r.netIncome) ? r.netIncome : null,
+        eps: F(r.eps) ? r.eps : null,
+        fcff: F(r.fcff) ? r.fcff : null,
+      })) : [],
+      assumptions: snap.assumptions && typeof snap.assumptions === 'object' ? { ...snap.assumptions } : {},
+      prevChecksum: String(snap.prevChecksum || 'GENESIS'),
+    };
+  }
+
+  function recordForecastSnapshot(companyKey, forecastInput, scope, meta = {}) {
+    if (!forecastInput || typeof forecastInput !== 'object' || !Array.isArray(forecastInput.rows) || !forecastInput.rows.length) {
+      return { ok: false, error: '유효한 5개년 실적 예측 rows가 포함된 스냅샷이 필요합니다.' };
+    }
+    const baseYear = Number(forecastInput.baseYear);
+    if (!Number.isInteger(baseYear) || baseYear < 2000 || baseYear > 2100) {
+      return { ok: false, error: '유효한 기준연도(baseYear)가 필요합니다.' };
+    }
+    const store = loadStore(scope);
+    const ws = ensureWorkspaceObj(store, companyKey, meta);
+    if (!Array.isArray(ws.forecastHistory)) ws.forecastHistory = [];
+    const prev = ws.forecastHistory.length ? ws.forecastHistory[ws.forecastHistory.length - 1] : null;
+    const prevChecksum = prev ? String(prev.checksum || 'GENESIS') : 'GENESIS';
+    const timestamp = String(forecastInput.timestamp || new Date().toISOString());
+
+    const core = forecastSnapshotCore({
+      timestamp,
+      companyKey,
+      scenarioName: forecastInput.scenarioName || 'Base',
+      provenanceStatus: forecastInput.provenanceStatus || meta.provenanceStatus || ws.meta?.provenanceStatus || 'UNVERIFIED',
+      rceptNo: forecastInput.rceptNo || meta.rceptNo || ws.meta?.rceptNo || null,
+      baseYear,
+      baseRevenue: forecastInput.baseRevenue ?? null,
+      rows: forecastInput.rows,
+      assumptions: forecastInput.assumptions || {},
+      prevChecksum,
+    });
+    const checksum = fnv1aHex(JSON.stringify(core));
+    const snapshot = {
+      id: `FCST-${Date.now()}-${ws.forecastHistory.length + 1}`,
+      ...core,
+      evidenceSummary: summarizeEvidenceTiers(ws),
+      checksum,
+    };
+
+    ws.forecastHistory = [...ws.forecastHistory, snapshot].slice(-MAX_HISTORY);
+    ws.meta.updatedAt = timestamp;
+    const saved = saveStore(store, scope);
+    if (!saved.ok) return saved;
+    return { ok: true, snapshot, history: ws.forecastHistory };
+  }
+
+  function getForecastHistory(companyKey, scope) {
+    const ws = getWorkspace(companyKey, scope);
+    return Array.isArray(ws?.forecastHistory) ? ws.forecastHistory.slice() : [];
+  }
+
+  function verifyForecastHistoryIntegrity(companyKey, scope) {
+    const ws = getWorkspace(companyKey, scope);
+    if (!ws) {
+      return {
+        ok: true,
+        companyKey,
+        forecastCount: 0,
+        valuationCount: 0,
+        actualCount: 0,
+        chainIntact: true,
+        chronologicalOk: true,
+        tamperedForecastIds: [],
+        tamperedValuationIds: [],
+        issues: [],
+      };
+    }
+
+    const fHist = Array.isArray(ws.forecastHistory) ? ws.forecastHistory : [];
+    const vHist = Array.isArray(ws.valuationHistory) ? ws.valuationHistory : [];
+    const acts = Array.isArray(ws.actuals) ? ws.actuals : [];
+    const issues = [];
+    const tamperedForecastIds = [];
+    const tamperedValuationIds = [];
+    let chainIntact = true;
+    let chronologicalOk = true;
+
+    for (let i = 0; i < fHist.length; i++) {
+      const snap = fHist[i];
+      const expectedPrev = i === 0 ? 'GENESIS' : String(fHist[i - 1].checksum || '');
+      if (snap.prevChecksum !== expectedPrev) {
+        chainIntact = false;
+        tamperedForecastIds.push(snap.id || `index:${i}`);
+        issues.push(`예측 이력 체인 단절(${snap.id || i}): prevChecksum 불일치`);
+      }
+      const recomputed = fnv1aHex(JSON.stringify(forecastSnapshotCore(snap)));
+      if (snap.checksum !== recomputed) {
+        chainIntact = false;
+        if (!tamperedForecastIds.includes(snap.id || `index:${i}`)) tamperedForecastIds.push(snap.id || `index:${i}`);
+        issues.push(`예측 이력 변조 감지(${snap.id || i}): checksum 불일치`);
+      }
+      if (i > 0) {
+        const tPrev = Date.parse(fHist[i - 1].timestamp);
+        const tCur = Date.parse(snap.timestamp);
+        if (Number.isFinite(tPrev) && Number.isFinite(tCur) && tCur < tPrev) {
+          chronologicalOk = false;
+          issues.push(`예측 이력 시간 역전(${snap.id || i})`);
+        }
+      }
+    }
+
+    for (let i = 0; i < vHist.length; i++) {
+      const h = vHist[i];
+      const core = {
+        scenarioName: String(h.scenarioName || 'Base').trim(),
+        provenanceStatus: String(h.provenanceStatus || 'UNVERIFIED'),
+        rceptNo: h.rceptNo || null,
+        sector: String(h.sector || 'nonfinancial'),
+        wacc: h.wacc,
+        ke: F(h.ke) ? h.ke : null,
+        ev: h.ev,
+        equity: F(h.equity) ? h.equity : null,
+        price: F(h.price) ? h.price : null,
+        marketPrice: F(h.marketPrice) ? h.marketPrice : null,
+        upsidePct: F(h.upsidePct) ? h.upsidePct : null,
+        exitPrice: F(h.exitPrice) ? h.exitPrice : null,
+        assumptionsSummary: h.assumptionsSummary && typeof h.assumptionsSummary === 'object' ? { ...h.assumptionsSummary } : {},
+      };
+      const recomputed = fnv1aHex(JSON.stringify(core));
+      if (h.checksum !== recomputed) {
+        tamperedValuationIds.push(h.id || `val:${i}`);
+        issues.push(`가치평가 이력 변조 감지(${h.id || i}): checksum 불일치`);
+      }
+    }
+
+    for (const a of acts) {
+      if (a.verificationStatus === 'VERIFIED' && (!a.filingReceipt || (!isValidDartReceipt(a.filingReceipt) && !parseSecAccession(a.filingReceipt)))) {
+        issues.push(`실적(${a.year})이 유효 공시번호 없이 VERIFIED로 표기됨`);
+      }
+    }
+
+    return {
+      ok: issues.length === 0,
+      companyKey,
+      forecastCount: fHist.length,
+      valuationCount: vHist.length,
+      actualCount: acts.length,
+      chainIntact,
+      chronologicalOk,
+      tamperedForecastIds,
+      tamperedValuationIds,
+      issues,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6C. Authenticated Supabase Sync Integration (fi_research_workspace_v41)
+  //     Preserves Owner Isolation, Revisions (CAS), Recovery & Legacy V13 Data
+  // ---------------------------------------------------------------------------
+  function saveRecoveryCheckpoint(scope, reason, dataObj) {
+    const rk = recoveryKey(scope);
+    try {
+      const prev = JSON.parse(localStorage.getItem(rk) || '[]');
+      const list = Array.isArray(prev) ? prev : [];
+      const entry = {
+        id: `REC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        at: new Date().toISOString(),
+        reason: String(reason || 'sync-checkpoint'),
+        scope: String(scope || currentScope()),
+        v65Store: dataObj?.v65Store || loadStore(scope),
+        v13Raw: dataObj?.v13Raw ?? null,
+        revision: Number.isSafeInteger(dataObj?.revision) ? dataObj.revision : null,
+      };
+      const next = [entry, ...list].slice(0, MAX_RECOVERY);
+      localStorage.setItem(rk, JSON.stringify(next));
+      return { ok: true, checkpoint: entry, count: next.length };
+    } catch (e) {
+      return { ok: false, error: e?.message || '복구 지점 저장 실패' };
+    }
+  }
+
+  function listRecoveryCheckpoints(scope) {
+    try {
+      const raw = localStorage.getItem(recoveryKey(scope));
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function restoreRecoveryCheckpoint(checkpointId, scope) {
+    const list = listRecoveryCheckpoints(scope);
+    const target = list.find((c) => c.id === checkpointId);
+    if (!target || !target.v65Store || target.v65Store.format !== FORMAT) {
+      return { ok: false, error: '유효한 복구 지점을 찾을 수 없습니다.' };
+    }
+    const saved = saveStore(target.v65Store, scope);
+    if (!saved.ok) return saved;
+    return { ok: true, restoredId: target.id, workspaceCount: Object.keys(target.v65Store.workspaces || {}).length };
+  }
+
+  function packEnvelope(v13Raw, v65Store) {
+    let baseObj;
+    if (v13Raw && typeof v13Raw === 'string') {
+      baseObj = JSON.parse(v13Raw);
+      if (!baseObj || typeof baseObj !== 'object' || baseObj.format !== 'FI_RESEARCH_V13' || !baseObj.projects || typeof baseObj.projects !== 'object') {
+        throw Error('기존 V13 연구 저장소 형식이 손상되었습니다.');
+      }
+    } else {
+      baseObj = { format: 'FI_RESEARCH_V13', projects: {} };
+    }
+    if (!v65Store || v65Store.format !== FORMAT || typeof v65Store.workspaces !== 'object' || Array.isArray(v65Store.workspaces)) {
+      throw Error('유효하지 않은 V65 연구 저장소입니다.');
+    }
+    const packed = { ...baseObj, v65Research: v65Store };
+    const serialized = JSON.stringify(packed);
+    if (serialized.length > MAX_ENVELOPE_BYTES) {
+      throw Error('통합 연구 동기화 크기 한도(3.5MB)를 초과했습니다.');
+    }
+    return serialized;
+  }
+
+  function unpackEnvelope(payloadStr) {
+    if (typeof payloadStr !== 'string') throw Error('클라우드 연구 페이로드 형식이 올바르지 않습니다.');
+    const obj = JSON.parse(payloadStr);
+    if (!obj || typeof obj !== 'object' || obj.format !== 'FI_RESEARCH_V13' || !obj.projects || typeof obj.projects !== 'object' || Array.isArray(obj.projects)) {
+      throw Error('지원하지 않는 클라우드 연구 페이로드입니다.');
+    }
+    let v65Store = null;
+    if (Object.hasOwn(obj, 'v65Research') && obj.v65Research !== null) {
+      const v65 = obj.v65Research;
+      if (!v65 || typeof v65 !== 'object' || v65.format !== FORMAT || typeof v65.workspaces !== 'object' || Array.isArray(v65.workspaces)) {
+        throw Error('클라우드 V65 연구 데이터 구조가 손상되었습니다.');
+      }
+      v65Store = v65;
+    }
+    return { v13Obj: obj, v65Store };
+  }
+
+  function classifySync(localHash, remoteRow, baseMeta) {
+    if (localHash === null && !remoteRow) return 'empty';
+    if (!remoteRow) return baseMeta ? 'missing' : 'local';
+    if (localHash === remoteRow.sha256) return 'equal';
+    if (localHash === null) return baseMeta ? 'conflict' : 'remote';
+    if (!baseMeta) return 'conflict';
+    if (remoteRow.revision < baseMeta.revision || (remoteRow.revision === baseMeta.revision && remoteRow.sha256 !== baseMeta.sha256)) {
+      return 'conflict';
+    }
+    if (localHash === baseMeta.sha256 && remoteRow.sha256 !== baseMeta.sha256) return 'remote';
+    if (remoteRow.sha256 === baseMeta.sha256 && localHash !== baseMeta.sha256) return 'local';
+    return 'conflict';
+  }
+
+  function getSyncContext() {
+    if (!navigator.onLine) {
+      throw Error('오프라인 상태입니다. 네트워크 복구 후 동기화를 실행하세요.');
+    }
+    const account = typeof window.fi13Account === 'function' ? window.fi13Account() : null;
+    if (!account || typeof window.fi41ResearchRequest !== 'function') {
+      throw Error('인증된 클라우드 로그인 세션이 필요합니다.');
+    }
+    const v13Key = 'fi.research.v13.' + account;
+    const syncMetaKey = 'fi.research.sync.v41.' + v13Key;
+    return { account, v13Key, v65Key: storageKey(account), syncMetaKey };
+  }
+
+  function readSyncBase(syncMetaKey) {
+    try {
+      const x = JSON.parse(localStorage.getItem(syncMetaKey) || 'null');
+      return x && Number.isSafeInteger(x.revision) && x.revision > 0 && SHA256_RE.test(x.sha256) ? x : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSyncBase(syncMetaKey, revObj) {
+    localStorage.setItem(syncMetaKey, JSON.stringify({ revision: revObj.revision, sha256: revObj.sha256 }));
+  }
+
+  async function readRemoteEnvelope(ctx) {
+    const row = await window.fi41ResearchRequest('read', null, ctx.v13Key);
+    if ((typeof window.fi13Account === 'function' ? window.fi13Account() : null) !== ctx.account) {
+      throw Error('동기화 중 계정이 변경되어 작업을 중단했습니다.');
+    }
+    if (!row) return null;
+    if (!Number.isSafeInteger(row.revision) || row.revision <= 0 || typeof row.payload !== 'string' || !SHA256_RE.test(row.sha256)) {
+      throw Error('서버 연구 동기화 레코드 형식이 올바르지 않습니다.');
+    }
+    const actualHash = await sha256Hex(row.payload);
+    if (!actualHash || actualHash !== row.sha256) {
+      throw Error('클라우드 연구 SHA-256 무결성 불일치');
+    }
+    const unpacked = unpackEnvelope(row.payload);
+    return { ...row, unpacked };
+  }
+
+  async function inspectCloudSync() {
+    const ctx = getSyncContext();
+    const v13Raw = localStorage.getItem(ctx.v13Key);
+    const v65Raw = localStorage.getItem(ctx.v65Key);
+    const hasLocal = v13Raw !== null || v65Raw !== null;
+    const packedLocal = hasLocal ? packEnvelope(v13Raw, loadStore(ctx.account)) : null;
+    const localHash = packedLocal !== null ? await sha256Hex(packedLocal) : null;
+    if (hasLocal && !localHash) throw Error('SHA-256 미지원 환경에서는 동기화를 실행하지 않습니다.');
+
+    const remoteRow = await readRemoteEnvelope(ctx);
+    const baseMeta = readSyncBase(ctx.syncMetaKey);
+    const kind = classifySync(localHash, remoteRow, baseMeta);
+    if (kind === 'equal' && remoteRow) writeSyncBase(ctx.syncMetaKey, remoteRow);
+
+    return {
+      ok: true,
+      account: ctx.account,
+      kind,
+      localHash,
+      localWorkspaceCount: Object.keys(loadStore(ctx.account).workspaces || {}).length,
+      remoteRevision: remoteRow?.revision ?? null,
+      remoteSha256: remoteRow?.sha256 ?? null,
+      remoteWorkspaceCount: Object.keys(remoteRow?.unpacked?.v65Store?.workspaces || {}).length,
+      legacyProjectCount: Object.keys(remoteRow?.unpacked?.v13Obj?.projects || {}).length,
+      baseRevision: baseMeta?.revision ?? null,
+    };
+  }
+
+  async function pushCloudSync(opts = {}) {
+    const ctx = getSyncContext();
+    const v13Raw = localStorage.getItem(ctx.v13Key);
+    const v65Store = loadStore(ctx.account);
+    const packedLocal = packEnvelope(v13Raw, v65Store);
+    const localHash = await sha256Hex(packedLocal);
+    if (!localHash) throw Error('SHA-256 미지원 환경에서는 동기화를 실행하지 않습니다.');
+
+    const remoteRow = await readRemoteEnvelope(ctx);
+    const baseMeta = readSyncBase(ctx.syncMetaKey);
+    const kind = classifySync(localHash, remoteRow, baseMeta);
+    if (kind === 'equal') {
+      if (remoteRow) writeSyncBase(ctx.syncMetaKey, remoteRow);
+      return { ok: true, status: 'equal', revision: remoteRow?.revision ?? null, sha256: localHash };
+    }
+    if ((kind === 'conflict' || kind === 'remote' || kind === 'missing') && !opts.forceOverwrite) {
+      saveRecoveryCheckpoint(ctx.account, `sync-push-blocked-${kind}`, {
+        v65Store,
+        v13Raw,
+        revision: remoteRow?.revision ?? null,
+      });
+      return {
+        ok: false,
+        status: kind,
+        conflict: kind === 'conflict',
+        remoteRevision: remoteRow?.revision ?? null,
+        error: `클라우드 동기화 충돌 또는 원격 변경(${kind}) 감지: 자동 덮어쓰기를 차단하고 복구 지점을 저장했습니다.`,
+      };
+    }
+
+    const cp = saveRecoveryCheckpoint(ctx.account, 'pre-cloud-push', {
+      v65Store,
+      v13Raw,
+      revision: remoteRow?.revision ?? 0,
+    });
+    if (!cp.ok) throw Error('전송 전 복구 지점 저장 실패: ' + cp.error);
+
+    const nextRev = (remoteRow?.revision || 0) + 1;
+    const out = await window.fi41ResearchRequest(
+      'write',
+      { expected: remoteRow?.revision ?? null, revision: nextRev, payload: packedLocal, sha256: localHash },
+      ctx.v13Key
+    );
+    if ((typeof window.fi13Account === 'function' ? window.fi13Account() : null) !== ctx.account) {
+      throw Error('전송 중 계정이 변경되었습니다.');
+    }
+    if (!out || out.revision !== nextRev || out.sha256 !== localHash) {
+      throw Error('클라우드 버전 충돌(CAS) 또는 저장 결과 미확인');
+    }
+
+    // Mirror packed envelope to local V13 key & sync meta so legacy V41 panel stays consistent
+    localStorage.setItem(ctx.v13Key, packedLocal);
+    writeSyncBase(ctx.syncMetaKey, out);
+    return {
+      ok: true,
+      status: 'pushed',
+      revision: out.revision,
+      sha256: out.sha256,
+      checkpointId: cp.checkpoint.id,
+    };
+  }
+
+  async function pullCloudSync(opts = {}) {
+    const ctx = getSyncContext();
+    const remoteRow = await readRemoteEnvelope(ctx);
+    if (!remoteRow) {
+      return { ok: false, status: 'empty', error: '클라우드에 저장된 연구 데이터가 없습니다.' };
+    }
+    const v13Raw = localStorage.getItem(ctx.v13Key);
+    const prevV65Raw = localStorage.getItem(ctx.v65Key);
+    const localV65 = loadStore(ctx.account);
+    const packedLocal = (v13Raw !== null || prevV65Raw !== null) ? packEnvelope(v13Raw, localV65) : null;
+    const localHash = packedLocal !== null ? await sha256Hex(packedLocal) : null;
+    const baseMeta = readSyncBase(ctx.syncMetaKey);
+    const kind = classifySync(localHash, remoteRow, baseMeta);
+
+    if (kind === 'conflict' && !opts.forceOverwrite) {
+      saveRecoveryCheckpoint(ctx.account, 'sync-pull-conflict', {
+        v65Store: localV65,
+        v13Raw,
+        revision: remoteRow.revision,
+      });
+      return {
+        ok: false,
+        status: 'conflict',
+        conflict: true,
+        remoteRevision: remoteRow.revision,
+        error: '로컬과 클라우드 양쪽이 변경되었습니다. 자동 병합하지 않으며 복구 지점을 보존했습니다.',
+      };
+    }
+
+    const cp = saveRecoveryCheckpoint(ctx.account, 'pre-cloud-pull', {
+      v65Store: localV65,
+      v13Raw,
+      revision: remoteRow.revision,
+    });
+    if (!cp.ok) throw Error('수신 전 복구 지점 저장 실패: ' + cp.error);
+
+    try {
+      localStorage.setItem(ctx.v13Key, remoteRow.payload);
+      if (remoteRow.unpacked.v65Store) {
+        const saved = saveStore(remoteRow.unpacked.v65Store, ctx.account);
+        if (!saved.ok) throw Error(saved.error);
+      }
+      writeSyncBase(ctx.syncMetaKey, remoteRow);
+    } catch (e) {
+      try {
+        if (v13Raw === null) localStorage.removeItem(ctx.v13Key);
+        else localStorage.setItem(ctx.v13Key, v13Raw);
+        if (prevV65Raw === null) localStorage.removeItem(ctx.v65Key);
+        else localStorage.setItem(ctx.v65Key, prevV65Raw);
+      } catch {}
+      throw Error('클라우드 연구 적용 실패(원본 복원됨): ' + (e?.message || String(e)));
+    }
+
+    return {
+      ok: true,
+      status: 'pulled',
+      revision: remoteRow.revision,
+      sha256: remoteRow.sha256,
+      workspaceCount: Object.keys(remoteRow.unpacked.v65Store?.workspaces || {}).length,
+      legacyProjectCount: Object.keys(remoteRow.unpacked.v13Obj.projects || {}).length,
+      checkpointId: cp.checkpoint.id,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // 7. Lazy Terminal UI (Mounted ONLY on [data-page="research"])
   // ---------------------------------------------------------------------------
   let mounted = false;
@@ -931,13 +1840,17 @@
 
     const provClass = prov.isPrimaryFiling ? 'fi65-pill-fact' : 'fi65-pill-warn';
     const provText = prov.isPrimaryFiling
-      ? `공시 원자료 검증됨 (${prov.rceptNo})`
+      ? `공시 신원 검증됨 (${prov.rceptNo})`
       : (prov.status === 'NON_PRIMARY_DEMO' ? '가상/샘플 데이터 (실공시 아님)' : '출처 미검증');
+    const evTiers = summarizeEvidenceTiers(ws);
+    const histCheck = verifyForecastHistoryIntegrity(companyKey);
 
     badgesEl.innerHTML = `
       <span class="fi65-pill ${provClass}">${esc(provText)}</span>
-      <span class="fi65-pill fi65-pill-assump">가정 분리 모드</span>
-      <span class="fi65-pill">${esc(prov.name)} · ${esc(prov.currency || '—')}</span>
+      <span class="fi65-pill fi65-pill-verified">VERIFIED ${evTiers.verified}</span>
+      <span class="fi65-pill fi65-pill-declared">DECLARED ${evTiers.declared}</span>
+      <span class="fi65-pill ${evTiers.unverified > 0 ? 'fi65-pill-warn' : ''}">UNVERIFIED ${evTiers.unverified}</span>
+      <span class="fi65-pill ${histCheck.ok ? 'fi65-pill-fact' : 'fi65-pill-warn'}">${histCheck.ok ? '이력 무결성 정상' : '이력 변조 경고'}</span>
     `;
 
     if (activeTab === 'thesis') {
@@ -973,6 +1886,7 @@
         </div>
       `;
       document.getElementById('fi65SaveThesis')?.addEventListener('click', () => {
+        const live = getLiveContext();
         const res = upsertThesis(companyKey, {
           stance: document.getElementById('fi65Stance')?.value,
           summary: document.getElementById('fi65Summary')?.value,
@@ -991,7 +1905,7 @@
           provenanceStatus: prov.status,
           rceptNo: prov.rceptNo,
           dataQualityGrade: prov.dataQualityGrade,
-        });
+        }, { rows: live.rows, meta: live.info });
         const stEl = document.getElementById('fi65Status');
         if (stEl) {
           stEl.className = res.ok ? 'notice' : 'notice error';
@@ -1039,10 +1953,14 @@
       const hist = ws?.valuationHistory || [];
       bodyEl.innerHTML = `
         <div class="fi65-card">
-          <h4>가치평가 변경 이력 (Valuation History · 최대 ${MAX_HISTORY}건)</h4>
+          <h4>가치평가·예측 이력 &amp; 클라우드 동기화 (최대 ${MAX_HISTORY}건)</h4>
           <div class="fi65-actions">
+            <button type="button" id="fi65SyncCheckBtn">동기화 조회</button>
+            <button type="button" id="fi65SyncPushBtn">클라우드 저장</button>
+            <button type="button" id="fi65SyncPullBtn">클라우드 불러오기</button>
             <button type="button" id="fi65ExportBtn">V65 JSON 내보내기</button>
           </div>
+          <p class="muted">예측 이력: ${(ws?.forecastHistory || []).length}건 · 가치평가 이력: ${hist.length}건 · 무결성: ${histCheck.ok ? 'PASS' : 'FAIL (' + esc(histCheck.issues.join('; ')) + ')'} · 복구 지점: ${listRecoveryCheckpoints().length}건</p>
           <div class="tablewrap">
             <table>
               <thead><tr><th>시각</th><th>시나리오</th><th>출처 상태</th><th>WACC</th><th>EV(억)</th><th>지분가치(억)</th><th>주당가치</th></tr></thead>
@@ -1051,13 +1969,36 @@
           </div>
         </div>
       `;
-      document.getElementById('fi65ExportBtn')?.addEventListener('click', () => {
-        const json = exportWorkspaceJson();
+      const setSyncStatus = (msg, err = false) => {
         const stEl = document.getElementById('fi65Status');
         if (stEl) {
-          stEl.className = 'notice';
-          stEl.textContent = `V65 백업 직렬화 완료 (${json.length} bytes · ${FORMAT})`;
+          stEl.className = err ? 'notice error' : 'notice';
+          stEl.textContent = msg;
         }
+      };
+      document.getElementById('fi65SyncCheckBtn')?.addEventListener('click', async () => {
+        try {
+          const r = await inspectCloudSync();
+          setSyncStatus(`동기화 상태: ${r.kind} · 원격 Rev ${r.remoteRevision ?? '—'} · V65 ${r.localWorkspaceCount}/${r.remoteWorkspaceCount}개`);
+        } catch (e) { setSyncStatus(e?.message || String(e), true); }
+      });
+      document.getElementById('fi65SyncPushBtn')?.addEventListener('click', async () => {
+        try {
+          const r = await pushCloudSync();
+          setSyncStatus(r.ok ? `클라우드 저장 완료 · Rev ${r.revision}` : r.error, !r.ok);
+          if (r.ok) renderPanel();
+        } catch (e) { setSyncStatus(e?.message || String(e), true); }
+      });
+      document.getElementById('fi65SyncPullBtn')?.addEventListener('click', async () => {
+        try {
+          const r = await pullCloudSync();
+          setSyncStatus(r.ok ? `클라우드 불러오기 완료 · Rev ${r.revision} (V65 ${r.workspaceCount}개)` : r.error, !r.ok);
+          if (r.ok) renderPanel();
+        } catch (e) { setSyncStatus(e?.message || String(e), true); }
+      });
+      document.getElementById('fi65ExportBtn')?.addEventListener('click', () => {
+        const json = exportWorkspaceJson();
+        setSyncStatus(`V65 백업 직렬화 완료 (${json.length} bytes · ${FORMAT})`);
       });
     }
   }
@@ -1071,8 +2012,12 @@
     version: VERSION,
     format: FORMAT,
     storageKey,
+    recoveryKey,
     makeCompanyKey,
+    verifyFilingIdentity,
+    verifyFilingIdentityRemote,
     validateEvidence,
+    summarizeEvidenceTiers,
     verifyProvenance,
     loadStore,
     saveStore,
@@ -1087,9 +2032,23 @@
     compareScenarios,
     recordActual,
     computeForecastVsActual,
+    recordForecastSnapshot,
+    getForecastHistory,
+    verifyForecastHistoryIntegrity,
     recordValuationSnapshot,
     getValuationHistory,
     diffValuationSnapshots,
+    sync: {
+      packEnvelope,
+      unpackEnvelope,
+      classifySync,
+      inspectCloudSync,
+      pushCloudSync,
+      pullCloudSync,
+      saveRecoveryCheckpoint,
+      listRecoveryCheckpoints,
+      restoreRecoveryCheckpoint,
+    },
     onPageFlush,
     renderPanel,
   };

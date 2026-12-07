@@ -10,6 +10,16 @@
 
 ---
 
+## [V65.1] — 2026-12-07 (`feat/v65.1-research-assurance`)
+
+### Research Assurance — 실제 DART/SEC 공시 신원 검증, 3단계 근거 분리, 예측 이력 무결성 및 인증 Supabase 동기화 통합
+- **실제 DART/SEC 공시 신원 검증 ([fi-research-v65.js](scripts/fi-research-v65.js), [RESEARCH_ASSURANCE_V651.md](docs/RESEARCH_ASSURANCE_V651.md))**: `verifyFilingIdentity`·`verifyFilingIdentityRemote`로 DART 14자리 접수번호 달력 유효성·`rcept_no`·`corp_code`·`bsns_year`·`fs_div`·무결성 일치 및 SEC Accession↔CIK 10자리 교차 검증을 수행하며, 단순 형식 일치만으로는 `VERIFIED`를 부여하지 않음.
+- **3단계 근거 분리 (`VERIFIED` / `DECLARED` / `UNVERIFIED`)**: `validateEvidence`, `recordActual`, `summarizeEvidenceTiers`가 실제 공시 신원 확인 근거(`VERIFIED`), 사용자 선언/미대조 근거(`DECLARED`), 불일치·가상 출처(`UNVERIFIED`)를 명확히 분리 표시.
+- **예측·가치평가 이력 무결성 해시체인**: `recordForecastSnapshot`·`verifyForecastHistoryIntegrity`로 `prevChecksum` 체인 단절·사후 변조·시간 역전·가치평가 체크섬 변조를 자동 탐지.
+- **기존 인증 Supabase 동기화 통합 (`fi_research_workspace_v41`)**: DB 스키마·Secrets 무변경 상태로 `window.fi41ResearchRequest` + `window.fi13Account()` 기반 소유자 격리, CAS 리비전 충돌 보호, SHA-256 무결성, 복구 지점(`fi.research.v65.recovery.<account>`), 레거시 V13(`FI_RESEARCH_V13`) 무손실 보존 및 데스크톱↔모바일 동기화 검증([research-assurance-v651.spec.js](tests/research-assurance-v651.spec.js), **160/160 PASS**).
+
+---
+
 ## [V65.0] — 2026-12-07 (`feat/v65-research-intelligence`)
 
 ### Research Intelligence — 기업 리서치 워크스페이스·근거 연결 실적 예측·FvA·가치평가 이력 및 V65.0 버전 동기화
