@@ -651,12 +651,16 @@
     let transport = options.transport || null;
     if (options.proxyBaseUrl) {
       baseUrl = String(options.proxyBaseUrl).replace(/\/+$/, '');
-      if (!transport) transport = /\/functions\/v1\/fi-api$/i.test(baseUrl) ? 'post' : 'get';
+      if (!transport) transport = /\/functions\/v1\/fi-api(?:-sec)?$/i.test(baseUrl) ? 'post' : 'get';
+    } else if (cfg && typeof cfg.secApiBaseUrl === 'string' && cfg.secApiBaseUrl.trim()) {
+      baseUrl = cfg.secApiBaseUrl.trim().replace(/\/+$/, '');
+      if (!transport) transport = /\/functions\/v1\/fi-api(?:-sec)?$/i.test(baseUrl) ? 'post' : 'get';
     } else if (cfg && typeof cfg.apiBaseUrl === 'string' && cfg.apiBaseUrl.trim()) {
       baseUrl = cfg.apiBaseUrl.trim().replace(/\/+$/, '');
-      if (!transport) transport = /\/functions\/v1\/fi-api$/i.test(baseUrl) ? 'post' : 'get';
+      if (!transport) transport = /\/functions\/v1\/fi-api(?:-sec)?$/i.test(baseUrl) ? 'post' : 'get';
     } else if (cfg && typeof cfg.url === 'string' && cfg.url.trim()) {
-      baseUrl = cfg.url.trim().replace(/\/+$/, '') + '/functions/v1/fi-api';
+      // Dedicated standalone SEC Edge Function (`fi-api-sec`), leaving production `fi-api` & DART untouched
+      baseUrl = cfg.url.trim().replace(/\/+$/, '') + '/functions/v1/fi-api-sec';
       if (!transport) transport = 'post';
     }
     const apiKey = options.apiKey || (cfg && typeof cfg.key === 'string' ? cfg.key.trim() : '') || null;
