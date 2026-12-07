@@ -415,16 +415,136 @@
     return days >= 65 && days <= 115;
   }
 
+  const ANNUAL_FORM_LIST = ['10-K', '10-K/A', '20-F', '20-F/A'];
+  const QUARTERLY_FORM_LIST = ['10-Q', '10-Q/A'];
+
+  /**
+   * Selects a single coherent fiscal period (`fiscalEndDate`, `forms`, `fp`, `fy`, `accessionNumber`)
+   * from point-in-time `submissionsJson` and `factsJson` BEFORE normalization, preventing
+   * cross-filing / 10-Q-vs-10-K / comparative-period mixing without bypassing validation.
+   */
+  function resolveCoherentFiscalPeriod(factsJson, submissionsJson, opts) {
+    const options = opts || {};
+    const wantFp = options.fp ? String(options.fp).toUpperCase() : (options.periodType === 'Q' ? 'Q' : 'FY');
+    const isQuarterly = options.periodType === 'Q' || /^Q[1-4]$/i.test(wantFp);
+    const defaultForms = options.forms || (isQuarterly ? QUARTERLY_FORM_LIST : ANNUAL_FORM_LIST);
+    const targetFy = options.fy !== undefined && options.fy !== null ? Number(options.fy) : null;
+
+    if (isIsoDate(options.fiscalEndDate)) {
+      return {
+        ok: true,
+        fiscalEndDate: options.fiscalEndDate,
+        fiscalYear: targetFy !== null ? targetFy : Number(options.fiscalEndDate.slice(0, 4)),
+        fp: wantFp,
+        forms: defaultForms,
+        source: 'explicit_fiscal_end_date',
+      };
+    }
+
+    const allFacts = flattenCompanyFacts(factsJson);
+    const pitFacts = filterFactsPointInTime(allFacts, {
+      forms: defaultForms,
+      asOfDate: options.asOfDate,
+      asOfTimestamp: options.asOfTimestamp,
+      strictAcceptanceTimestamp: options.strictAcceptanceTimestamp,
+      acceptanceMap: options.acceptanceMap,
+    });
+
+    // Build set of end dates that actually have coherent primary facts (flow + balance sheet or primary revenue/assets)
+    const endCoverage = new Map();
+    const flowTags = new Set([].concat(CANONICAL_TAG_MAP.rev.tags, CANONICAL_TAG_MAP.net.tags, CANONICAL_TAG_MAP.ocf.tags));
+    const bsTags = new Set([].concat(CANONICAL_TAG_MAP.assets.tags, CANONICAL_TAG_MAP.liab.tags, CANONICAL_TAG_MAP.equityParent.tags, CANONICAL_TAG_MAP.equityTotal.tags));
+
+    for (let i = 0; i < pitFacts.length; i++) {
+      const f = pitFacts[i];
+      if (!isIsoDate(f.end)) continue;
+      if (isQuarterly) {
+        if (flowTags.has(f.tag) && !isQuarterDuration(f)) continue;
+      } else {
+        if (flowTags.has(f.tag) && !isFullYearDuration(f)) continue;
+      }
+      let cov = endCoverage.get(f.end);
+      if (!cov) {
+        cov = { flow: 0, bs: 0, total: 0 };
+        endCoverage.set(f.end, cov);
+      }
+      if (flowTags.has(f.tag)) cov.flow++;
+      if (bsTags.has(f.tag)) cov.bs++;
+      cov.total++;
+    }
+
+    // 1) Prefer authoritative `reportDate` from point-in-time `submissionsJson` matching requested form/FY
+    if (submissionsJson) {
+      const subParsed = parseSubmissions(submissionsJson, {
+        forms: defaultForms,
+        asOfDate: options.asOfDate,
+        asOfTimestamp: options.asOfTimestamp,
+      });
+      if (subParsed && subParsed.ok && Array.isArray(subParsed.filings) && subParsed.filings.length) {
+        const candidates = subParsed.filings.filter((fl) => {
+          if (!isIsoDate(fl.reportDate)) return false;
+          if (targetFy !== null && fl.fiscalYear !== targetFy) return false;
+          return true;
+        });
+        // Prefer latest filing whose reportDate has both flow & BS facts, then any facts, then latest filing reportDate
+        const bestBoth = candidates.find((fl) => {
+          const c = endCoverage.get(fl.reportDate);
+          return c && c.flow > 0 && c.bs > 0;
+        });
+        const bestAny = bestBoth || candidates.find((fl) => {
+          const c = endCoverage.get(fl.reportDate);
+          return c && c.total > 0;
+        }) || candidates[0];
+        if (bestAny) {
+          return {
+            ok: true,
+            fiscalEndDate: bestAny.reportDate,
+            fiscalYear: bestAny.fiscalYear,
+            fp: wantFp,
+            forms: defaultForms,
+            accessionNumber: bestAny.accessionNumber,
+            form: bestAny.form,
+            source: 'submissions_report_date',
+          };
+        }
+      }
+    }
+
+    // 2) Fallback: derive latest coherent end date from factsJson itself
+    const endDates = Array.from(endCoverage.keys())
+      .filter((d) => targetFy === null || Number(d.slice(0, 4)) === targetFy)
+      .sort((a, b) => b.localeCompare(a));
+    const bestFactEnd = endDates.find((d) => {
+      const c = endCoverage.get(d);
+      return c && c.flow > 0 && c.bs > 0;
+    }) || endDates[0] || null;
+
+    if (!bestFactEnd) {
+      return { ok: false, error: 'NO_COHERENT_FISCAL_PERIOD', fiscalEndDate: null, forms: defaultForms };
+    }
+    return {
+      ok: true,
+      fiscalEndDate: bestFactEnd,
+      fiscalYear: Number(bestFactEnd.slice(0, 4)),
+      fp: wantFp,
+      forms: defaultForms,
+      source: 'companyfacts_latest_coherent',
+    };
+  }
+
   function filterFactsPointInTime(allFacts, opts) {
     const options = opts || {};
-    const allowedForms = new Set(options.forms || DEFAULT_FORMS);
+    const targetFp = options.fp ? String(options.fp).toUpperCase() : null;
+    const isQuarterly = options.periodType === 'Q' || (targetFp && /^Q[1-4]$/i.test(targetFp));
+    const defaultForms = targetFp === 'FY' && !options.forms ? ANNUAL_FORM_LIST : DEFAULT_FORMS;
+    const allowedForms = new Set(options.forms || defaultForms);
     const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
     const asOfTimestamp = isIsoTimestamp(options.asOfTimestamp) ? options.asOfTimestamp : null;
     const strictAcceptanceTimestamp = options.strictAcceptanceTimestamp === true;
     const acceptanceMap = (options.acceptanceMap && typeof options.acceptanceMap === 'object') ? options.acceptanceMap : null;
     const targetFy = options.fy !== undefined && options.fy !== null ? Number(options.fy) : null;
-    const targetFp = options.fp ? String(options.fp).toUpperCase() : null;
     const targetEnd = isIsoDate(options.fiscalEndDate) ? options.fiscalEndDate : null;
+    const targetEndMs = targetEnd ? Date.parse(targetEnd) : NaN;
 
     return allFacts.filter((f) => {
       if (allowedForms.size && !allowedForms.has(f.form)) return false;
@@ -451,9 +571,19 @@
       } else if (asOfDate) {
         if (!isIsoDate(f.filed) || f.filed > asOfDate) return false;
       }
-      if (targetFy !== null && f.fy !== null && f.fy !== targetFy) return false;
-      if (targetFp && f.fp && String(f.fp).toUpperCase() !== targetFp) return false;
-      if (targetEnd && f.end && f.end !== targetEnd) return false;
+      if (targetEnd) {
+        // Cover-page EntityCommonStockSharesOutstanding is typically reported 10-40 days after FY end
+        if (f.tag === 'EntityCommonStockSharesOutstanding' && isIsoDate(f.end) && Number.isFinite(targetEndMs)) {
+          const diffDays = (Date.parse(f.end) - targetEndMs) / 86400000;
+          if (diffDays < 0 || diffDays > 45) return false;
+        } else if (f.end && f.end !== targetEnd) {
+          return false;
+        }
+      } else {
+        if (targetFy !== null && f.fy !== null && f.fy !== targetFy) return false;
+        if (targetFp && !isQuarterly && f.fp && String(f.fp).toUpperCase() !== targetFp) return false;
+        if (isQuarterly && targetFp && /^Q[1-4]$/i.test(targetFp) && f.fp && String(f.fp).toUpperCase() !== targetFp) return false;
+      }
       return true;
     });
   }
@@ -546,7 +676,10 @@
         if (winner.currency) currencies.add(winner.currency);
         if (winner.accountingStandard) standards.add(winner.accountingStandard);
         if (winner.form) formsSeen.add(winner.form);
-        if (winner.end && (!latestEndDate || winner.end > latestEndDate)) latestEndDate = winner.end;
+        const isCoverShare = k === 'shares' || k === 'sharesActualEnding';
+        if (!options.fiscalEndDate && !isCoverShare && winner.end && (!latestEndDate || winner.end > latestEndDate)) {
+          latestEndDate = winner.end;
+        }
         if (winner.filed && (!latestFiledDate || winner.filed > latestFiledDate)) {
           latestFiledDate = winner.filed;
           primaryAccn = winner.accn;
@@ -569,7 +702,7 @@
       entityName,
       fiscalYear: options.fy !== undefined && options.fy !== null
         ? Number(options.fy)
-        : (isIsoDate(latestEndDate) ? Number(latestEndDate.slice(0, 4)) : null),
+        : ((selectedFacts.rev && selectedFacts.rev.fy) || (selectedFacts.assets && selectedFacts.assets.fy) || (isIsoDate(latestEndDate) ? Number(latestEndDate.slice(0, 4)) : null)),
       fiscalPeriod: options.fp || (selectedFacts.rev && selectedFacts.rev.fp) || (selectedFacts.assets && selectedFacts.assets.fp) || null,
       fiscalEndDate: latestEndDate,
       filedDate: latestFiledDate,
@@ -961,19 +1094,28 @@
       return factsRes;
     }
 
-    const parsed = parseCompanyFacts(factsRes.data, {
+    const coherent = resolveCoherentFiscalPeriod(factsRes.data, subRes.data, {
       asOfDate: options.asOfDate,
       asOfTimestamp: options.asOfTimestamp,
       fy: options.fy,
       fp: options.fp || 'FY',
+      periodType: options.periodType,
+      fiscalEndDate: options.fiscalEndDate,
+      forms: options.forms,
     });
+    const effectiveOpts = {
+      asOfDate: options.asOfDate,
+      asOfTimestamp: options.asOfTimestamp,
+      fy: coherent.ok ? coherent.fiscalYear : options.fy,
+      fp: options.fp || 'FY',
+      periodType: options.periodType,
+      fiscalEndDate: coherent.ok ? coherent.fiscalEndDate : options.fiscalEndDate,
+      forms: coherent.ok ? coherent.forms : options.forms,
+    };
+
+    const parsed = parseCompanyFacts(factsRes.data, effectiveOpts);
     const normalized = (window.fi701Norm && typeof window.fi701Norm.normalizeSecStatement === 'function')
-      ? window.fi701Norm.normalizeSecStatement(factsRes.data, subRes.data, {
-          asOfDate: options.asOfDate,
-          asOfTimestamp: options.asOfTimestamp,
-          fy: options.fy,
-          fp: options.fp || 'FY',
-        })
+      ? window.fi701Norm.normalizeSecStatement(factsRes.data, subRes.data, effectiveOpts)
       : null;
 
     uiState.loading = false;
@@ -1108,7 +1250,7 @@
     panel.style.cssText = 'margin-top:12px;padding:14px;max-width:100%;box-sizing:border-box;overflow-x:hidden;';
     panel.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 & 회계 정규화 (SEC EDGAR · V70.2.2)</div>' +
+      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 & 회계 정규화 (SEC EDGAR · V70.2.3)</div>' +
       '<span style="font-size:11px;color:var(--t3,#64748b);">10-K/10-Q · XBRL · Point-in-Time · 정규화</span>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
@@ -1176,6 +1318,7 @@
     parseSubmissions,
     flattenCompanyFacts,
     parseCompanyFacts,
+    resolveCoherentFiscalPeriod,
     selectPointInTimeFacts: parseCompanyFacts,
     toCanonicalRows,
     fetchViaProxy,

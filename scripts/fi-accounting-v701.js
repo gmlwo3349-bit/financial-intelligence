@@ -265,10 +265,20 @@
       }
     }
 
-    const parsed = window.fi70Sec.parseCompanyFacts(factsJson, {
-      ...options,
-      acceptanceMap,
-    });
+    let effectiveOpts = { ...options, acceptanceMap };
+    if (submissionsJson && !options.fiscalEndDate && options.autoSelectCoherentPeriod !== false && typeof window.fi70Sec.resolveCoherentFiscalPeriod === 'function') {
+      const coherent = window.fi70Sec.resolveCoherentFiscalPeriod(factsJson, submissionsJson, effectiveOpts);
+      if (coherent && coherent.ok && coherent.fiscalEndDate) {
+        effectiveOpts = {
+          ...effectiveOpts,
+          fiscalEndDate: coherent.fiscalEndDate,
+          forms: options.forms || coherent.forms,
+          fy: options.fy !== undefined ? options.fy : coherent.fiscalYear,
+        };
+      }
+    }
+
+    const parsed = window.fi70Sec.parseCompanyFacts(factsJson, effectiveOpts);
     if (!parsed || !parsed.ok) return { ok: false, error: parsed ? parsed.error : 'PARSE_FAILED' };
 
     const m = parsed.metrics;
