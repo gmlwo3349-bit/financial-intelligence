@@ -133,15 +133,21 @@
     const eq = analyzed?.a?.equity?.v ?? null;
     const ocf = analyzed?.a?.ocf?.v ?? null;
 
-    // Strict denominator validity: never divide by <= 0 or impute 0
+    // Strict denominator validity & NO OCF-as-FCF confusion:
+    // ocfMarginPct = OCF / Revenue; fcfMarginPct computed ONLY when CAPEX is actually supplied (never substitutes OCF for FCF)
+    const capexRaw = F(marketOverrides.capex) ? Math.abs(marketOverrides.capex) : null;
+    const fcfRaw = F(ocf) && F(capexRaw) ? ocf - capexRaw : null;
     const revenueGrowthPct = F(rev) && F(prevRev) && prevRev > 0 ? ((rev - prevRev) / prevRev) * 100 : null;
     const ebitMarginPct = safeRatioPct(op, rev);
     const roePct = safeRatioPct(net, eq);
-    const fcfMarginPct = safeRatioPct(ocf, rev);
+    const ocfMarginPct = safeRatioPct(ocf, rev);
+    const fcfMarginPct = safeRatioPct(fcfRaw, rev);
 
     const fs = String(meta.fs || prov?.fs || '').trim().toUpperCase();
     const currency = String(meta.currency || prov?.currency || '').trim().toUpperCase();
-    const accountingStandard = String(meta.accountingStandard || (currency === 'KRW' ? 'K-IFRS' : (currency === 'USD' ? 'US-GAAP' : 'IFRS'))).trim().toUpperCase();
+    // Never infer accountingStandard from currency (e.g. foreign 20-F issuers report USD under IFRS, not US-GAAP)
+    const rawStd = String(meta.accountingStandard || '').trim().toUpperCase();
+    const accountingStandard = VALID_STANDARDS.has(rawStd) ? rawStd : null;
     const fiscalYear = Number(meta.year || meta.fiscalYear || prov?.year);
 
     const peer = {
@@ -160,6 +166,7 @@
         revenueGrowthPct,
         ebitMarginPct,
         roePct,
+        ocfMarginPct,
         fcfMarginPct,
         roicPct: F(marketOverrides.roicPct) ? marketOverrides.roicPct : null,
         capexToRevenuePct: F(marketOverrides.capexToRevenuePct) ? marketOverrides.capexToRevenuePct : null,
@@ -238,9 +245,15 @@
         if (gapDays !== null && gapDays > maxFiscalDateGapDays) {
           reasons.push(`FISCAL_END_DATE_GAP_EXCEEDED(${Math.round(gapDays)}d > ${maxFiscalDateGapDays}d)`);
         }
+      } else if (opts.requireFiscalEndDate === true && tEndDate && !pEndDate) {
+        reasons.push('MISSING_FISCAL_END_DATE');
       }
-      if (VALID_FS.has(tFs) && pFs && pFs !== tFs) {
-        reasons.push(`CONSOLIDATION_MISMATCH(${pFs} vs ${tFs})`);
+      if (VALID_FS.has(tFs)) {
+        if (!pFs) reasons.push('MISSING_CONSOLIDATION_BASIS');
+        else if (pFs !== tFs) reasons.push(`CONSOLIDATION_MISMATCH(${pFs} vs ${tFs})`);
+      }
+      if (opts.requireVerifiedProvenance === true && p.verificationStatus !== 'VERIFIED') {
+        reasons.push(`UNVERIFIED_PEER_PROVENANCE(${p.verificationStatus || 'NONE'})`);
       }
       if (!pCur || pCur !== tCur) {
         reasons.push(`CURRENCY_MISMATCH(${pCur || 'NONE'} vs ${tCur})`);
@@ -707,11 +720,13 @@
           </label>
         </div>
         <div class="fi65-actions">
+          <button type="button" id="fi69SyncActiveTargetBtn">현재 공시 타깃 반영</button>
           <button type="button" id="fi69SectorSummaryBtn">업종 KPI 체계</button>
           <button type="button" id="fi69AddRiskBtn">근거 리스크 추가</button>
           <button type="button" id="fi69ExportReportBtn">산업 보고서 HTML 생성</button>
         </div>
         <div id="fi69Out" class="notice" role="status">피어 데이터를 추가하면 KPI 표·백분위 차트·박스플롯·경쟁 매트릭스가 갱신됩니다.</div>
+        <div id="fi69ExportLinks" class="muted" style="margin:6px 0;"></div>
         <div id="fi69TerminalBody"></div>
       </div>
     `;
@@ -719,6 +734,19 @@
 
     document.getElementById('fi69SectorSelect')?.addEventListener('change', (e) => {
       uiState.sector = e.target.value;
+      renderTerminalBody();
+    });
+    document.getElementById('fi69SyncActiveTargetBtn')?.addEventListener('click', () => {
+      const rows = typeof data !== 'undefined' && Array.isArray(data) ? data : [];
+      const curInfo = typeof info !== 'undefined' && info ? info : {};
+      const out = document.getElementById('fi69Out');
+      const imp = importPeerFromFiling(rows, { ...curInfo, accountingStandard: curInfo.accountingStandard || 'K-IFRS' });
+      if (!imp.ok) {
+        if (out) { out.className = 'notice error'; out.textContent = imp.error; }
+        return;
+      }
+      uiState.target = imp.peer;
+      if (out) { out.className = 'notice'; out.textContent = `활성 공시 타깃 반영 완료: ${imp.peer.name} (FY${imp.peer.fiscalYear || '—'} · ${imp.peer.fs || '—'} · ${imp.peer.currency || '—'})`; }
       renderTerminalBody();
     });
     document.getElementById('fi69SectorSummaryBtn')?.addEventListener('click', () => {
@@ -741,6 +769,12 @@
       renderTerminalBody();
       const html = renderIndustryReportHtml(uiState.lastReport);
       const out = document.getElementById('fi69Out');
+      const linksEl = document.getElementById('fi69ExportLinks');
+      if (html && linksEl) {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        linksEl.innerHTML = `<a id="fi69DownloadHtmlLink" href="${url}" download="FI_INDUSTRY_REPORT_${esc(uiState.target?.code || 'EXPORT')}.html">산업 보고서 HTML 다운로드 (${html.length} bytes)</a>`;
+      }
       if (out) { out.className = 'notice'; out.textContent = `산업 보고서 HTML 생성 완료 (${html.length} bytes · A4 인쇄 지원)`; }
     });
 

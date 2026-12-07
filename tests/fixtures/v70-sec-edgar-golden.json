@@ -1,0 +1,513 @@
+{
+  "schema": "FI_SEC_V70_GOLDEN_FIXTURE_1",
+  "description": "Audited FY2024 SEC EDGAR 10-K filings for Apple, Microsoft, Alphabet, and JPMorgan in official SEC submissions and companyfacts JSON structure, plus an illustrative 10-K/A amendment entry for point-in-time asOfDate verification.",
+  "tickers": {
+    "0": { "cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc." },
+    "1": { "cik_str": 789019, "ticker": "MSFT", "title": "MICROSOFT CORP" },
+    "2": { "cik_str": 1652044, "ticker": "GOOGL", "title": "Alphabet Inc." },
+    "3": { "cik_str": 19617, "ticker": "JPM", "title": "JPMORGAN CHASE & CO" }
+  },
+  "companies": {
+    "AAPL": {
+      "cik": "0000320193",
+      "ticker": "AAPL",
+      "entityName": "Apple Inc.",
+      "sector": "non_financial",
+      "expected": {
+        "fiscalYear": 2024,
+        "fiscalEndDate": "2024-09-28",
+        "filedDate": "2024-11-01",
+        "accessionNumber": "0000320193-24-000123",
+        "accountingStandard": "US-GAAP",
+        "currency": "USD",
+        "rev": 391035000000,
+        "op": 123216000000,
+        "net": 93736000000,
+        "assets": 364980000000,
+        "liab": 308030000000,
+        "equity": 56950000000,
+        "ocf": 118254000000,
+        "capex": 9447000000,
+        "shares": 15116786000
+      },
+      "submissions": {
+        "cik": "0000320193",
+        "name": "Apple Inc.",
+        "tickers": ["AAPL"],
+        "sic": "3571",
+        "sicDescription": "ELECTRONIC COMPUTERS",
+        "fiscalYearEnd": "0928",
+        "filings": {
+          "recent": {
+            "accessionNumber": ["0000320193-24-000123", "0000320193-24-000081"],
+            "filingDate": ["2024-11-01", "2024-08-02"],
+            "reportDate": ["2024-09-28", "2024-06-29"],
+            "form": ["10-K", "10-Q"],
+            "primaryDocument": ["aapl-20240928.htm", "aapl-20240629.htm"]
+          }
+        }
+      },
+      "companyfacts": {
+        "cik": 320193,
+        "entityName": "Apple Inc.",
+        "facts": {
+          "us-gaap": {
+            "RevenueFromContractWithCustomerExcludingAssessedTax": {
+              "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+              "units": {
+                "USD": [
+                  { "start": "2023-10-01", "end": "2024-09-28", "val": 391035000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01", "frame": "CY2024" },
+                  { "start": "2024-03-31", "end": "2024-06-29", "val": 85777000000, "accn": "0000320193-24-000081", "fy": 2024, "fp": "Q3", "form": "10-Q", "filed": "2024-08-02", "frame": "CY2024Q2" }
+                ]
+              }
+            },
+            "OperatingIncomeLoss": {
+              "label": "Operating Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2023-10-01", "end": "2024-09-28", "val": 123216000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "NetIncomeLoss": {
+              "label": "Net Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2023-10-01", "end": "2024-09-28", "val": 93736000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "Assets": {
+              "label": "Assets",
+              "units": {
+                "USD": [
+                  { "end": "2024-09-28", "val": 364980000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "Liabilities": {
+              "label": "Liabilities",
+              "units": {
+                "USD": [
+                  { "end": "2024-09-28", "val": 308030000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "StockholdersEquity": {
+              "label": "Stockholders' Equity",
+              "units": {
+                "USD": [
+                  { "end": "2024-09-28", "val": 56950000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "NetCashProvidedByUsedInOperatingActivities": {
+              "label": "Net Cash Provided by Operating Activities",
+              "units": {
+                "USD": [
+                  { "start": "2023-10-01", "end": "2024-09-28", "val": 118254000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "PaymentsToAcquirePropertyPlantAndEquipment": {
+              "label": "Payments to Acquire Property, Plant, and Equipment",
+              "units": {
+                "USD": [
+                  { "start": "2023-10-01", "end": "2024-09-28", "val": 9447000000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            },
+            "CommonStockSharesOutstanding": {
+              "label": "Common Stock, Shares, Outstanding",
+              "units": {
+                "shares": [
+                  { "end": "2024-09-28", "val": 15116786000, "accn": "0000320193-24-000123", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-11-01" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "MSFT": {
+      "cik": "0000789019",
+      "ticker": "MSFT",
+      "entityName": "MICROSOFT CORP",
+      "sector": "non_financial",
+      "expected": {
+        "fiscalYear": 2024,
+        "fiscalEndDate": "2024-06-30",
+        "filedDate": "2024-07-30",
+        "accessionNumber": "0000950170-24-087843",
+        "usesFilingAgent": true,
+        "accountingStandard": "US-GAAP",
+        "currency": "USD",
+        "rev": 245122000000,
+        "op": 109433000000,
+        "net": 88136000000,
+        "assets": 512163000000,
+        "liab": 243686000000,
+        "equity": 268477000000,
+        "ocf": 118548000000,
+        "capex": 44477000000,
+        "shares": 7434000000
+      },
+      "submissions": {
+        "cik": "0000789019",
+        "name": "MICROSOFT CORP",
+        "tickers": ["MSFT"],
+        "sic": "7372",
+        "sicDescription": "SERVICES-PREPACKAGED SOFTWARE",
+        "fiscalYearEnd": "0630",
+        "filings": {
+          "recent": {
+            "accessionNumber": ["0000950170-24-087843"],
+            "filingDate": ["2024-07-30"],
+            "reportDate": ["2024-06-30"],
+            "form": ["10-K"],
+            "primaryDocument": ["msft-20240630.htm"]
+          }
+        }
+      },
+      "companyfacts": {
+        "cik": 789019,
+        "entityName": "MICROSOFT CORP",
+        "facts": {
+          "us-gaap": {
+            "RevenueFromContractWithCustomerExcludingAssessedTax": {
+              "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+              "units": {
+                "USD": [
+                  { "start": "2023-07-01", "end": "2024-06-30", "val": 245122000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "OperatingIncomeLoss": {
+              "label": "Operating Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2023-07-01", "end": "2024-06-30", "val": 109433000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "NetIncomeLoss": {
+              "label": "Net Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2023-07-01", "end": "2024-06-30", "val": 88136000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "Assets": {
+              "label": "Assets",
+              "units": {
+                "USD": [
+                  { "end": "2024-06-30", "val": 512163000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "Liabilities": {
+              "label": "Liabilities",
+              "units": {
+                "USD": [
+                  { "end": "2024-06-30", "val": 243686000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "StockholdersEquity": {
+              "label": "Stockholders' Equity",
+              "units": {
+                "USD": [
+                  { "end": "2024-06-30", "val": 268477000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "NetCashProvidedByUsedInOperatingActivities": {
+              "label": "Net Cash Provided by Operating Activities",
+              "units": {
+                "USD": [
+                  { "start": "2023-07-01", "end": "2024-06-30", "val": 118548000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "PaymentsToAcquirePropertyPlantAndEquipment": {
+              "label": "Payments to Acquire Property, Plant, and Equipment",
+              "units": {
+                "USD": [
+                  { "start": "2023-07-01", "end": "2024-06-30", "val": 44477000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            },
+            "CommonStockSharesOutstanding": {
+              "label": "Common Stock, Shares, Outstanding",
+              "units": {
+                "shares": [
+                  { "end": "2024-06-30", "val": 7434000000, "accn": "0000950170-24-087843", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2024-07-30" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "GOOGL": {
+      "cik": "0001652044",
+      "ticker": "GOOGL",
+      "entityName": "Alphabet Inc.",
+      "sector": "non_financial",
+      "expected": {
+        "fiscalYear": 2024,
+        "fiscalEndDate": "2024-12-31",
+        "filedDate": "2025-02-05",
+        "accessionNumber": "0001652044-25-000014",
+        "accountingStandard": "US-GAAP",
+        "currency": "USD",
+        "rev": 350018000000,
+        "op": 112390000000,
+        "net": 100118000000,
+        "assets": 450256000000,
+        "liab": 125172000000,
+        "equity": 325084000000,
+        "ocf": 125299000000,
+        "capex": 52535000000,
+        "shares": 12211000000
+      },
+      "submissions": {
+        "cik": "0001652044",
+        "name": "Alphabet Inc.",
+        "tickers": ["GOOGL", "GOOG"],
+        "sic": "7370",
+        "sicDescription": "SERVICES-COMPUTER PROGRAMMING, DATA PROCESSING, ETC.",
+        "fiscalYearEnd": "1231",
+        "filings": {
+          "recent": {
+            "accessionNumber": ["0001652044-25-000014"],
+            "filingDate": ["2025-02-05"],
+            "reportDate": ["2024-12-31"],
+            "form": ["10-K"],
+            "primaryDocument": ["goog-20241231.htm"]
+          }
+        }
+      },
+      "companyfacts": {
+        "cik": 1652044,
+        "entityName": "Alphabet Inc.",
+        "facts": {
+          "us-gaap": {
+            "RevenueFromContractWithCustomerExcludingAssessedTax": {
+              "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 350018000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "OperatingIncomeLoss": {
+              "label": "Operating Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 112390000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "NetIncomeLoss": {
+              "label": "Net Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 100118000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "Assets": {
+              "label": "Assets",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 450256000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "Liabilities": {
+              "label": "Liabilities",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 125172000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "StockholdersEquity": {
+              "label": "Stockholders' Equity",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 325084000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "NetCashProvidedByUsedInOperatingActivities": {
+              "label": "Net Cash Provided by Operating Activities",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 125299000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "PaymentsToAcquirePropertyPlantAndEquipment": {
+              "label": "Payments to Acquire Property, Plant, and Equipment",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 52535000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            },
+            "CommonStockSharesOutstanding": {
+              "label": "Common Stock, Shares, Outstanding",
+              "units": {
+                "shares": [
+                  { "end": "2024-12-31", "val": 12211000000, "accn": "0001652044-25-000014", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-05" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "JPM": {
+      "cik": "0000019617",
+      "ticker": "JPM",
+      "entityName": "JPMORGAN CHASE & CO",
+      "sector": "financial",
+      "expected": {
+        "fiscalYear": 2024,
+        "fiscalEndDate": "2024-12-31",
+        "filedDate": "2025-02-14",
+        "accessionNumber": "0000019617-25-000270",
+        "accountingStandard": "US-GAAP",
+        "currency": "USD",
+        "rev": 177556000000,
+        "op": null,
+        "net": 58471000000,
+        "assets": 4002814000000,
+        "liab": 3658056000000,
+        "equity": 344758000000,
+        "ocf": -42012000000,
+        "capex": null,
+        "shares": 2797600000
+      },
+      "submissions": {
+        "cik": "0000019617",
+        "name": "JPMORGAN CHASE & CO",
+        "tickers": ["JPM"],
+        "sic": "6021",
+        "sicDescription": "NATIONAL COMMERCIAL BANKS",
+        "fiscalYearEnd": "1231",
+        "filings": {
+          "recent": {
+            "accessionNumber": ["0000019617-25-000270"],
+            "filingDate": ["2025-02-14"],
+            "reportDate": ["2024-12-31"],
+            "form": ["10-K"],
+            "primaryDocument": ["jpm-20241231.htm"]
+          }
+        }
+      },
+      "companyfacts": {
+        "cik": 19617,
+        "entityName": "JPMORGAN CHASE & CO",
+        "facts": {
+          "us-gaap": {
+            "RevenuesNetOfInterestExpense": {
+              "label": "Total Net Revenue (Net of Interest Expense)",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 177556000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "NetIncomeLoss": {
+              "label": "Net Income (Loss)",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": 58471000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "Assets": {
+              "label": "Assets",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 4002814000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "Liabilities": {
+              "label": "Liabilities",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 3658056000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "StockholdersEquity": {
+              "label": "Stockholders' Equity",
+              "units": {
+                "USD": [
+                  { "end": "2024-12-31", "val": 344758000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "NetCashProvidedByUsedInOperatingActivities": {
+              "label": "Net Cash Provided by Operating Activities",
+              "units": {
+                "USD": [
+                  { "start": "2024-01-01", "end": "2024-12-31", "val": -42012000000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            },
+            "CommonStockSharesOutstanding": {
+              "label": "Common Stock, Shares, Outstanding",
+              "units": {
+                "shares": [
+                  { "end": "2024-12-31", "val": 2797600000, "accn": "0000019617-25-000270", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-14" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "amendmentScenario": {
+    "description": "Synthetic 10-K/A amendment test for point-in-time asOfDate verification (clearly labeled synthetic).",
+    "submissions": {
+      "cik": "0009999999",
+      "name": "SYNTHETIC AMENDMENT CORP",
+      "tickers": ["SYNA"],
+      "fiscalYearEnd": "1231",
+      "filings": {
+        "recent": {
+          "accessionNumber": ["0009999999-25-000050", "0009999999-25-000010"],
+          "filingDate": ["2025-04-15", "2025-02-20"],
+          "reportDate": ["2024-12-31", "2024-12-31"],
+          "form": ["10-K/A", "10-K"],
+          "primaryDocument": ["syna-20241231a.htm", "syna-20241231.htm"]
+        }
+      }
+    },
+    "companyfacts": {
+      "cik": 9999999,
+      "entityName": "SYNTHETIC AMENDMENT CORP",
+      "facts": {
+        "us-gaap": {
+          "Revenues": {
+            "label": "Revenues",
+            "units": {
+              "USD": [
+                { "start": "2024-01-01", "end": "2024-12-31", "val": 1000000000, "accn": "0009999999-25-000010", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-20" },
+                { "start": "2024-01-01", "end": "2024-12-31", "val": 985000000, "accn": "0009999999-25-000050", "fy": 2024, "fp": "FY", "form": "10-K/A", "filed": "2025-04-15" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

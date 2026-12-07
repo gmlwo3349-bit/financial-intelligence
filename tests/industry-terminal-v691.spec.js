@@ -43,6 +43,7 @@ test.describe('V69.1 Industry Terminal — Strict Comparability, SVG Charts, Ris
         fiscalEndDate: '2025-12-31',
         fs: 'CFS',
         currency: 'KRW',
+        accountingStandard: 'K-IFRS',
         source: 'Open DART 실데이터',
       });
       const impZeroDen = ind.importPeerFromFiling(zr, {
@@ -52,6 +53,7 @@ test.describe('V69.1 Industry Terminal — Strict Comparability, SVG Charts, Ris
         fiscalEndDate: '2025-12-31',
         fs: 'CFS',
         currency: 'KRW',
+        accountingStandard: 'K-IFRS',
         source: 'Open DART 실데이터',
       });
 

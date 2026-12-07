@@ -1,6 +1,6 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V69.1`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V70.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
 **모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V65.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
@@ -76,13 +76,13 @@
 - [x] **V68.0 Professional Reporting (`e6bf9ad`, PR #23 병합 완료)**: 6종 근거 연결 전문 보고서(`scripts/fi-report-v68.js`, `window.fi68Report`)·A4 인쇄/PDF 출력·임의 결론 금지, V67 단위·비보간·시장출처·GAAP 라벨 보완, `V68.0` 동기화 및 208/208 Playwright CI 확장([PROFESSIONAL_REPORTING_V68.md](docs/PROFESSIONAL_REPORTING_V68.md))
 - [x] **V68.1 Reporting Assurance (`d6e9496`, PR #24 병합 완료)**: `gatherLiveContext` 실엔진 연동 + 기업/기간/통화 정합성 격리, 보고서 스냅샷 이력 & `SHA-256` 변조 탐지, A4 한국어 PDF 페이지네이션, 6종 E2E UI 검증, Flaky 2건 수정 및 `V68.1` 동기화, 220/220 Playwright CI 확장([REPORTING_ASSURANCE_V681.md](docs/REPORTING_ASSURANCE_V681.md))
 - [x] **V69.0 Industry Intelligence (`ba3ea99`, PR #25 병합 완료)**: 업종 KPI·피어 벤치마킹·R-7 백분위·밸류에이션 분포·경쟁지위·사이클·리스크·근거 연결 산업 보고서(`scripts/fi-industry-v69.js`, `window.fi69Industry`), Python 50자리 Decimal 독립 검증, V68.1 4대 보완(구 DOM 차단·출처 메타·결산일·스냅샷 동기화) 및 `V69.0` 동기화, 232/232 Playwright CI 확장([INDUSTRY_INTELLIGENCE_V69.md](docs/INDUSTRY_INTELLIGENCE_V69.md))
-- [x] **V69.1 Industry Terminal (`feat/v69.1-industry-terminal`)**: 타깃 자가 제외·연결/별도(`CFS`/`OFS`)·결산일 차이·분모 유효성·검증 공시 임포트(`importPeerFromFiling`), 인터랙티브 KPI 표·SVG 백분위 차트·밸류에이션 박스플롯·경쟁지위 매트릭스·리스크 레지스터·A4 보고서 출력, `fi_research_workspace_v41` 인증 클라우드 동기화(`v69Industry`) 및 244/244 Playwright CI 확장([INDUSTRY_TERMINAL_V691.md](docs/INDUSTRY_TERMINAL_V691.md))
+- [x] **V69.1 Industry Terminal (`62858e9`, PR #26 병합 완료)**: 타깃 자가 제외·연결/별도(`CFS`/`OFS`)·결산일 차이·분모 유효성·검증 공시 임포트(`importPeerFromFiling`), 인터랙티브 KPI 표·SVG 백분위 차트·밸류에이션 박스플롯·경쟁지위 매트릭스·리스크 레지스터·A4 보고서 출력, `fi_research_workspace_v41` 인증 클라우드 동기화(`v69Industry`) 및 244/244 Playwright CI 확장([INDUSTRY_TERMINAL_V691.md](docs/INDUSTRY_TERMINAL_V691.md))
 
 ---
 
-## Phase 5. 글로벌 공시·회계 정규화·글로벌 가치평가 및 FI–PI 통합 로드맵 (`V70.0–V72.0` · 계획됨 / 미구현)
+## Phase 5. 글로벌 공시·회계 정규화·글로벌 가치평가 및 FI–PI 통합 로드맵 (`V70.0–V72.0`)
 
-- [ ] **V70.0 SEC EDGAR Integration (미구현)**: 미국 상장기업 10-K/10-Q/20-F XBRL Company Facts 조회 연동, CIK/Accession(Submitter vs Issuer) 실신원 검증, 비12월 결산일·분기/TTM 파싱 및 읽기 전용 프록시 경계 수립.
+- [x] **V70.0 Global Financial Data Intelligence (`feat/v70-global-financial-data`)**: SEC EDGAR Ticker/CIK 검색·Submissions·Company Facts·원본 XBRL 팩트·비12월 결산일·정정공시(`10-K/A`) Point-in-Time 출처 추적(`scripts/fi-sec-v70.js`, `window.fi70Sec`), 읽기 전용 인증 프록시 참조 소스(`supabase/functions/fi-api/sec-edgar-proxy.ts`, 승인 전 운영 미배포), Apple/Microsoft/Alphabet/JPMorgan FY2024 감사 공시 검증, V69.1 6대 보완 및 256/256 Playwright CI 확장([GLOBAL_FINANCIAL_DATA_V70.md](docs/GLOBAL_FINANCIAL_DATA_V70.md))
 - [ ] **V70.1 Global Accounting Normalization (미구현)**: K-IFRS vs US-GAAP vs IFRS 계정 체계 매핑(리스·R&D 자산화·재고자산 LIFO/FIFO·퇴직급여·영업이익 정의 차이 조정), 비교가능성 정규화 감사 추적 및 비보간 원칙 유지.
 - [ ] **V71.0 Global Valuation (미구현)**: 다통화 DCF/WACC(통화별 무위험이자율·ERP·국가위험프리미엄 CRP 정합성), 크로스보더 글로벌 피어 멀티플 비교, 환율 기준일·변환 일관성 검증 및 Python/Excel 골든 대사.
 - [ ] **V72.0 FI–PI Integration (미구현)**: Financial Intelligence(기업·가치·리스크·모의감사·보고서)와 Portfolio Intelligence(포트폴리오 비중·리스크·리밸런싱) 간 버전 관리된 읽기 전용 스키마 브릿지 및 계정 격리 연동.
