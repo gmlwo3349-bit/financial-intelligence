@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V70.2.3** (Coherent Fiscal Period Selection — 기본 SEC 기업 선택 시 `submissions.reportDate` 기반 일관 회계기간 선선택 · 10-Q/비교기간 혼입 방지 · 커버페이지 주식수 보존 · Fail-Closed 검증 유지) |
-| `main` 최신 커밋 | `35b9507` (PR #32 `fix/v70.2.2-sec-search-ui` 병합 완료, 2026-12-07) |
-| 활성 작업 브랜치 | `fix/v70.2.3-coherent-fiscal-period` (`35b9507` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V70.2.3 일관 회계기간 선택 핫픽스 검증 모드** — 기존 `fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경 보존 |
+| 운영 기준 버전 | **V71.0** (Global Research — 미국 SEC EDGAR 다년도 재무제표·비율·추세 기존 FI 엔진 통합 · 회계/통화/출처/NCI/Cash CAPEX 엄격 통제 · 샘플 오염 차단) |
+| `main` 최신 커밋 | `b54f099` (PR #33 `fix/v70.2.3-coherent-fiscal-period` 병합 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `feat/v71.0-global-research` (`b54f099` 기준 분기, PR 검토 대기 — 미병합) |
+| 운영 모드 | **V71.0 Global Research 통합 PR 검증 모드** — 기존 `fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경 보존 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **304건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **312건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -40,12 +40,13 @@
   - **`scripts/fi-industry-v69.js`** (**V69.0/V69.1/V70.0 Industry Intelligence**: 6개 업종 KPI, 동일 연도·통화·회계기준 피어 비교, OCF/FCF 분리, 통화 기반 회계기준 추측 제거, 연결/별도·결산일·출처 검증 가드, 활성 기업 타깃 연동, HTML Blob 보고서 출력, `window.fi69Industry`, `defer`)
   - **`scripts/fi-sec-v70.js`** (**V70.0/V70.1 Global Financial Data Intelligence**: SEC EDGAR Ticker/CIK 검색→기업 선택→인증 프록시 워크플로, Submissions/Company Facts, `acceptanceDateTime` 기반 Point-in-Time, Rate Limiting·TTL 캐시·재시도, `window.fi70Sec`, `defer`)
   - **`scripts/fi-accounting-v701.js`** (**V70.1 Global Accounting Normalization**: DART/SEC 재무제표 정규화, 분기/YTD/TTM 산출, 통화·단위 표준화, 지배자본/비지배지분(NCI) 분리, 기말실제/가중평균 주식수 분리, 현금/비현금 CAPEX 분리, 교차공시 비교감사, `window.fi701Norm`, `defer`)
+  - **`scripts/fi-global-research-v71.js`** (**V71.0 Global Research**: 미국 SEC EDGAR 다년도 재무제표·비율·CAGR·출처 메타데이터 기존 FI 엔진 통합, 복수 통화/미확인 NCI/비현금 CAPEX 차단, 샘플 데이터 오염 방지 `verifyNoSampleContamination`, `window.fi71Global`, `defer`)
   - **`supabase/functions/fi-api/index.ts` & `sec-edgar-proxy.ts`** (**V70.2 참조 소스 전용 — 운영 미배포**: 기존 `fi-api` 5개 DART `POST { path, params }` 라우터 보존 + 인증 `/api/sec/*` 통합, Rate Limiter·TTL 캐시·재시도, 격리 배포/인증 스모크/롤백 가이드 [SEC_PRODUCTION_READINESS_V702.md](docs/SEC_PRODUCTION_READINESS_V702.md))
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json` (`70.2.3`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `package.json` (`71.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`, `tests/fixtures/v661-audit-golden.json`, `tests/fixtures/v67-ma-golden.json`, `tests/fixtures/v69-industry-golden.json`, `tests/fixtures/v70-sec-edgar-golden.json`, `tests/fixtures/v701-accounting-normalization-golden.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`, `tests/sec-production-readiness-v702.spec.js`, `tests/sec-search-ui-v7022.spec.js`, `tests/sec-coherent-period-v7023.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`, `tests/sec-edgar-v70.spec.js`, `tests/accounting-normalization-v701.spec.js`, `tests/sec-production-readiness-v702.spec.js`, `tests/sec-search-ui-v7022.spec.js`, `tests/sec-coherent-period-v7023.spec.js`, `tests/global-research-v71.spec.js`
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`, `scripts/validation/v67_ma_reference_models.py`, `docs/validation/FI_V67_MA_Reference_Workbook.xlsx`, `scripts/validation/v69_industry_reference.py`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:

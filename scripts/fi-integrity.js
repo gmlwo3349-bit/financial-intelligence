@@ -14,6 +14,15 @@
   return Number.isFinite(n)?n:NaN;
  }
 
+ function parseIsoDate(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')))return null;
+  const y=Number(iso.slice(0,4)),m=Number(iso.slice(5,7)),d=Number(iso.slice(8,10));
+  if(y<1990||m<1||m>12||d<1||d>31)return null;
+  const dt=new Date(Date.UTC(y,m-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==m-1||dt.getUTCDate()!==d)return null;
+  return {iso,utcMs:dt.getTime(),year:y};
+ }
+
  function parseReceiptDate(rcp){
   if(!/^\d{14}$/.test(String(rcp||'')))return null;
   const y=Number(rcp.slice(0,4)),m=Number(rcp.slice(4,6)),d=Number(rcp.slice(6,8));
@@ -49,7 +58,7 @@
    if(Number.isNaN(curAmt)||Number.isNaN(prevAmt))malformedAmounts++;
    const rcp=String(r.rcept_no||'').trim();
    if(rcp){
-    if(/^\d{14}$/.test(rcp))receipts.add(rcp);
+    if(/^\d{14}$/.test(rcp)||/^\d{10}-\d{2}-\d{6}$/.test(rcp))receipts.add(rcp);
     else invalidReceipts.push(rcp);
    }
   }
@@ -106,12 +115,15 @@
   const fs=String(meta.fs||info?.fs||'').trim();
   const year=String(meta.year||info?.year||'').trim();
   const isRealDart=source.includes('Open DART');
-  const provenanceValid=Boolean(source)&&(!isRealDart||(Boolean(latestReceipt)&&['CFS','OFS'].includes(fs)&&/^\d{4}$/.test(year)));
+  const isRealSec=source.includes('SEC EDGAR');
+  const provenanceValid=Boolean(source)&&(!isRealDart||(Boolean(latestReceipt)&&['CFS','OFS'].includes(fs)&&/^\d{4}$/.test(year)))&&(!isRealSec||(Boolean(latestReceipt)&&/^\d{4}$/.test(year)));
   if(isRealDart&&!latestReceipt)issues.push({code:'MISSING_DART_RECEIPT',severity:'warn',message:'실데이터 공시 접수번호(14자리 rcept_no) 누락'});
+  if(isRealSec&&!latestReceipt)issues.push({code:'MISSING_SEC_ACCESSION',severity:'warn',message:'SEC 공시 접수번호(accessionNumber) 누락'});
 
   const refDate=meta.now!==undefined?new Date(meta.now):new Date();
   const refMs=Number.isFinite(refDate.getTime())?refDate.getTime():Date.now();
-  const parsedReceipt=parseReceiptDate(latestReceipt);
+  const secFiledIso=meta.filedDate||list.find(r=>r&&typeof r.filedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.filedDate))?.filedDate||null;
+  const parsedReceipt=parseReceiptDate(latestReceipt)||(isRealSec?parseIsoDate(secFiledIso):null);
   let ageDays=null,isStale=false,freshnessStatus='접수일 미확인',filingYearDelta=null,filingLagNote='접수일 미확인';
   if(parsedReceipt){
    ageDays=Math.floor((refMs-parsedReceipt.utcMs)/86400000);
