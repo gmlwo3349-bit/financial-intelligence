@@ -10,6 +10,15 @@
 
 ---
 
+## [V66.0] — 2026-12-07 (`feat/v66-audit-intelligence`)
+
+### Audit Intelligence — KSA/ISA 통합 교육용 모의감사 워크플로, V65.1 SEC Submitter-CIK 수정 & V66.0 동기화
+- **통합 교육용 모의감사 엔진 ([fi-audit-v66.js](scripts/fi-audit-v66.js), `window.fi66Audit`, [AUDIT_INTELLIGENCE_V66.md](docs/AUDIT_INTELLIGENCE_V66.md))**: KICPA/금융위원회 회계감사기준서(KSA) 및 IAASB ISA 원전(제230·240·315 Revised 2019·320·330·450·500·530호)에 따라 **중요성(`computeMateriality`) → 주장·RMM(`buildRmmAssessment`) → 대응 감사절차(`planProcedures`, ISA 330.18/330.21) → 시드 표본감사(`designSample`, MUS/층화) → 감사증거(`evaluateEvidence`, V65.1 공시 신원 연계) → `BigInt` 왜곡표시 집계(`aggregateMisstatements`, 후보 vs 확정 미수정 절대 합산 금지) → 감사조서(`assembleWorkingPaper` + `SHA-256` 해시 + 필수 교육용 면책 고지)**를 단일 워크플로로 통합.
+- **V65.1 SEC Accession Submitter-CIK 오탐 수정 & 체크섬 한계 문서화 ([fi-research-v65.js](scripts/fi-research-v65.js), [RESEARCH_ASSURANCE_V651.md](docs/RESEARCH_ASSURANCE_V651.md))**: SEC Accession 앞 10자리가 공시 대행사(Submitter) CIK일 수 있음을 반영해 발행기업(Issuer) CIK와 다를 때 오탐하지 않고 실제 SEC 레지스트리/원자료의 발행기업 CIK와 대조하도록 수정. FNV-1a 32-bit의 비암호학적 한계와 SHA-256의 클라이언트 저장소 한계를 명시.
+- **V66.0 버전·캐시 버스팅 동기화**: `index.html`, `manifest.webmanifest`, `package.json`, `package-lock.json`을 `V66.0` / `?v=66.0` / `66.0.0`으로 동기화하고 [audit-intelligence-v66.spec.js](tests/audit-intelligence-v66.spec.js)(12건) 추가해 **172/172 PASS** 검증(기존 엔진·저장소 키·PWA 정체성·Supabase DB/Secrets 무변경).
+
+---
+
 ## [V65.1] — 2026-12-07 (`feat/v65.1-research-assurance`)
 
 ### Research Assurance — 실제 DART/SEC 공시 신원 검증, 3단계 근거 분리, 예측 이력 무결성 및 인증 Supabase 동기화 통합

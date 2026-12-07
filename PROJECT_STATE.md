@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V65.1** (Research Assurance — 실제 DART/SEC 공시 신원 검증 · 3단계 근거 분리 · 예측 이력 해시체인 · 인증 Supabase 동기화 통합) |
-| `main` 최신 커밋 | `020f361` (PR #18 `V65.0 Research Intelligence` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
-| 활성 작업 브랜치 | `feat/v65.1-research-assurance` (`020f361` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V65.1 Research Assurance 검증 및 동기화 통합 모드** — 기존 V57.0–V65.0 엔진·저장소 키·UI·Supabase DB/Secrets 무변경 보존 |
+| 운영 기준 버전 | **V66.0** (Audit Intelligence — KSA/ISA 통합 교육용 모의감사 워크플로 · V65.1 SEC submitter-CIK 수정 · V66.0 버전 동기화) |
+| `main` 최신 커밋 | `95add85` (PR #19 `V65.1 Research Assurance` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `feat/v66-audit-intelligence` (`95add85` 기준 분기, PR 검토 대기 — 미병합) |
+| 운영 모드 | **V66.0 Audit Intelligence 확장 및 검증 모드** — 기존 V57.0–V65.1 엔진·저장소 키·UI·Supabase DB/Secrets 무변경 보존 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **160건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **172건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -34,15 +34,16 @@
   - `scripts/fi-advanced.js` (V62.0 Piotroski F-Score·확장 DCF 민감도·감사 추적 계산 분해·시나리오 요인 분해 `window.fi62Advanced`, `defer`)
   - `scripts/fi-valuation-v63.js` (V63.0 Valuation Intelligence: Hamada Beta, FCFF/WACC & Exit TV, $K_e$ 직접 FCFE, 피어 필터 상대가치, Reverse DCF, 상관 Cholesky Seeded Monte Carlo, 업종 적합성, 임의 평균 없는 모형 대사, `window.fi63Valuation`, `defer`)
   - **`scripts/fi-research-v65.js`** (**V65.0 Research Intelligence**: 기업 리서치 워크스페이스, 투자 논리, 1차 공시 출처 검증·허위 데이터 방지, 근거 연결 매출 드라이버·5Y 실적 예측, V64 검증 엔진 재사용 시나리오 평가, Forecast-vs-Actual 추적, 가치평가 이력·Diff, 계정 격리 저장소 `fi.research.v65.<scope>`, `window.fi65Research`, `defer`)
+  - **`scripts/fi-audit-v66.js`** (**V66.0 Audit Intelligence**: KSA/ISA 230·240·315·320·330·450·500·530 기반 통합 교육용 모의감사 워크플로 — 중요성·주장·RMM·감사절차·시드 표본·증거·`BigInt` 후보/확정 분리 왜곡표시·감사조서·SHA-256 해시, `window.fi66Audit`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json` (`65.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `package.json` (`66.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `.github/pull_request_template.md`, `.gitignore`
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `docs/AUDIT_INTELLIGENCE_V66.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
@@ -61,7 +62,8 @@
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 · V64 공개공시 · V65/V65.1 리서치 CI** | **구현됨 (V65.1 확장)** | Chromium + WebKit, PC·모바일 **160/160 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V64 공개공시 4사 + Python 50자리 Decimal + Excel OOXML 196수식 대사, V65 12건 + V65.1 공시 신원·이력 무결성·데스크톱↔모바일 동기화 12건 통과) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 · V64 공개공시 · V65/V65.1 리서치 · V66 모의감사 CI** | **구현됨 (V66.0 확장)** | Chromium + WebKit, PC·모바일 **172/172 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V64 공개공시 4사 + Python 50자리 Decimal + Excel OOXML 196수식 대사, V65/V65.1 24건 + V66 모의감사 12건 통과) |
+| **V66.0 Audit Intelligence (KSA/ISA 통합 교육용 모의감사)** | **구현됨 (V66.0)** | `scripts/fi-audit-v66.js`(`window.fi66Audit`, 교육용 모의감사 전용): KSA/ISA 230·240·315(Revised 2019)·320·330·450·500·530 통합 워크플로(중요성·주장·RMM·감사절차·시드 표본·증거·`BigInt` 후보/확정 분리 왜곡표시·SHA-256 감사조서), V65.1 SEC submitter-CIK 수정 및 체크섬 한계 문서화, `V66.0` 버전/캐시버스팅 동기화 ([AUDIT_INTELLIGENCE_V66.md](docs/AUDIT_INTELLIGENCE_V66.md)) |
 | **V65.1 Research Assurance (공시 신원 · 근거 분리 · 이력 무결성 · Supabase 동기화)** | **구현됨 (V65.1)** | `scripts/fi-research-v65.js`(`version: 65.1.0`): 실제 DART/SEC 공시 신원 검증(`verifyFilingIdentity`/`verifyFilingIdentityRemote`), `VERIFIED`/`DECLARED`/`UNVERIFIED` 3단계 근거 분리(`summarizeEvidenceTiers`), 예측 이력 해시체인·변조 탐지(`recordForecastSnapshot`/`verifyForecastHistoryIntegrity`), 기존 `fi_research_workspace_v41` 인증 동기화 통합(`sync.inspectCloudSync`/`pushCloudSync`/`pullCloudSync`, CAS·SHA-256·복구 지점·레거시 V13 무손실·계정 격리) ([RESEARCH_ASSURANCE_V651.md](docs/RESEARCH_ASSURANCE_V651.md)) |
 | **V65.0 Research Intelligence (기업 리서치 워크스페이스)** | **구현됨 (V65.0)** | `scripts/fi-research-v65.js`(`window.fi65Research`, `research` 페이지 지연 마운트): 1차 공시 출처 검증(`PRIMARY_FILING`/`NON_PRIMARY_DEMO`/`UNVERIFIED`)·허위 근거 차단, 투자 논리, 근거 연결 매출 드라이버(`unallocatedResidual` 명시)·5Y 실적 예측(주식수 결측 시 `EPS=null`), V64 검증 엔진 재사용 시나리오 평가(금융업 FCFF 차단·`blendedTarget` 금지), Forecast-vs-Actual(`MAE`/`MAPE`/`biasPct`/`hitRate5Pct`), 가치평가 이력·Diff, 계정 격리 저장소 `fi.research.v65.<scope>` 및 `V65.0` 버전/캐시버스팅 동기화 ([RESEARCH_INTELLIGENCE_V65.md](docs/RESEARCH_INTELLIGENCE_V65.md)) |
 | **V64.0 공개 공시 기반 금융모형 독립 검증** | **구현됨 (V64.0)** | 삼성전자(FY25 K-IFRS)·Apple·Microsoft·Alphabet·JPMorgan(FY24 SEC 10-K) 감사 공시 기준 회계항등식·비율·DuPont·Piotroski·Altman·Beneish·DCF/FCFF/FCFE/Hamada/Comps/Reverse/Seeded MC/금융업 차단·DDM/PBR 전 항목 허용오차 내 일치 ([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)) |
