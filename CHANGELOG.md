@@ -10,6 +10,19 @@
 
 ---
 
+## [V71.0] — 2026-12-08 (`feat/v71.0-global-research`)
+
+### Global Research — 미국 SEC EDGAR 재무제표·비율·다년도 추세 기존 FI 엔진 통합
+- **신규 무빌드 모듈 ([fi-global-research-v71.js](scripts/fi-global-research-v71.js), `window.fi71Global`)**: SEC EDGAR 다년도 연간 공시(`10-K`/`10-K/A`/`20-F`/`20-F/A`, 최대 5개년, Point-in-Time 준수)를 추출(`extractSecHistoricalSeries`)하고 정규화 재무제표·비율·CAGR·출처 메타데이터를 기존 FI 엔진(기업 개요·재무제표·공통형/추세형·5개년 추세·심층 분석·Piotroski F-Score·KRW 가치평가 가드)에 통합(`integrateSecCompany`, `window.fi71Bridge`).
+- **엄격한 회계·통화·출처 통제 및 샘플 오염 차단**:
+  - 연도 간 복수 통화 혼재 시 비교 전기 금액(`frmtrm_amount`)·증감률·CAGR 자동 차단(암묵적 환율 변환 금지).
+  - 미확인 비지배지분(`UNKNOWN_NCI_UNRECONCILED`) 시 지배자본을 총자본으로 대체하지 않고 `equity` 결측 유지(ROE/부채비율 임의 산출 금지).
+  - 현금 CAPEX(`capexCash`)만 `ppe`에 매핑(비현금 CAPEX 분리), 누락 계정 0 보간 금지, SEC EDGAR 원문 링크(`https://www.sec.gov/Archives/edgar/data/...`) 및 `fi623Integrity` SEC 접수번호(`0000000000-00-000000`)·제출일 검증 지원([fi-integrity.js](scripts/fi-integrity.js)).
+  - SEC 기업 로드 시 가상 샘플(`가상 제조기업 A`/`가상 데이터`) 완전 제거 및 오염 검증(`verifyNoSampleContamination`), 정규화 실패 시 fail-closed 차단, DART/샘플 전환 시 역오염 방지.
+- **V71.0 동기화 & CI**: `V71.0` / `?v=71.0` / `71.0.0` 동기화, [fi-sec-v70.js](scripts/fi-sec-v70.js) US-GAAP/IFRS 보조 태그 확장 및 [global-research-v71.spec.js](tests/global-research-v71.spec.js)(8건) 추가(기존 Open DART·Supabase·`fi-api`·`fi-api-sec` 무변경).
+
+---
+
 ## [V70.2.3] — 2026-12-07 (`fix/v70.2.3-coherent-fiscal-period`)
 
 ### Coherent Fiscal Period Selection — 기본 기업 선택 `MIXED_FISCAL_END_DATES` 해결 (회계 검증 우회 없음)

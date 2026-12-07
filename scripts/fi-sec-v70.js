@@ -153,6 +153,80 @@
       unitKind: 'shares',
       tags: ['WeightedAverageNumberOfDilutedSharesOutstanding'],
     },
+    ca: {
+      label: '유동자산 (Current Assets)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['AssetsCurrent', 'CurrentAssets'],
+    },
+    cl: {
+      label: '유동부채 (Current Liabilities)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['LiabilitiesCurrent', 'CurrentLiabilities'],
+    },
+    cash: {
+      label: '현금및현금성자산 (Cash & Equivalents)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: [
+        'CashAndCashEquivalentsAtCarryingValue',
+        'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents',
+        'CashAndCashEquivalents',
+      ],
+    },
+    inv: {
+      label: '재고자산 (Inventories)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['InventoryNet', 'InventoryFinishedGoods', 'Inventories'],
+    },
+    ltDebt: {
+      label: '비유동부채 (Noncurrent Liabilities)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['LiabilitiesNoncurrent', 'NoncurrentLiabilities', 'LongTermDebtNoncurrent', 'LongTermDebt'],
+    },
+    cogs: {
+      label: '매출원가 (Cost of Revenue)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['CostOfGoodsAndServicesSold', 'CostOfRevenue', 'CostOfGoodsSold', 'CostOfSales'],
+    },
+    grossProfit: {
+      label: '매출총이익 (Gross Profit)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['GrossProfit'],
+    },
+    interest: {
+      label: '이자비용 (Interest Expense)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['InterestExpense', 'InterestExpenseDebt', 'FinanceCosts'],
+    },
+    icf: {
+      label: '투자활동현금흐름 (Investing Cash Flow)',
+      sj_div: 'CF',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['NetCashProvidedByUsedInInvestingActivities', 'CashFlowsFromUsedInInvestingActivities'],
+    },
+    fcf: {
+      label: '재무활동현금흐름 (Financing Cash Flow)',
+      sj_div: 'CF',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['NetCashProvidedByUsedInFinancingActivities', 'CashFlowsFromUsedInFinancingActivities'],
+    },
   };
 
   function padCik10(raw) {
@@ -945,6 +1019,7 @@
     lastSearch: [],
     lastParsed: null,
     lastNormalized: null,
+    lastIntegration: null,
     lastStatus: '',
     lastError: '',
     loading: false,
@@ -1122,11 +1197,22 @@
     uiState.loadingMessage = '';
     uiState.lastParsed = parsed;
     uiState.lastNormalized = normalized;
+    uiState.lastIntegration = null;
     uiState.lastError = (normalized && !normalized.ok) ? ('회계 정규화 검증 차단: ' + normalized.error) : '';
+    if (normalized && normalized.ok && options.applyToFi !== false && window.fi71Global && typeof window.fi71Global.integrateSecCompany === 'function') {
+      uiState.lastIntegration = window.fi71Global.integrateSecCompany(factsRes.data, subRes.data, {
+        ...effectiveOpts,
+        ticker: options.ticker || (normalized.entity && normalized.entity.ticker) || null,
+        parsed,
+        normalized,
+      });
+    } else if (normalized && !normalized.ok && window.fi71Global && typeof window.fi71Global.markBlocked === 'function') {
+      window.fi71Global.markBlocked({ cik: cik10, error: normalized.error });
+    }
     uiState.lastStatus = 'SEC 프록시 조회 완료 (캐시: ' + (factsRes.cached ? 'HIT' : 'MISS') + ')';
     const panel = mountPanel();
     if (panel) renderPanelBody(panel);
-    return { ok: true, cik: cik10, parsed, normalized, cached: Boolean(factsRes.cached) };
+    return { ok: true, cik: cik10, parsed, normalized, integration: uiState.lastIntegration, cached: Boolean(factsRes.cached) };
   }
 
   function configureProxy(cfg) {
@@ -1166,6 +1252,7 @@
         (uiState.lastSearch.length ? '<button id="fi70SecBackBtn" type="button" class="btn" style="padding:3px 8px;font-size:11px;">검색 결과로</button>' : '') +
         '</div>' +
         (uiState.lastError ? '<div id="fi70SecError" role="alert" style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(220,38,38,.1);color:#b91c1c;font-size:11px;">' + esc(uiState.lastError) + '</div>' : '') +
+        (uiState.lastIntegration && uiState.lastIntegration.ok ? '<div id="fi71GlobalBadge" role="status" style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(22,163,74,.1);color:#166534;font-size:11px;">✓ FI 전체 엔진 반영 완료 (개요·재무제표·비율·' + esc(uiState.lastIntegration.validYearsCount) + '개년 추세·심층분석 · 통화: ' + esc(uiState.lastIntegration.currency || '—') + ' · 기준: ' + esc(uiState.lastIntegration.accountingStandard || '미확인') + ')</div>' : '') +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px;">' +
         '<div>매출: <b>' + esc(fmtMoney(m.rev, p.currency)) + '</b></div>' +
         '<div>영업이익: <b>' + esc(fmtMoney(m.op, p.currency)) + '</b></div>' +
