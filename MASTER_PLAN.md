@@ -66,6 +66,8 @@
 - [x] **V62.0 고급 재무·민감도 분석 (`d25a736`, PR #8 병합)**: Piotroski F-Score(결측 0점 보간 금지), 확장 DCF 민감도(마진×CAPEX/운전자본 5×5 + Tornado), 감사 추적 계산 분해 JSON 및 시나리오 요인 분해
 - [x] **V62.3 Operational Assurance (`6508abc`, PR #12 병합 완료)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
 - [x] **V63.0 Valuation Intelligence (`606e6dd`, PR #13 병합 완료 — 기능 동결 기준선)**: `scripts/fi-valuation-v63.js`(`window.fi63Valuation`), FCFF/WACC vs FCFE/$K_e$ 일관성, Hamada Beta 무레버리지/재레버리지(+선택 Blume), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 투명 공개), 업종 적합성 및 임의 평균 없는 모형 대사, 정상 공시 접수연도(`0/+1/+2+`) 구분([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))
+- [x] **V63.1 Production Assurance (`d98a0ac`, PR #16 병합 완료)**: PR #15 파비콘 회귀 수정(`tests/terminal-v622.spec.js`), 4-MCP 규칙 반영([AGENTS.md](AGENTS.md)), 운영 읽기 전용 확인 vs 미검증 범위 분리([SECURITY.md](SECURITY.md))
+- [x] **V64.0 Financial Model Validation (`feat/v64-financial-model-validation`)**: 삼성전자(FY25 K-IFRS) · AAPL/MSFT/GOOGL/JPM(FY24 SEC 10-K) 감사 공시 기반 50자리 Python `Decimal` + 196수식 Excel `.xlsx` 교차 검증, 허용오차(`T0`–`T3`) 및 한계 문서화([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)), 136/136 Playwright CI 확장(기존 엔진·UI·Supabase 무변경)
 
 ---
 

@@ -1,0 +1,1153 @@
+{
+  "meta": {
+    "schema": "FI_VALIDATION_FIXTURE_V64",
+    "version": "V64.0",
+    "precision": "50-digit Decimal",
+    "origin": "Audited public filings (Samsung K-IFRS Global IR PDF; AAPL/MSFT/GOOGL/JPM SEC EDGAR 10-K XBRL)",
+    "generatedBy": "scripts/validation/v64_reference_models.py",
+    "tolerances": {
+      "T0_EXACT": 0,
+      "T1_RATIO_ABS": 1e-09,
+      "T1_VALUE_ABS": 1e-06,
+      "T2_UI_4DP": 5e-05,
+      "T3_ITERATIVE": 0.0001
+    }
+  },
+  "filings": {
+    "samsung": {
+      "name": "삼성전자 (Samsung Electronics Co., Ltd.)",
+      "ticker": "005930.KS",
+      "corpCode": "00126380",
+      "sector": "nonfinancial",
+      "fs": "CFS",
+      "currency": "KRW",
+      "unitMultiplier": 1000000,
+      "bsnsYear": "2025",
+      "rceptNo": "20260212000001",
+      "rceptDateNote": "Audit report date 2026-02-12 (synthetic 14-digit suffix for local DART-shape validation)",
+      "source": "Audited K-IFRS Consolidated FS FY2025/FY2024 (KPMG Samjong, 2026-02-12)",
+      "urls": [
+        "https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2025_con_quarter04_all.pdf",
+        "https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2025_con_quarter04_cf.pdf"
+      ],
+      "current_millions": {
+        "assets": 566942110,
+        "liab": 130621773,
+        "equity": 436320337,
+        "parentEquity": 424313255,
+        "nciEquity": 12007082,
+        "ca": 247684612,
+        "cl": 106411348,
+        "ncl": 24210425,
+        "cash": 57856378,
+        "stFinInst": 67965021,
+        "inv": 52636828,
+        "ar": 51127642,
+        "ppeBs": 215304784,
+        "re": 402135600,
+        "stBorrowings": 17574980,
+        "currPortionLtDebt": 1177508,
+        "debentures": 7134,
+        "ltBorrowings": 6479517,
+        "rev": 333605938,
+        "cogs": 202235513,
+        "gp": 131370425,
+        "sga": 87769374,
+        "op": 43601051,
+        "net": 45206805,
+        "parentNet": 44260956,
+        "nciNet": 945849,
+        "ocf": 85315148,
+        "icf": -68512206,
+        "fcf": -13478040,
+        "ppe": -47522179,
+        "intangible": -4630970
+      },
+      "prior_millions": {
+        "assets": 514531948,
+        "liab": 112339878,
+        "equity": 402192070,
+        "parentEquity": 391687603,
+        "nciEquity": 10504467,
+        "ca": 227062266,
+        "cl": 93326299,
+        "ncl": 19013579,
+        "cash": 53705579,
+        "inv": 51754865,
+        "ar": 43623073,
+        "ppeBs": 205945209,
+        "re": 370513188,
+        "rev": 300870903,
+        "cogs": 186562268,
+        "gp": 114308635,
+        "sga": 81582674,
+        "op": 32725961,
+        "net": 34451351,
+        "parentNet": 33621363,
+        "nciNet": 829988,
+        "ocf": 72982621,
+        "icf": -85381702,
+        "fcf": -7797243,
+        "ppe": -51406355,
+        "intangible": -2335284
+      }
+    },
+    "apple": {
+      "name": "Apple Inc.",
+      "ticker": "AAPL",
+      "cik": "0000320193",
+      "sector": "nonfinancial",
+      "fs": "CFS",
+      "currency": "USD",
+      "unitMultiplier": 1,
+      "bsnsYear": "2024",
+      "source": "SEC EDGAR 10-K XBRL companyfacts FY2024 (2024-09-28), FY2023 (2023-09-30), FY2022 (2022-09-24)",
+      "accessions": [
+        "0000320193-26-000026",
+        "0000320193-25-000079",
+        "0000320193-24-000123",
+        "0000320193-23-000106"
+      ],
+      "current": {
+        "assets": 364980000000,
+        "liab": 308030000000,
+        "equity": 56950000000,
+        "ca": 152987000000,
+        "cl": 176392000000,
+        "ncl": 85750000000,
+        "totalLongTermDebt": 96662000000,
+        "currPortionLtDebt": 10912000000,
+        "cash": 29943000000,
+        "inv": 7286000000,
+        "ar": 33410000000,
+        "ppeBs": 45680000000,
+        "re": -19154000000,
+        "rev": 391035000000,
+        "cogs": 210352000000,
+        "gp": 180683000000,
+        "sga": 26097000000,
+        "op": 123216000000,
+        "net": 93736000000,
+        "da": 11445000000,
+        "ocf": 118254000000,
+        "icf": 2935000000,
+        "fcf": -121983000000,
+        "ppe": -9447000000,
+        "shares": 15116786000
+      },
+      "prior": {
+        "assets": 352583000000,
+        "liab": 290437000000,
+        "equity": 62146000000,
+        "ca": 143566000000,
+        "cl": 145308000000,
+        "ncl": 95281000000,
+        "totalLongTermDebt": 105103000000,
+        "currPortionLtDebt": 9822000000,
+        "cash": 29965000000,
+        "inv": 6331000000,
+        "ar": 29508000000,
+        "ppeBs": 43715000000,
+        "re": -214000000,
+        "rev": 383285000000,
+        "cogs": 214137000000,
+        "gp": 169148000000,
+        "sga": 24932000000,
+        "op": 114301000000,
+        "net": 96995000000,
+        "da": 11519000000,
+        "ocf": 110543000000,
+        "icf": 3705000000,
+        "fcf": -108488000000,
+        "ppe": -10959000000,
+        "shares": 15550061000
+      },
+      "prior2": {
+        "assets": 352755000000
+      }
+    },
+    "microsoft": {
+      "name": "Microsoft Corporation",
+      "ticker": "MSFT",
+      "cik": "0000789019",
+      "sector": "nonfinancial",
+      "fs": "CFS",
+      "currency": "USD",
+      "unitMultiplier": 1,
+      "bsnsYear": "2024",
+      "source": "SEC EDGAR 10-K XBRL companyfacts FY2024 (2024-06-30), FY2023 (2023-06-30), FY2022 (2022-06-30)",
+      "accessions": [
+        "0001193125-26-323660",
+        "0000950170-25-100235",
+        "0000950170-24-087843",
+        "0000950170-23-035122"
+      ],
+      "current": {
+        "assets": 512163000000,
+        "liab": 243686000000,
+        "equity": 268477000000,
+        "ca": 159734000000,
+        "cl": 125286000000,
+        "ncl": 42688000000,
+        "totalLongTermDebt": 44937000000,
+        "cash": 18315000000,
+        "inv": 1246000000,
+        "ar": 56924000000,
+        "ppeBs": 135591000000,
+        "re": 173144000000,
+        "rev": 245122000000,
+        "cogs": 74114000000,
+        "gp": 171008000000,
+        "op": 109433000000,
+        "net": 88136000000,
+        "interest": 2935000000,
+        "ocf": 118548000000,
+        "icf": -96970000000,
+        "fcf": -37757000000,
+        "ppe": -44477000000,
+        "shares": 7434000000
+      },
+      "prior": {
+        "assets": 411976000000,
+        "liab": 205753000000,
+        "equity": 206223000000,
+        "ca": 184257000000,
+        "cl": 104149000000,
+        "ncl": 41990000000,
+        "totalLongTermDebt": 47237000000,
+        "cash": 34704000000,
+        "inv": 2500000000,
+        "ar": 48688000000,
+        "ppeBs": 95641000000,
+        "re": 118848000000,
+        "rev": 211915000000,
+        "cogs": 65863000000,
+        "gp": 146052000000,
+        "op": 88523000000,
+        "net": 72361000000,
+        "interest": 1968000000,
+        "ocf": 87582000000,
+        "icf": -22680000000,
+        "fcf": -43935000000,
+        "ppe": -28107000000,
+        "shares": 7432000000
+      },
+      "prior2": {
+        "assets": 364840000000
+      }
+    },
+    "alphabet": {
+      "name": "Alphabet Inc.",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "sector": "nonfinancial",
+      "fs": "CFS",
+      "currency": "USD",
+      "unitMultiplier": 1,
+      "bsnsYear": "2024",
+      "source": "SEC EDGAR 10-K XBRL companyfacts FY2024 (2024-12-31)",
+      "accessions": [
+        "0001652044-26-000018",
+        "0001652044-25-000014"
+      ],
+      "current": {
+        "assets": 450256000000,
+        "liab": 125172000000,
+        "equity": 325084000000,
+        "ca": 163711000000,
+        "cl": 89122000000,
+        "ncl": 10883000000,
+        "totalLongTermDebt": 12000000000,
+        "cash": 23466000000,
+        "rev": 350018000000,
+        "op": 112390000000,
+        "net": 100118000000,
+        "ocf": 125299000000,
+        "ppe": -52535000000,
+        "shares": 12211000000
+      }
+    },
+    "jpmorgan": {
+      "name": "JPMorgan Chase & Co.",
+      "ticker": "JPM",
+      "cik": "0000019617",
+      "sector": "financial",
+      "fs": "CFS",
+      "currency": "USD",
+      "unitMultiplier": 1,
+      "bsnsYear": "2024",
+      "source": "SEC EDGAR 10-K XBRL companyfacts FY2024 (2024-12-31), FY2023 (2023-12-31)",
+      "accessions": [
+        "0001628280-26-008131",
+        "0000019617-25-000270"
+      ],
+      "current": {
+        "assets": 4002814000000,
+        "liab": 3658056000000,
+        "equity": 344758000000,
+        "rev": 177556000000,
+        "net": 58471000000,
+        "ocf": -42012000000,
+        "shares": 2797600000
+      },
+      "prior": {
+        "assets": 3875393000000,
+        "liab": 3547515000000,
+        "equity": 327878000000,
+        "rev": 158104000000,
+        "net": 49552000000,
+        "ocf": 12974000000,
+        "shares": 2876600000
+      }
+    }
+  },
+  "scenarios": {
+    "samsungValuation": {
+      "note": "Illustrative valuation assumptions anchored to Samsung FY2025 audited revenue/margin/debt/cash/NCI; NOT market price targets.",
+      "growth": 6.0,
+      "margin": 13.069626713959092,
+      "tax": 22.0,
+      "da": 12.0,
+      "capex": 15.0,
+      "nwc": 3.0,
+      "rf": 3.2,
+      "erp": 5.5,
+      "beta": 1.05,
+      "kd": 4.0,
+      "dw": 10.0,
+      "tg": 2.0,
+      "debt": 252391.39,
+      "nonop": 1258213.99,
+      "claims": 120070.82,
+      "shares": 5969782550,
+      "price": 60000.0,
+      "exitMultiple": 8.0,
+      "fcfeInterestExpense": 10095.6556,
+      "fcfeNetBorrowing": 0.0,
+      "reverseTargetGrowthPct": 8.0,
+      "altmanPublicMveMillions": 400000000
+    },
+    "appleValuation": {
+      "note": "Illustrative DCF & Hamada Beta scenario on Apple FY2024 USD 10-K revenue/op; FI internal unit scales rev by 1e8.",
+      "growth": 6.5,
+      "margin": 31.510222870075566,
+      "tax": 24.0,
+      "da": 2.926847980359814,
+      "capex": 2.415896275269477,
+      "nwc": 1.0,
+      "rf": 4.2,
+      "erp": 5.0,
+      "beta": 1.2,
+      "kd": 3.5,
+      "dw": 4.0,
+      "tg": 2.5,
+      "debt": 966.62,
+      "nonop": 299.43,
+      "claims": 0.0,
+      "shares": 15116786000,
+      "price": 225.0,
+      "fcfeNetBorrowing": 0.0,
+      "hamadaPeer": {
+        "leveredBeta": 1.2,
+        "debtToEquity": 0.03,
+        "taxRate": 24.0,
+        "targetDebtWeight": 4.0,
+        "targetTaxRate": 24.0
+      },
+      "altmanPublicMveDollars": 3400000000000
+    },
+    "techComps": {
+      "note": "Real FY2024 fundamentals (USD billions) + illustrative snapshot market caps for relative multiple validation.",
+      "currency": "USD",
+      "target": {
+        "name": "Microsoft Corporation",
+        "currency": "USD",
+        "netIncome": 88.136,
+        "bookEquity": 268.477,
+        "ebit": 109.433,
+        "ebitda": 131.733,
+        "debt": 44.937,
+        "nonop": 18.315,
+        "claims": 0.0,
+        "shares": 7434000000
+      },
+      "peers": [
+        {
+          "name": "Apple Inc.",
+          "currency": "USD",
+          "marketCap": 3400.0,
+          "netIncome": 93.736,
+          "bookEquity": 56.95,
+          "ebit": 123.216,
+          "da": 11.445,
+          "debt": 96.662,
+          "nonop": 29.943,
+          "claims": 0.0
+        },
+        {
+          "name": "Alphabet Inc.",
+          "currency": "USD",
+          "marketCap": 2200.0,
+          "netIncome": 100.118,
+          "bookEquity": 325.084,
+          "ebit": 112.39,
+          "da": 15.311,
+          "debt": 12.0,
+          "nonop": 23.466,
+          "claims": 0.0
+        },
+        {
+          "name": "Microsoft Corp (Peer View)",
+          "currency": "USD",
+          "marketCap": 3100.0,
+          "netIncome": 88.136,
+          "bookEquity": 268.477,
+          "ebit": 109.433,
+          "da": 22.3,
+          "debt": 44.937,
+          "nonop": 18.315,
+          "claims": 0.0
+        },
+        {
+          "name": "Samsung Electronics (Wrong Currency Guard)",
+          "currency": "KRW",
+          "marketCap": 400000.0,
+          "netIncome": 45206.805,
+          "bookEquity": 436320.337,
+          "ebit": 43601.051,
+          "da": 40000.0,
+          "debt": 25239.139,
+          "nonop": 125821.399,
+          "claims": 12007.082
+        },
+        {
+          "name": "No-DA Tech Peer (Non-Imputation Guard)",
+          "currency": "USD",
+          "marketCap": 500.0,
+          "netIncome": 20.0,
+          "bookEquity": 80.0,
+          "ebit": 25.0,
+          "debt": 5.0,
+          "nonop": 10.0,
+          "claims": 0.0
+        }
+      ]
+    },
+    "jpmFinancial": {
+      "note": "JPM FY2024 USD 10-K Book Equity & Net Income (USD billions) with illustrative Ke/g/PBR multiple.",
+      "pbr": {
+        "method": "pbr",
+        "base": 344.758,
+        "multiple": 1.8
+      },
+      "ddm": {
+        "method": "ddm",
+        "base": 20.0,
+        "ke": 9.5,
+        "g": 4.0
+      }
+    }
+  },
+  "expected": {
+    "accounting": {
+      "samsung": {
+        "basic": {
+          "bsIdentityDiff": 0.0,
+          "ROE": 10.782620417446012,
+          "ROA": 8.360219954531726,
+          "영업이익률": 13.06962677624761,
+          "순이익률": 13.5509593357418,
+          "부채비율": 29.937126904996866,
+          "유동비율": 232.76146450094777,
+          "매출액 증가율": 10.880093313642895,
+          "영업현금흐름률": 25.57362992741454
+        },
+        "advanced": {
+          "margin": 13.5509593357418,
+          "turn": 0.6169467229143651,
+          "mult": 1.2897531974145255,
+          "roe": 10.782620417446012,
+          "conversion": 188.72191476482357,
+          "accrual": -7.417347222211409,
+          "quick": 183.29603718580842,
+          "cashRatio": 54.37049627451388,
+          "liabRatio": 23.039702060586045,
+          "coverage": null,
+          "ocfLiab": 80.17485879419552,
+          "nwc": 141273264000000.0,
+          "freeCash": 33161999000000.0
+        },
+        "reconciliation": {
+          "consolidatedTotalEquityRoePct": 10.782620417446012,
+          "parentOnlyEquityRoePct": 10.84826212278321,
+          "roeDiffPctPoints": 0.06564170533719713,
+          "note": "FI intentionally uses Consolidated Profit / Avg Total Equity (incl. NCI); Parent-Only ROE differs by +0.0656%p (10.8483% vs 10.7826%)."
+        }
+      },
+      "apple": {
+        "basic": {
+          "bsIdentityDiff": 0.0,
+          "ROE": 157.41250755692886,
+          "ROA": 26.126207733676345,
+          "영업이익률": 31.51022287007557,
+          "순이익률": 23.971255769943866,
+          "부채비율": 540.8779631255487,
+          "유동비율": 86.73125765340832,
+          "매출액 증가율": 2.021994077514121,
+          "영업현금흐름률": 30.24128274962599
+        },
+        "advanced": {
+          "margin": 23.971255769943866,
+          "turn": 1.0898973330564703,
+          "mult": 6.025080607241217,
+          "roe": 157.41250755692886,
+          "conversion": 126.15643936161133,
+          "accrual": -6.833685683347665,
+          "quick": 82.60068483831466,
+          "cashRatio": 16.97525964896367,
+          "liabRatio": 84.39640528248123,
+          "coverage": null,
+          "ocfLiab": 67.04045534944895,
+          "nwc": -23405000000.0,
+          "freeCash": null
+        }
+      },
+      "microsoft": {
+        "basic": {
+          "bsIdentityDiff": 0.0,
+          "ROE": 37.13334737729092,
+          "ROA": 19.074186891798746,
+          "영업이익률": 44.64429957327372,
+          "순이익률": 35.955972944084984,
+          "부채비율": 90.76606189729473,
+          "유동비율": 127.49549031815206,
+          "매출액 증가율": 15.66996201307128,
+          "영업현금흐름률": 48.36285604719283
+        },
+        "advanced": {
+          "margin": 35.955972944084984,
+          "turn": 0.5304872968243954,
+          "mult": 1.946785338108279,
+          "roe": 37.13334737729092,
+          "conversion": 134.5057638195516,
+          "accrual": -6.581693879383946,
+          "quick": 126.50096579027186,
+          "cashRatio": 14.618552751305014,
+          "liabRatio": 47.57977440775691,
+          "coverage": 37.285519591141394,
+          "ocfLiab": 94.62190508117428,
+          "nwc": 34448000000.0,
+          "freeCash": null
+        }
+      },
+      "jpmorgan": {
+        "basic": {
+          "bsIdentityDiff": 0.0,
+          "ROE": 17.38562907724237,
+          "ROA": 1.4843732844288047,
+          "영업이익률": null,
+          "순이익률": 32.9310189461353,
+          "부채비율": 1061.0503599626404,
+          "유동비율": null,
+          "매출액 증가율": 12.303294034306532,
+          "영업현금흐름률": -23.661267431120322
+        },
+        "advanced": {
+          "margin": 32.9310189461353,
+          "turn": 0.04507523095039265,
+          "mult": 11.712437336092627,
+          "roe": 17.38562907724237,
+          "conversion": -71.85100306134665,
+          "accrual": 2.550910378465557,
+          "quick": null,
+          "cashRatio": null,
+          "liabRatio": 91.38710916869982,
+          "coverage": null,
+          "ocfLiab": null,
+          "nwc": null,
+          "freeCash": null
+        }
+      }
+    },
+    "piotroski": {
+      "samsungPartial": {
+        "score": 4,
+        "available": 6,
+        "missingCount": 3,
+        "complete": false,
+        "signals": {
+          "F_ROA": {
+            "score": 1,
+            "current": 0.08786005451307759,
+            "prior": null
+          },
+          "F_CFO": {
+            "score": 1,
+            "current": 0.1658111771904978,
+            "prior": null
+          },
+          "F_DROA": {
+            "score": null,
+            "current": 0.08786005451307759,
+            "prior": null
+          },
+          "F_ACCRUAL": {
+            "score": 1,
+            "current": 0.1658111771904978,
+            "prior": 0.08786005451307759
+          },
+          "F_DLEVER": {
+            "score": 0,
+            "current": 0.04270352223439532,
+            "prior": 0.03695315533643015
+          },
+          "F_DLIQUID": {
+            "score": 0,
+            "current": 2.327614645009478,
+            "prior": 2.432993362353306
+          },
+          "F_EQ_OFFER": {
+            "score": null,
+            "current": null,
+            "prior": null
+          },
+          "F_DMARGIN": {
+            "score": 1,
+            "current": 0.3937892286557561,
+            "prior": 0.3799258547776552
+          },
+          "F_DTURN": {
+            "score": null,
+            "current": 0.6483677822081516,
+            "prior": null
+          }
+        }
+      },
+      "apple9of9": {
+        "score": 7,
+        "available": 9,
+        "missingCount": 0,
+        "complete": true,
+        "signals": {
+          "F_ROA": {
+            "score": 1,
+            "current": 0.2658551319831075,
+            "prior": null
+          },
+          "F_CFO": {
+            "score": 1,
+            "current": 0.33539336837000083,
+            "prior": null
+          },
+          "F_DROA": {
+            "score": 0,
+            "current": 0.2658551319831075,
+            "prior": 0.2749642102875934
+          },
+          "F_ACCRUAL": {
+            "score": 1,
+            "current": 0.33539336837000083,
+            "prior": 0.2658551319831075
+          },
+          "F_DLEVER": {
+            "score": 1,
+            "current": 0.23494438051400077,
+            "prior": 0.27023707892893306
+          },
+          "F_DLIQUID": {
+            "score": 0,
+            "current": 0.8673125765340832,
+            "prior": 0.9880116717592975
+          },
+          "F_EQ_OFFER": {
+            "score": 1,
+            "current": 15116786000.0,
+            "prior": 15550061000.0
+          },
+          "F_DMARGIN": {
+            "score": 1,
+            "current": 0.4620634981523393,
+            "prior": 0.4413112957720756
+          },
+          "F_DTURN": {
+            "score": 1,
+            "current": 1.1090580090361701,
+            "prior": 1.0865473203781661
+          }
+        }
+      },
+      "microsoft9of9": {
+        "score": 7,
+        "available": 9,
+        "missingCount": 0,
+        "complete": true,
+        "signals": {
+          "F_ROA": {
+            "score": 1,
+            "current": 0.2139347923179991,
+            "prior": null
+          },
+          "F_CFO": {
+            "score": 1,
+            "current": 0.2877546264830961,
+            "prior": null
+          },
+          "F_DROA": {
+            "score": 1,
+            "current": 0.2139347923179991,
+            "prior": 0.1983362569893652
+          },
+          "F_ACCRUAL": {
+            "score": 1,
+            "current": 0.2877546264830961,
+            "prior": 0.2139347923179991
+          },
+          "F_DLEVER": {
+            "score": 1,
+            "current": 0.08334846523470067,
+            "prior": 0.10192341301435034
+          },
+          "F_DLIQUID": {
+            "score": 0,
+            "current": 1.2749549031815206,
+            "prior": 1.76916725076573
+          },
+          "F_EQ_OFFER": {
+            "score": 0,
+            "current": 7434000000.0,
+            "prior": 7432000000.0
+          },
+          "F_DMARGIN": {
+            "score": 1,
+            "current": 0.6976444382797138,
+            "prior": 0.6892008588349102
+          },
+          "F_DTURN": {
+            "score": 1,
+            "current": 0.5949909703477873,
+            "prior": 0.5808436574936958
+          }
+        }
+      }
+    },
+    "altman": {
+      "samsungPublicZ": {
+        "mode": "public",
+        "ratios": [
+          0.24918463721101966,
+          0.7093062817295402,
+          0.07690564914996348,
+          3.0622766083568624,
+          0.5884303390340858
+        ],
+        "ratios4dp": [
+          "0.2492",
+          "0.7093",
+          "0.0769",
+          "3.0623",
+          "0.5884"
+        ],
+        "score": 3.9716353053176627,
+        "score4dp": "3.9716",
+        "zone": "상대적 저위험 탐색 구간"
+      },
+      "samsungPrivateZp": {
+        "mode": "private",
+        "ratios": [
+          0.24918463721101966,
+          0.7093062817295402,
+          0.07690564914996348,
+          3.340333904363708,
+          0.5884303390340858
+        ],
+        "ratios4dp": [
+          "0.2492",
+          "0.7093",
+          "0.0769",
+          "3.3403",
+          "0.5884"
+        ],
+        "score": 3.0085873756029335,
+        "score4dp": "3.0086",
+        "zone": "상대적 저위험 탐색 구간"
+      },
+      "applePublicZ": {
+        "mode": "public",
+        "ratios": [
+          -0.06412680146857362,
+          -0.0524795879226259,
+          0.33759658063455533,
+          11.037885920202578,
+          1.0713874732862074
+        ],
+        "ratios4dp": [
+          "-0.0641",
+          "-0.0525",
+          "0.3376",
+          "11.0379",
+          "1.0714"
+        ],
+        "score": 8.657764156647822,
+        "score4dp": "8.6578",
+        "zone": "상대적 저위험 탐색 구간"
+      },
+      "microsoftGeneralZpp": {
+        "mode": "general",
+        "ratios": [
+          0.06725983720026632,
+          0.33806424907695404,
+          0.21366830481702115,
+          1.1017333781998144
+        ],
+        "ratios4dp": [
+          "0.0673",
+          "0.3381",
+          "0.2137",
+          "1.1017"
+        ],
+        "score": 4.135985039504805,
+        "score4dp": "4.1360",
+        "zone": "상대적 저위험 탐색 구간"
+      }
+    },
+    "beneish": {
+      "appleCf8of8": {
+        "mode": "cf",
+        "names": [
+          "DSRI",
+          "GMI",
+          "AQI",
+          "SGI",
+          "DEPI",
+          "SGAI",
+          "LVGI",
+          "TATA"
+        ],
+        "values": [
+          1.1097953301648236,
+          0.9550879858217629,
+          0.9719420935072066,
+          1.020219940775141,
+          1.0409232253583875,
+          1.0259818063450896,
+          1.0525752244496027,
+          -0.06717628363197983
+        ],
+        "values4dp": [
+          "1.1098",
+          "0.9551",
+          "0.9719",
+          "1.0202",
+          "1.0409",
+          "1.0260",
+          "1.0526",
+          "-0.0672"
+        ],
+        "score": -2.727273676070329,
+        "score4dp": "-2.7273"
+      }
+    },
+    "valuation": {
+      "samsung": {
+        "levered": {
+          "wacc": 0.083895,
+          "ke": 0.08975,
+          "kdAfterTax": 0.0312,
+          "pvExplicit": 1096454.9474917618,
+          "pvTerminal": 3346382.6095560826,
+          "ev": 4442837.557047845,
+          "equity": 5328589.337047844,
+          "price": 89259.35396169237,
+          "forecast": [
+            {
+              "year": 1,
+              "rev": 3536222.9428,
+              "ebit": 462171.13839733915,
+              "nopat": 360493.48794992454,
+              "da": 424346.753136,
+              "capex": 530433.44142,
+              "nwc": 6004.906884,
+              "fcff": 248401.89278192454,
+              "pvFcff": 229175.2363300177,
+              "fcfe": 240527.28141392453,
+              "pvFcfe": 220717.85401598946
+            },
+            {
+              "year": 2,
+              "rev": 3748396.319368,
+              "ebit": 489901.4067011795,
+              "nopat": 382123.09722692,
+              "da": 449807.55832416,
+              "capex": 562259.4479052,
+              "nwc": 6365.20129704,
+              "fcff": 263306.00634884,
+              "pvFcff": 224122.95518460622,
+              "fcfe": 255431.39498084,
+              "pvFcfe": 215090.14869854928
+            },
+            {
+              "year": 3,
+              "rev": 3973300.09853008,
+              "ebit": 519295.49110325024,
+              "nopat": 405050.4830605352,
+              "da": 476796.0118236096,
+              "capex": 595995.014779512,
+              "nwc": 6747.1133748624,
+              "fcff": 279104.3667297704,
+              "pvFcff": 219182.0540695202,
+              "fcfe": 271229.7553617704,
+              "pvFcfe": 209583.31201943234
+            },
+            {
+              "year": 4,
+              "rev": 4211698.104441885,
+              "ebit": 550453.2205694453,
+              "nopat": 429353.5120441673,
+              "da": 505403.7725330262,
+              "capex": 631754.7156662827,
+              "nwc": 7151.940177354144,
+              "fcff": 295850.6287335566,
+              "pvFcff": 214350.07755704326,
+              "fcfe": 287976.0173655566,
+              "pvFcfe": 204196.7429045263
+            },
+            {
+              "year": 5,
+              "rev": 4464399.990708398,
+              "ebit": 583480.413803612,
+              "nopat": 455114.7227668174,
+              "da": 535727.9988850077,
+              "capex": 669659.9986062597,
+              "nwc": 7581.056587995393,
+              "fcff": 313601.66645757004,
+              "pvFcff": 209624.62435057442,
+              "fcfe": 305727.05508957,
+              "pvFcfe": 198929.63443505947
+            }
+          ],
+          "fcfe": {
+            "interestAnnual": 10095.6556,
+            "netBorrowingAnnual": 0.0,
+            "pvExplicit": 1048517.692073557,
+            "pvTerminal": 2909078.5250718375,
+            "equity": 3957596.2171453945,
+            "price": 66293.80859350387
+          },
+          "exitValuation": {
+            "exitMultiple": 8.0,
+            "terminalEbitda": 1119208.4126886197,
+            "tvUndiscounted": 8953667.301508958,
+            "tvPv": 5985010.11120354,
+            "ev": 7081465.058695301,
+            "equity": 7967216.838695302,
+            "price": 133459.07948850334,
+            "impliedPerpetualGrowth": 0.047216310793937934
+          }
+        },
+        "unleveredEquivalence": {
+          "fcffEquity": 4063174.719786126,
+          "fcfeEquity": 4063174.719786126,
+          "fcffPrice": 68062.35714207256,
+          "fcfePrice": 68062.35714207256
+        },
+        "reverseDcfTargetPriceAt8Pct": 95196.83666809376
+      },
+      "apple": {
+        "hamada": {
+          "unleveredBeta": 1.173249902229175,
+          "releveredBeta": 1.2104028157997653,
+          "blumeBeta": 1.1402685438665103
+        },
+        "levered": {
+          "wacc": 0.098984,
+          "ke": 0.102,
+          "kdAfterTax": 0.0266,
+          "pvExplicit": 4345.476856208301,
+          "pvTerminal": 11296.438867052113,
+          "ev": 15641.915723260414,
+          "equity": 14974.725723260413,
+          "price": 99.06024814573954,
+          "forecast": [
+            {
+              "year": 1,
+              "rev": 4164.52275,
+              "ebit": 1312.2504,
+              "nopat": 997.3103039999999,
+              "da": 121.88924999999999,
+              "capex": 100.61054999999999,
+              "nwc": 2.5417275,
+              "fcff": 1016.0472765,
+              "pvFcff": 924.5332748247471,
+              "fcfe": 990.3351844999999,
+              "pvFcfe": 898.6707663339382
+            },
+            {
+              "year": 2,
+              "rev": 4435.21672875,
+              "ebit": 1397.546676,
+              "nopat": 1062.13547376,
+              "da": 129.81205125,
+              "capex": 107.15023575,
+              "nwc": 2.7069397875,
+              "fcff": 1082.0903494724998,
+              "pvFcff": 895.9438332936201,
+              "fcfe": 1056.3782574724999,
+              "pvFcfe": 869.8738290325954
+            },
+            {
+              "year": 3,
+              "rev": 4723.50581611875,
+              "ebit": 1488.3872099399998,
+              "nopat": 1131.1742795543998,
+              "da": 138.24983458124998,
+              "capex": 114.11500107375,
+              "nwc": 2.8828908736875,
+              "fcff": 1152.4262221882125,
+              "pvFcff": 868.2384661266273,
+              "fcfe": 1126.7141301882125,
+              "pvFcfe": 841.9163766059736
+            },
+            {
+              "year": 4,
+              "rev": 5030.533694166469,
+              "ebit": 1585.1323785860998,
+              "nopat": 1204.700607725436,
+              "da": 147.23607382903123,
+              "capex": 121.53247614354375,
+              "nwc": 3.0702787804771874,
+              "fcff": 1227.3339266304463,
+              "pvFcff": 841.3898349974686,
+              "fcfe": 1201.6218346304463,
+              "pvFcfe": 814.7820133795159
+            },
+            {
+              "year": 5,
+              "rev": 5357.518384287289,
+              "ebit": 1688.1659831941963,
+              "nopat": 1283.0061472275893,
+              "da": 156.80641862791828,
+              "capex": 129.4320870928741,
+              "nwc": 3.2698469012082048,
+              "fcff": 1307.1106318614252,
+              "pvFcff": 815.3714469658375,
+              "fcfe": 1281.3985398614252,
+              "pvFcfe": 788.4538028707628
+            }
+          ],
+          "fcfe": {
+            "interestAnnual": 33.8317,
+            "netBorrowingAnnual": 0.0,
+            "pvExplicit": 4213.6967882227855,
+            "pvTerminal": 10495.651271980934,
+            "equity": 14709.34806020372,
+            "price": 97.30473170820649
+          }
+        },
+        "unleveredEquivalence": {
+          "fcffEquity": 15016.923197458436,
+          "fcfeEquity": 15016.923197458436
+        }
+      },
+      "techComps": {
+        "PER": {
+          "validCount": 4,
+          "p25": 24.243517649173974,
+          "median": 30.08645729327403,
+          "p75": 35.447706764354166,
+          "band": {
+            "low": {
+              "multiple": 24.243517649173974,
+              "equity": 2136.7266715275973,
+              "price": 28.742624045299937
+            },
+            "mid": {
+              "multiple": 30.08645729327403,
+              "equity": 2651.7,
+              "price": 35.669895076674734
+            },
+            "high": {
+              "multiple": 35.447706764354166,
+              "equity": 3124.2190833831187,
+              "price": 42.026083984168935
+            }
+          }
+        },
+        "PBR": {
+          "validCount": 4,
+          "p25": 6.638111226636807,
+          "median": 9.157047283488643,
+          "p75": 23.585332832924514,
+          "band": {
+            "low": {
+              "multiple": 6.638111226636807,
+              "equity": 1782.1801877937703,
+              "price": 23.973368143580444
+            },
+            "mid": {
+              "multiple": 9.157047283488643,
+              "equity": 2458.45658352918,
+              "price": 33.07044099447377
+            },
+            "high": {
+              "multiple": 23.585332832924514,
+              "equity": 6332.119402985075,
+              "price": 85.17782355374058
+            }
+          }
+        },
+        "EV_EBITDA": {
+          "validCount": 3,
+          "p25": 20.436246934442387,
+          "median": 23.734538801970654,
+          "p75": 24.739292481164444,
+          "band": {
+            "low": {
+              "multiple": 20.436246934442387,
+              "equity": 2665.5061174148987,
+              "price": 35.855610941820004
+            },
+            "mid": {
+              "multiple": 23.734538801970654,
+              "equity": 3100.0,
+              "price": 41.70029593758407
+            },
+            "high": {
+              "multiple": 24.739292481164444,
+              "equity": 3232.3592164212355,
+              "price": 43.480753516562224
+            }
+          }
+        },
+        "EV_EBIT": {
+          "validCount": 4,
+          "p25": 19.71816887623454,
+          "median": 23.967649493572264,
+          "p75": 28.24425109925836,
+          "band": {
+            "low": {
+              "multiple": 19.71816887623454,
+              "equity": 2131.1963746329743,
+              "price": 28.66823210429075
+            },
+            "mid": {
+              "multiple": 23.967649493572264,
+              "equity": 2596.2297870300936,
+              "price": 34.923725948750246
+            },
+            "high": {
+              "multiple": 28.24425109925836,
+              "equity": 3064.2311305451403,
+              "price": 41.21914353706134
+            }
+          }
+        },
+        "expectedGlobalExcludedCount": 1,
+        "expectedEvEbitdaExcludedCount": 2
+      },
+      "jpmFinancial": {
+        "pbrEquity": 620.5644,
+        "ddmEquity": 363.6363636363636
+      }
+    }
+  }
+}

@@ -10,6 +10,15 @@
 
 ---
 
+## [V64.0] — 2026-12-07 (`feat/v64-financial-model-validation`)
+
+### Financial Model Validation — 실제 공개 공시 · Python 50자리 Decimal · Excel 실시간 수식 독립 검증
+- **독립 참조 엔진 & 실시간 수식 Excel 워크북 ([v64_reference_models.py](scripts/validation/v64_reference_models.py), [FI_V64_Reference_Workbook.xlsx](docs/validation/FI_V64_Reference_Workbook.xlsx))**: Python 표준 라이브러리 전용 50자리 `Decimal` 검증기와 6개 시트 · `<calcPr fullCalcOnLoad="1"/>` · **196개** 실시간 `<f>` 수식 셀을 포함한 OOXML `.xlsx` 참조 워크북 추가(`--generate` / `--verify`).
+- **감사 완료 공개 공시 4사+피어 골든 검증 ([v64-public-filings-validation.json](tests/fixtures/v64-public-filings-validation.json), [model-validation-v64.spec.js](tests/model-validation-v64.spec.js))**: 삼성전자(FY2025 K-IFRS 연결 백만원), Apple·Microsoft·Alphabet·JPMorgan(FY2024 SEC EDGAR 10-K USD)의 원자료 공시 사실과 시나리오 가정을 분리하여 회계항등식·비율·DuPont·비보간 결측·`fi623Integrity`, Piotroski(`9/9` 및 삼성 부분 `6/9`), Altman `Z`/`Z′`/`Z″`(실제 음수 이익잉여금 포함), Beneish `cf`/`bs`, `valModel`·`dcfBreakdown`·`fcffValuation`(Gordon + Exit EV/EBITDA)·`fcfeValuation`(무차입 항등)·Hamada/Blume Beta·피어 필터 상대가치·`reverseDcf`·Seeded Monte Carlo·`financial` 업종 차단·`zfinancial`(`PBR`/`DDM`)을 Desktop/Mobile Chromium + WebKit(**136/136**)에서 허용오차(`T0`–`T3`) 이내 대사 검증.
+- **검증 보고서 & 한계 문서화 ([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md))**: 공시 출처(URL/Accession), 허용오차 등급, 삼성 연결 vs 지배주주 ROE(`10.7826%` vs `10.8483%`, `+0.0656%p`) 대사, `1e8` 스케일링 및 비보간 한계 명시. 기존 계산 엔진·UI·저장소 키·Supabase 설정 무변경 보존.
+
+---
+
 ## [V63.1] — 2026-12-07 (`fix/v63.1-production-assurance`)
 
 ### Production Assurance — PR #15 CI 파비콘 회귀 수정, 4-MCP 점검·규칙화 및 읽기 전용 운영 확인
