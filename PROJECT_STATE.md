@@ -17,7 +17,7 @@
 | 운영 기준 버전 | **V72.1** (Final Assurance — JS/Python 3.15 브리지 해시 3대 회귀 수정 · SEC/DART/가치평가/경과/모바일/저장소/보안 최종 보증 · 미검증 실운영 항목 명시) |
 | `main` 최신 커밋 | `724872c` (PR #38 `feat/v72.0-fi-pi-research-bridge` 병합 완료, 2026-12-07) |
 | 활성 작업 브랜치 | `fix/v72.1-final-assurance` (`724872c` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V72.1 Final Assurance 회귀 수정·보증 모드** — 신규 기능 없음, 기존 V57–V72.0·`fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경 보존 |
+| 운영 모드 | **V72.1 Final Freeze (최종 동결 · 유지보수 모드)** — 신규 기능·운영 설정·Secret 변경 중단, 소유자 수동 검증 체크리스트([FINAL_FREEZE_AND_OWNER_CHECKLIST_V721.md](docs/FINAL_FREEZE_AND_OWNER_CHECKLIST_V721.md)) 기준 운영 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
 | GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **352건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
@@ -54,7 +54,7 @@
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`, `scripts/validation/v67_ma_reference_models.py`, `docs/validation/FI_V67_MA_Reference_Workbook.xlsx`, `scripts/validation/v69_industry_reference.py`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `docs/AUDIT_INTELLIGENCE_V66.md`, `docs/AUDIT_ASSURANCE_V661.md`, `docs/ADVANCED_VALUATION_MA_V67.md`, `docs/PROFESSIONAL_REPORTING_V68.md`, `docs/REPORTING_ASSURANCE_V681.md`, `docs/INDUSTRY_INTELLIGENCE_V69.md`, `docs/INDUSTRY_TERMINAL_V691.md`, `.github/pull_request_template.md`, `.gitignore`
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/FINAL_FREEZE_AND_OWNER_CHECKLIST_V721.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `docs/AUDIT_INTELLIGENCE_V66.md`, `docs/AUDIT_ASSURANCE_V661.md`, `docs/ADVANCED_VALUATION_MA_V67.md`, `docs/PROFESSIONAL_REPORTING_V68.md`, `docs/REPORTING_ASSURANCE_V681.md`, `docs/INDUSTRY_INTELLIGENCE_V69.md`, `docs/INDUSTRY_TERMINAL_V691.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
