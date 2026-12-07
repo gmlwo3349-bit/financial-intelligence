@@ -126,6 +126,11 @@
     const links = [];
     const prov = ctx.provenance;
     if (prov) {
+      const missingProvenanceFields = [];
+      if (!prov.rceptNo) missingProvenanceFields.push('rceptNo');
+      if (!prov.source || prov.source === '미확인') missingProvenanceFields.push('source');
+      const fiscalEndDate = prov.fiscalEndDate || prov.asOfDate || null;
+      if (!fiscalEndDate) missingProvenanceFields.push('fiscalEndDate');
       links.push({
         id: 'PROV-PRIMARY',
         tier: prov.verificationStatus || (prov.isPrimaryFiling ? 'VERIFIED' : 'UNVERIFIED'),
@@ -134,7 +139,10 @@
         sourceType: 'PRIMARY_FILING',
         citation: `${prov.name || '미확인'} (${prov.source || '미확인'} · ${prov.year || '—'} · ${prov.fs || '—'})`,
         filingReceipt: prov.rceptNo || null,
-        asOfDate: prov.year ? `${prov.year}-12-31` : null,
+        fiscalYear: prov.year || null,
+        // Never fabricate "-12-31" for non-December fiscal year-end companies
+        asOfDate: fiscalEndDate,
+        missingProvenanceFields,
       });
     }
     const ws = ctx.researchWorkspace;
@@ -450,6 +458,42 @@
     }
   }
 
+  function saveSnapshotStoreDirect(store, scope) {
+    if (!store || store.format !== FORMAT || !Array.isArray(store.snapshots)) {
+      return { ok: false, error: '유효하지 않은 V68 보고서 스냅샷 저장소입니다.' };
+    }
+    const raw = JSON.stringify({ ...store, version: VERSION, updatedAt: new Date().toISOString() });
+    if (raw.length > MAX_STORAGE_BYTES) {
+      return { ok: false, error: '보고서 스냅샷 저장소 크기 한도(2MB)를 초과했습니다.' };
+    }
+    const sk = storageKey(scope);
+    const prev = localStorage.getItem(sk);
+    try {
+      localStorage.setItem(sk, raw);
+      return { ok: true, key: sk, count: store.snapshots.length };
+    } catch (e) {
+      if (prev !== null) {
+        try { localStorage.setItem(sk, prev); } catch {}
+      }
+      return { ok: false, error: e?.message || '보고서 스냅샷 저장소 적용 실패' };
+    }
+  }
+
+  const reportSync = {
+    async inspectCloudSync() {
+      if (!window.fi65Research?.sync?.inspectCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.inspectCloudSync();
+    },
+    async pushCloudSync(opts) {
+      if (!window.fi65Research?.sync?.pushCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.pushCloudSync(opts);
+    },
+    async pullCloudSync(opts) {
+      if (!window.fi65Research?.sync?.pullCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.pullCloudSync(opts);
+    },
+  };
+
   function getReportHistory(scope) {
     return loadSnapshotStore(scope).snapshots.slice();
   }
@@ -627,7 +671,7 @@
       }
     }
 
-    // 5) Live FDD (V62 Piotroski F-Score non-imputing + live Altman/Beneish DOM signals if computed)
+    // 5) Live FDD (V62 Piotroski F-Score non-imputing + stale-guarded Altman/Beneish DOM signals)
     let fdd = null;
     let piotroski = null;
     if (rows.length && window.fi62Advanced?.piotroski) {
@@ -637,14 +681,22 @@
         piotroski = null;
       }
     }
-    const altText = document.getElementById('altOut')?.textContent?.trim() || '';
-    const msText = document.getElementById('msStatus')?.textContent?.trim() || '';
+    // Stale DOM guard: only read #altOut/#msStatus when NOT using overridden rows AND active DOM matches prov company/year
+    const domTitle = document.getElementById('title')?.textContent?.trim() || '';
+    const domMeta = document.getElementById('meta')?.textContent?.trim() || '';
+    const domMatchesActive =
+      !Array.isArray(overrides.rows) &&
+      (!prov?.name || domTitle === prov.name) &&
+      (!prov?.year || domMeta.includes(String(prov.year)));
+    const altText = domMatchesActive ? (document.getElementById('altOut')?.textContent?.trim() || '') : '';
+    const msText = domMatchesActive ? (document.getElementById('msStatus')?.textContent?.trim() || '') : '';
     if (piotroski || altText || msText || prov) {
       fdd = {
         piotroski,
-        altmanSummary: altText ? altText.slice(0, 80) : '미산출',
-        beneishSummary: msText ? msText.slice(0, 80) : '미산출',
-        notes: '공시 원자료 기반 비보간 Piotroski·BS 항등식·리스크 신호 자동 연계',
+        domSignalsBoundToActiveFiling: domMatchesActive,
+        altmanSummary: altText ? altText.slice(0, 80) : '미산출 (현재 공시 기준 미실행)',
+        beneishSummary: msText ? msText.slice(0, 80) : '미산출 (현재 공시 기준 미실행)',
+        notes: '공시 원자료 기반 비보간 Piotroski·BS 항등식·리스크 신호 자동 연계 (이전 기업 DOM 잔존 신호 차단)',
       };
     }
 
@@ -775,9 +827,12 @@
     gatherLiveContext,
     generateReport,
     computeReportHash,
+    loadSnapshotStore,
+    saveSnapshotStoreDirect,
     saveReportSnapshot,
     getReportHistory,
     verifyReportSnapshot,
+    sync: reportSync,
     renderReportHtml,
     exportPrintPdf,
     onPageFlush,

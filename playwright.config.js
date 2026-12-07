@@ -61,7 +61,7 @@ export default defineConfig({
     },
     {
       name: 'desktop-webkit',
-      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601|perf-v61|advanced-analysis-v62|design-ux-v621|terminal-v622|hotfix-v6221-pwa-drawer|operational-assurance-v623|valuation-v63|model-validation-v64|research-v65|research-assurance-v651|audit-intelligence-v66|audit-assurance-v661|ma-valuation-v67|reporting-v68|reporting-assurance-v681)\.spec\.js/,
+      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601|perf-v61|advanced-analysis-v62|design-ux-v621|terminal-v622|hotfix-v6221-pwa-drawer|operational-assurance-v623|valuation-v63|model-validation-v64|research-v65|research-assurance-v651|audit-intelligence-v66|audit-assurance-v661|ma-valuation-v67|reporting-v68|reporting-assurance-v681|industry-v69)\.spec\.js/,
       use: {
         browserName: 'webkit',
         viewport: { width: 1440, height: 900 },
@@ -69,7 +69,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-webkit',
-      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601|perf-v61|advanced-analysis-v62|design-ux-v621|terminal-v622|hotfix-v6221-pwa-drawer|operational-assurance-v623|valuation-v63|model-validation-v64|research-v65|research-assurance-v651|audit-intelligence-v66|audit-assurance-v661|ma-valuation-v67|reporting-v68|reporting-assurance-v681)\.spec\.js/,
+      testMatch: /.*(browser-smoke|ui-ux-v59|data-integrity-recovery-v60|search-and-palette-v601|perf-v61|advanced-analysis-v62|design-ux-v621|terminal-v622|hotfix-v6221-pwa-drawer|operational-assurance-v623|valuation-v63|model-validation-v64|research-v65|research-assurance-v651|audit-intelligence-v66|audit-assurance-v661|ma-valuation-v67|reporting-v68|reporting-assurance-v681|industry-v69)\.spec\.js/,
       use: {
         browserName: 'webkit',
         viewport: { width: 390, height: 844 },

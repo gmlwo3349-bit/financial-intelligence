@@ -1,0 +1,225 @@
+{
+  "format": "FI_INDUSTRY_GOLDEN_V69",
+  "precision": "Python 50-digit Decimal",
+  "sector": "SEMICONDUCTOR",
+  "target": {
+    "name": "Alpha Semi",
+    "code": "00126380",
+    "fiscalYear": 2025,
+    "currency": "KRW",
+    "accountingStandard": "K-IFRS",
+    "source": "Open DART 실데이터",
+    "filingReceipt": "20260320000100",
+    "metrics": {
+      "revenueGrowthPct": 18.0,
+      "ebitMarginPct": 22.0,
+      "roicPct": 16.0,
+      "fcfMarginPct": 12.0,
+      "capexToRevenuePct": 20.0,
+      "netDebtToEbitda": 0.5
+    }
+  },
+  "peers": [
+    {
+      "name": "Peer A",
+      "code": "00100001",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20260320000101",
+      "metrics": {
+        "revenueGrowthPct": 8.0,
+        "ebitMarginPct": 12.0,
+        "roicPct": 10.0,
+        "fcfMarginPct": 6.0,
+        "capexToRevenuePct": 15.0,
+        "netDebtToEbitda": 1.8
+      },
+      "multiples": {
+        "per": 12.0,
+        "pbr": 1.2,
+        "evEbitda": 7.0,
+        "evEbit": 10.0
+      }
+    },
+    {
+      "name": "Peer B",
+      "code": "00100002",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20260320000102",
+      "metrics": {
+        "revenueGrowthPct": 12.0,
+        "ebitMarginPct": 18.0,
+        "roicPct": 14.0,
+        "fcfMarginPct": 9.0,
+        "capexToRevenuePct": 18.0,
+        "netDebtToEbitda": 1.0
+      },
+      "multiples": {
+        "per": 15.0,
+        "pbr": 1.6,
+        "evEbitda": 9.0,
+        "evEbit": 12.0
+      }
+    },
+    {
+      "name": "Peer C",
+      "code": "00100003",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20260320000103",
+      "metrics": {
+        "revenueGrowthPct": 15.0,
+        "ebitMarginPct": 20.0,
+        "roicPct": 15.0,
+        "fcfMarginPct": 11.0,
+        "capexToRevenuePct": 22.0,
+        "netDebtToEbitda": 0.5
+      },
+      "multiples": {
+        "per": 18.0,
+        "pbr": 2.0,
+        "evEbitda": 11.0,
+        "evEbit": 15.0
+      }
+    },
+    {
+      "name": "Peer D",
+      "code": "00100004",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20260320000104",
+      "metrics": {
+        "revenueGrowthPct": 20.0,
+        "ebitMarginPct": 25.0,
+        "roicPct": 19.0,
+        "fcfMarginPct": null,
+        "capexToRevenuePct": 24.0,
+        "netDebtToEbitda": 0.2
+      },
+      "multiples": {
+        "per": -5.0,
+        "pbr": 2.4,
+        "evEbitda": 13.0,
+        "evEbit": 18.0
+      }
+    },
+    {
+      "name": "Peer E",
+      "code": "00100005",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20260320000105",
+      "metrics": {
+        "revenueGrowthPct": 25.0,
+        "ebitMarginPct": 28.0,
+        "roicPct": 22.0,
+        "fcfMarginPct": 16.0,
+        "capexToRevenuePct": 26.0,
+        "netDebtToEbitda": 0.0
+      },
+      "multiples": {
+        "per": 60.0,
+        "pbr": 2.8,
+        "evEbitda": 45.0,
+        "evEbit": 22.0
+      }
+    },
+    {
+      "name": "Foreign USD Peer",
+      "code": "US0001",
+      "fiscalYear": 2025,
+      "currency": "USD",
+      "accountingStandard": "US-GAAP",
+      "source": "SEC EDGAR 10-K",
+      "filingReceipt": "0000320193-25-000001",
+      "metrics": {
+        "revenueGrowthPct": 30.0
+      },
+      "multiples": {
+        "per": 25.0
+      }
+    },
+    {
+      "name": "Stale Year Peer",
+      "code": "00100006",
+      "fiscalYear": 2023,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "Open DART 실데이터",
+      "filingReceipt": "20240320000106",
+      "metrics": {
+        "revenueGrowthPct": 10.0
+      },
+      "multiples": {
+        "per": 14.0
+      }
+    },
+    {
+      "name": "Fabricated Demo Peer",
+      "code": "00100007",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "가상 데이터",
+      "filingReceipt": "20260320000107",
+      "metrics": {
+        "revenueGrowthPct": 50.0
+      },
+      "multiples": {
+        "per": 30.0
+      }
+    },
+    {
+      "name": "Uncited Peer",
+      "code": "00100008",
+      "fiscalYear": 2025,
+      "currency": "KRW",
+      "accountingStandard": "K-IFRS",
+      "source": "",
+      "citation": "",
+      "metrics": {
+        "revenueGrowthPct": 12.0
+      },
+      "multiples": {
+        "per": 12.0
+      }
+    }
+  ],
+  "expected": {
+    "comparableCount": 5,
+    "excludedCount": 4,
+    "revGrowth": {
+      "p25": 12.0,
+      "median": 15.0,
+      "p75": 20.0,
+      "targetPercentile": 60.0
+    },
+    "ebitMargin": {
+      "median": 20.0,
+      "targetPercentile": 60.0
+    },
+    "netDebtToEbitda": {
+      "median": 0.5,
+      "targetPercentile": 50.0
+    },
+    "fcfMissingCount": 1,
+    "evEbitdaTukey": {
+      "count": 4,
+      "median": 10.0
+    },
+    "perValidCount": 4,
+    "competitiveQuadrant": "LEADER",
+    "cyclePhase": "EXPANSION"
+  }
+}
