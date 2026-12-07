@@ -10,6 +10,16 @@
 
 ---
 
+## [V68.1] — 2026-12-07 (`feat/v68.1-reporting-assurance`)
+
+### Reporting Assurance — `gatherLiveContext` 실엔진 연동, 기업·기간·통화 정합성 격리, 스냅샷 `SHA-256`, A4 한국어 PDF & Flaky 2건 수정
+- **실엔진 라이브 컨텍스트 & 정합성 가드 ([fi-report-v68.js](scripts/fi-report-v68.js), [REPORTING_ASSURANCE_V681.md](docs/REPORTING_ASSURANCE_V681.md))**: `gatherLiveContext()`를 실제 Valuation(`valuationHistory`), M&A(`fi67Ma`), FDD(`fi62Advanced.piotroski` 비보간 + Altman/Beneish), Research(V65), Mock Audit(V66) 출력에 연결하고 `checkContextConsistency()`로 기업코드·사업연도·통화 불일치 자료를 자동 격리.
+- **보고서 스냅샷 이력 & `SHA-256` 변조 탐지**: 계정 격리 저장소 `fi.report.v68.<scope>`(최대 30건), `saveReportSnapshot` / `getReportHistory` / `verifyReportSnapshot`(`SHA-256` 재계산 변조 탐지) 및 `#fi68SaveSnapBtn` UI 추가.
+- **A4 PDF 페이지네이션 & 한국어 타이포그래피**: `@page` 페이지 번호(`counter(page)/counter(pages)`), `Pretendard`/`Malgun Gothic`/`word-break: keep-all`, `thead` 반복, 근거 추적표(`DART`/`SEC`/`USER` 기관 구분) 페이지 분리 적용.
+- **Flaky 2건 수정 & 6종 E2E UI 검증**: `ui-ux-v59.spec.js` 및 `data-integrity-recovery-v60.spec.js`의 `defer` 초기화 대기 보강, [reporting-assurance-v681.spec.js](tests/reporting-assurance-v681.spec.js)(12건) 추가 및 `V68.1`/`?v=68.1`/`68.1.0` 동기화(**220/220 PASS**).
+
+---
+
 ## [V68.0] — 2026-12-07 (`feat/v68-professional-reporting`)
 
 ### Professional Reporting — 6종 근거 연결 전문 보고서·A4 인쇄/PDF & V67 단위·비보간·시장출처·GAAP 라벨 보완

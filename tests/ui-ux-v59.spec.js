@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 async function openTerminal(page) {
   await page.route('**/*.supabase.co/**', (route) => route.abort());
   await page.goto('/index.html', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.sidebar .fi59-group');
 }
 
 test.describe('V59.0 Premium Financial Research Terminal UI/UX', () => {

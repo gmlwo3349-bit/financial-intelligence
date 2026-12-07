@@ -34,6 +34,7 @@ function sampleBalancedRows(overrides = {}) {
 test.describe('V60.0 Data Integrity, Security, Backup & Recovery', () => {
   test('1. Filing completeness, units/currency, duplicates, BS identity, provenance & filing revisions', async ({ page }) => {
     await openApp(page);
+    await page.waitForFunction(() => typeof window.fi60ValidateFiling === 'function');
 
     const normalRows = sampleBalancedRows();
     const res = await page.evaluate((rows) => {
