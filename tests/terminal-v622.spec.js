@@ -117,7 +117,7 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
 
       if (width === 390 || width === 320) {
         await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="statements"]')?.click());
-        await page.waitForTimeout(40);
+        await expect(page.locator('#fi59SubBar')).toBeVisible();
         const mobChecks = await page.evaluate(() => {
           const firstTop = Math.round(document.querySelector('main [data-page]:not([hidden])')?.getBoundingClientRect().top || 999);
           const links = [...document.querySelectorAll('main [data-page]:not([hidden]) a')].filter((a) => getComputedStyle(a).display !== 'none');

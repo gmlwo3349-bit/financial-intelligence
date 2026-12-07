@@ -11,13 +11,17 @@
 (() => {
   'use strict';
 
-  const VERSION = '66.0.0';
+  const VERSION = '66.1.0';
   const FORMAT = 'FI_AUDIT_V66_1';
   const MAX_ENGAGEMENTS = 30;
+  const MAX_RECOVERY = 5;
   const MAX_STORAGE_BYTES = 2_000_000;
 
   const EDUCATIONAL_DISCLAIMER =
     '본 모의감사·위험평가·감사조서는 공개정보 기반 학습·연구용 보조 도구이며, 법정 외부감사 절차·원문 증빙 검증·감사인의 전문적 판단·감사의견 및 투자 판단을 대체하지 않습니다.';
+
+  const COMPLIANCE_DISCLAIMER =
+    '본 체크리스트 결과는 교육용 모의감사 절차 확인이며, KSA/ISA 기준 준수 인증이나 법정 외부감사 요건 충족을 의미하지 않습니다.';
 
   const KSA_ISA_STANDARDS = Object.freeze({
     DOCUMENTATION: 'KSA/ISA 230 (감사기준서 제230호 · 감사문서)',
@@ -95,6 +99,32 @@
     };
   }
 
+  function nextUint32(rng) {
+    return (Math.floor(rng() * 4294967296) >>> 0);
+  }
+
+  // Unbiased rejection-sampled uniform BigInt in [0n, bound - 1n] for arbitrarily large BigInt bounds.
+  // Eliminates modulo bias and 1e9 clamping bias in MUS random-start selection (KSA/ISA 530).
+  function uniformBigIntZeroBased(bound, rng) {
+    if (typeof bound !== 'bigint' || bound <= 0n) throw Error('uniformBigInt bound must be positive BigInt');
+    if (bound === 1n) return 0n;
+    const maxVal = bound - 1n;
+    const bits = maxVal.toString(2).length;
+    const chunks = Math.ceil(bits / 32);
+    const topBits = bits % 32 || 32;
+    const topMask = topBits === 32 ? 0xffffffffn : (1n << BigInt(topBits)) - 1n;
+    for (let attempt = 0; attempt < 1024; attempt++) {
+      let val = 0n;
+      for (let i = 0; i < chunks; i++) {
+        let w = BigInt(nextUint32(rng));
+        if (i === 0) w &= topMask;
+        val = (val << 32n) | w;
+      }
+      if (val < bound) return val;
+    }
+    throw Error('uniformBigInt rejection sampling exceeded safety limit');
+  }
+
   function toBigIntAmount(val) {
     if (typeof val === 'bigint') return val;
     if (typeof val === 'string' && /^-?\d+$/.test(val.trim())) return BigInt(val.trim());
@@ -118,8 +148,13 @@
     return `fi.audit.v66.${sc}`;
   }
 
+  function recoveryKey(scope) {
+    const sc = String(scope || currentScope()).trim().replace(/[^A-Za-z0-9._:/-]/g, '_') || 'local';
+    return `fi.audit.v66.recovery.${sc}`;
+  }
+
   // ---------------------------------------------------------------------------
-  // 1. Materiality Engine (KSA/ISA 320)
+  // 1. Materiality Engine (KSA/ISA 320 — Distinguishes Standard Requirements vs Firm-Policy Guidance)
   // ---------------------------------------------------------------------------
   function computeMateriality(input) {
     if (!input || typeof input !== 'object') {
@@ -140,16 +175,16 @@
     }
 
     const ratePct = F(input.ratePct) ? input.ratePct : spec.defaultPct;
-    if (ratePct <= 0 || ratePct > 25) {
-      return { ok: false, error: '중요성 적용 비율(ratePct)은 0% 초과 25% 이하여야 합니다.' };
+    if (ratePct <= 0 || ratePct > 100) {
+      return { ok: false, error: '중요성 적용 비율(ratePct)은 0% 초과 100% 이하여야 합니다.' };
     }
     const pmRatioPct = F(input.pmRatioPct) ? input.pmRatioPct : 75;
-    if (pmRatioPct < 50 || pmRatioPct > 85) {
-      return { ok: false, error: '수행중요성(PM) 비율은 전체중요성(OM)의 50%–85% 범위여야 합니다(KSA/ISA 320).' };
+    if (pmRatioPct <= 0 || pmRatioPct >= 100) {
+      return { ok: false, error: '수행중요성(PM) 비율은 전체중요성(OM)의 0% 초과 100% 미만이어야 합니다(KSA/ISA 320: PM < OM).' };
     }
     const cttRatioPct = F(input.cttRatioPct) ? input.cttRatioPct : 5;
-    if (cttRatioPct <= 0 || cttRatioPct > 10) {
-      return { ok: false, error: '명백히 사소한 기준(CTT) 비율은 전체중요성(OM)의 0% 초과 10% 이하여야 합니다(KSA/ISA 450).' };
+    if (cttRatioPct <= 0 || cttRatioPct >= pmRatioPct) {
+      return { ok: false, error: '명백히 사소한 기준(CTT) 비율은 0% 초과 PM 비율 미만이어야 합니다(KSA/ISA 450: CTT < PM).' };
     }
 
     // Exact integer arithmetic via basis points (1% = 100 bps, 0.01% = 1 bp)
@@ -165,14 +200,33 @@
       return { ok: false, error: '산출된 중요성 계층(0 < CTT < PM < OM)이 성립하지 않습니다.' };
     }
 
-    const warnings = [];
+    // Distinguish illustrative firm-policy heuristics from KSA/ISA statutory requirements
+    const policyGuidanceNotes = [];
     if (ratePct < spec.minPct || ratePct > spec.maxPct) {
-      warnings.push(`적용 비율(${ratePct}%)이 일반 실무 관행 범위(${spec.minPct}%–${spec.maxPct}%)를 벗어납니다. 근거 문서화가 필요합니다.`);
+      policyGuidanceNotes.push(`벤치마크 적용 비율(${ratePct}%)이 예시 법인 정책 범위(${spec.minPct}%–${spec.maxPct}%) 외입니다(KSA/ISA 320은 고정 비율을 규정하지 않으며 전문가 판단 근거 문서화가 필요합니다).`);
+    }
+    if (pmRatioPct < 50 || pmRatioPct > 85) {
+      policyGuidanceNotes.push(`수행중요성 비율(${pmRatioPct}%)이 예시 법인 정책 범위(50%–85%) 외입니다(KSA/ISA 320은 PM < OM 및 위험 반영 판단을 요구합니다).`);
+    }
+    if (cttRatioPct > 5) {
+      policyGuidanceNotes.push(`명백히 사소한 기준 비율(${cttRatioPct}%)이 예시 법인 정책 관행(3%–5%)을 초과합니다(KSA/ISA 450 판단 근거 필요).`);
     }
 
     return {
       ok: true,
       standard: KSA_ISA_STANDARDS.MATERIALITY,
+      standardRequirements: {
+        source: 'KSA/ISA 320 & 450',
+        mandatesFixedPercentages: false,
+        rules: ['양수의 적정 기준 선정', '0 < CTT < PM < OM 계층 유지', '전문가 판단 근거 문서화'],
+      },
+      firmPolicyGuidance: {
+        isStatutoryRule: false,
+        illustrativeBenchmarkRangePct: [spec.minPct, spec.maxPct],
+        illustrativePmRangePct: [50, 85],
+        illustrativeCttRangePct: [3, 5],
+        notes: policyGuidanceNotes,
+      },
       benchmarkType,
       benchmarkLabel: spec.label,
       benchmarkAmount: benchmarkAmount.toString(),
@@ -182,8 +236,8 @@
       overallMateriality: overallMateriality.toString(),
       performanceMateriality: performanceMateriality.toString(),
       clearlyTrivial: clearlyTrivial.toString(),
-      rationale: String(input.rationale || `${spec.label} 기준 ${ratePct}% 적용 (교육용 모의감사 기준)`).trim(),
-      warnings,
+      rationale: String(input.rationale || `${spec.label} 기준 ${ratePct}% 적용 (교육용 모의감사 전문가 판단)`).trim(),
+      warnings: policyGuidanceNotes,
       disclaimer: EDUCATIONAL_DISCLAIMER,
     };
   }
@@ -321,7 +375,8 @@
       ok: true,
       standard: KSA_ISA_STANDARDS.RESPONSES,
       procedureCount: procedures.length,
-      isa330Compliant: procedures.every((p) => p.hasSubstantive && (!p.significantRisk || p.hasTestOfDetails)),
+      mockProcedureChecklistPassed: procedures.every((p) => p.hasSubstantive && (!p.significantRisk || p.hasTestOfDetails)),
+      complianceDisclaimer: COMPLIANCE_DISCLAIMER,
       procedures,
     };
   }
@@ -366,6 +421,8 @@
     const rng = mulberry32(seed);
     const sampledResidual = [];
     let samplingInterval = null;
+    let randomStart = null;
+    const hitCounts = new Map();
 
     if (residual.length > 0) {
       if (method === 'MONETARY_UNIT') {
@@ -373,18 +430,21 @@
         if (resTotal > 0n) {
           const interval = resTotal / BigInt(targetSampleSize) || 1n;
           samplingInterval = interval.toString();
-          const start = BigInt(Math.floor(rng() * Number(interval > 1000000000n ? 1000000000n : interval))) + 1n;
+          // Exact unbiased uniform random start in [1n, interval] for arbitrarily large BigInt intervals
+          const start = uniformBigIntZeroBased(interval, rng) + 1n;
+          randomStart = start.toString();
           let cum = 0n;
           let nextTarget = start;
-          const pickedIds = new Set();
           for (const item of residual) {
             cum += item.absAmount;
+            let hits = 0;
             while (nextTarget <= cum) {
-              if (!pickedIds.has(item.id)) {
-                pickedIds.add(item.id);
-                sampledResidual.push(item);
-              }
+              hits++;
               nextTarget += interval;
+            }
+            if (hits > 0) {
+              hitCounts.set(item.id, hits);
+              sampledResidual.push(item);
             }
           }
         }
@@ -400,8 +460,8 @@
     }
 
     const selected = [
-      ...highValue.map((x) => ({ id: x.id, amount: x.amount.toString(), stratum: 'HIGH_VALUE_100PCT' })),
-      ...sampledResidual.map((x) => ({ id: x.id, amount: x.amount.toString(), stratum: method })),
+      ...highValue.map((x) => ({ id: x.id, amount: x.amount.toString(), stratum: 'HIGH_VALUE_100PCT', selectionHits: 1 })),
+      ...sampledResidual.map((x) => ({ id: x.id, amount: x.amount.toString(), stratum: method, selectionHits: hitCounts.get(x.id) || 1 })),
     ];
     const selectedAbs = [...highValue, ...sampledResidual].reduce((s, x) => s + x.absAmount, 0n);
     const coveragePct = totalPopAbs > 0n ? Number((selectedAbs * 10000n) / totalPopAbs) / 100 : 0;
@@ -417,6 +477,7 @@
       sampledResidualCount: sampledResidual.length,
       selectedCount: selected.length,
       samplingInterval,
+      randomStart,
       coveragePct,
       selected,
     };
@@ -486,9 +547,9 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 6. Misstatement Aggregation (KSA/ISA 450 + BigInt + V54 Strict Separation)
+  // 6. Misstatement Aggregation (KSA/ISA 450 + BigInt + V54 Separation + Qualitative Judgment)
   // ---------------------------------------------------------------------------
-  function aggregateMisstatements(items, materiality) {
+  function aggregateMisstatements(items, materiality, judgmentOpts = {}) {
     if (!Array.isArray(items)) {
       return { ok: false, error: '왜곡표시 목록 배열이 필요합니다.' };
     }
@@ -510,6 +571,7 @@
     let confirmedUncorrectedCount = 0;
     let correctedCount = 0;
     let trivialCount = 0;
+    const qualitativeFlags = [];
 
     const classified = [];
     for (let i = 0; i < items.length; i++) {
@@ -527,8 +589,14 @@
         return { ok: false, error: `허용되지 않은 KSA/ISA 450 왜곡표시 유형(${category})입니다.` };
       }
 
-      const clearlyTrivial = absAmt < ctt;
-      classified.push({
+      const qualitativeFactors = (Array.isArray(m.qualitativeFactors) ? m.qualitativeFactors : [])
+        .map((x) => String(x || '').trim())
+        .filter(Boolean);
+      const qualitativeMaterial = Boolean(m.qualitativeMaterial || qualitativeFactors.length > 0);
+      // KSA/ISA 450.A16: Items with qualitative significance are NEVER silently dismissed as clearly trivial
+      const clearlyTrivial = absAmt < ctt && !qualitativeMaterial;
+
+      const row = {
         id: String(m.id || `MS-${i + 1}`),
         account: String(m.account || '미지정'),
         status,
@@ -536,8 +604,12 @@
         amount: amt.toString(),
         absAmount: absAmt.toString(),
         clearlyTrivial,
+        qualitativeMaterial,
+        qualitativeFactors,
+        qualitativeRationale: String(m.qualitativeRationale || '').trim() || null,
         description: String(m.description || '').trim(),
-      });
+      };
+      classified.push(row);
 
       if (status === 'CANDIDATE') {
         candidateAbsSum += absAmt;
@@ -547,6 +619,15 @@
       if (status === 'CORRECTED') {
         correctedCount++;
         continue;
+      }
+      if (qualitativeMaterial) {
+        qualitativeFlags.push({
+          id: row.id,
+          account: row.account,
+          amount: row.amount,
+          factors: qualitativeFactors,
+          rationale: row.qualitativeRationale,
+        });
       }
       if (clearlyTrivial) {
         trivialCount++;
@@ -562,12 +643,18 @@
     }
 
     const absNetConfirmed = confirmedUncorrectedNet < 0n ? -confirmedUncorrectedNet : confirmedUncorrectedNet;
-    let conclusion = 'BELOW_PM';
+    let quantitativeConclusion = 'BELOW_PM';
     if (absNetConfirmed >= om || confirmedUncorrectedAbs >= om) {
-      conclusion = 'EXCEEDS_OM_MATERIAL';
+      quantitativeConclusion = 'EXCEEDS_OM_MATERIAL';
     } else if (absNetConfirmed >= pm || confirmedUncorrectedAbs >= pm) {
-      conclusion = 'EXCEEDS_PM_BELOW_OM';
+      quantitativeConclusion = 'EXCEEDS_PM_BELOW_OM';
     }
+
+    const hasQualitativeMateriality = qualitativeFlags.length > 0;
+    const overallEducationalAssessment =
+      quantitativeConclusion === 'EXCEEDS_OM_MATERIAL'
+        ? 'EXCEEDS_OM_MATERIAL'
+        : (hasQualitativeMateriality ? 'QUALITATIVELY_MATERIAL_REVIEW_REQUIRED' : quantitativeConclusion);
 
     return {
       ok: true,
@@ -596,7 +683,12 @@
         performanceMateriality: pm.toString(),
         clearlyTrivial: ctt.toString(),
       },
-      conclusion,
+      conclusion: quantitativeConclusion,
+      quantitativeConclusion,
+      hasQualitativeMateriality,
+      qualitativeFlags,
+      overallEducationalAssessment,
+      professionalJudgmentNote: String(judgmentOpts?.professionalJudgmentNote || '').trim() || '양적 기준과 질적 특성(부채약정·손익전환·부정·특수관계자 등)을 함께 평가하는 전문가 판단이 필수입니다(KSA/ISA 450.11).',
       items: classified,
       disclaimer: EDUCATIONAL_DISCLAIMER,
     };
@@ -711,6 +803,89 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 7B. Owner-Isolated Recovery & Authenticated Cloud Sync (fi_research_workspace_v41)
+  // ---------------------------------------------------------------------------
+  function saveStoreDirect(store, scope) {
+    if (!store || store.format !== FORMAT || typeof store.engagements !== 'object' || Array.isArray(store.engagements)) {
+      return { ok: false, error: '유효하지 않은 V66 모의감사 저장소 구조입니다.' };
+    }
+    const raw = JSON.stringify({ ...store, version: VERSION, updatedAt: new Date().toISOString() });
+    if (raw.length > MAX_STORAGE_BYTES) {
+      return { ok: false, error: '모의감사 저장소 크기 한도(2MB)를 초과했습니다.' };
+    }
+    const sk = storageKey(scope);
+    const prev = localStorage.getItem(sk);
+    try {
+      localStorage.setItem(sk, raw);
+      return { ok: true, key: sk, bytes: raw.length, quickChecksum: fnv1aHex(raw) };
+    } catch (e) {
+      if (prev !== null) {
+        try { localStorage.setItem(sk, prev); } catch {}
+      }
+      return { ok: false, error: e?.message || '모의감사 저장소 저장 실패' };
+    }
+  }
+
+  function saveRecoveryCheckpoint(scope, reason, storeObj) {
+    const rk = recoveryKey(scope);
+    try {
+      const prev = JSON.parse(localStorage.getItem(rk) || '[]');
+      const list = Array.isArray(prev) ? prev : [];
+      const entry = {
+        id: `AUDREC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        at: new Date().toISOString(),
+        reason: String(reason || 'audit-sync-checkpoint'),
+        scope: String(scope || currentScope()),
+        store: storeObj || loadStore(scope),
+      };
+      const next = [entry, ...list].slice(0, MAX_RECOVERY);
+      localStorage.setItem(rk, JSON.stringify(next));
+      return { ok: true, checkpoint: entry, count: next.length };
+    } catch (e) {
+      return { ok: false, error: e?.message || '모의감사 복구 지점 저장 실패' };
+    }
+  }
+
+  function listRecoveryCheckpoints(scope) {
+    try {
+      const raw = localStorage.getItem(recoveryKey(scope));
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function restoreRecoveryCheckpoint(checkpointId, scope) {
+    const list = listRecoveryCheckpoints(scope);
+    const target = list.find((c) => c.id === checkpointId);
+    if (!target || !target.store || target.store.format !== FORMAT) {
+      return { ok: false, error: '유효한 모의감사 복구 지점을 찾을 수 없습니다.' };
+    }
+    const saved = saveStoreDirect(target.store, scope);
+    if (!saved.ok) return saved;
+    return { ok: true, restoredId: target.id, engagementCount: Object.keys(target.store.engagements || {}).length };
+  }
+
+  const auditSync = {
+    async inspectCloudSync() {
+      if (!window.fi65Research?.sync?.inspectCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.inspectCloudSync();
+    },
+    async pushCloudSync(opts) {
+      if (!window.fi65Research?.sync?.pushCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.pushCloudSync(opts);
+    },
+    async pullCloudSync(opts) {
+      if (!window.fi65Research?.sync?.pullCloudSync) throw Error('인증 클라우드 동기화 모듈(V65.1)이 로드되지 않았습니다.');
+      return window.fi65Research.sync.pullCloudSync(opts);
+    },
+    saveRecoveryCheckpoint,
+    listRecoveryCheckpoints,
+    restoreRecoveryCheckpoint,
+  };
+
+  // ---------------------------------------------------------------------------
   // 8. Lazy Terminal UI (Mounted ONLY on research / auditRisk pages)
   // ---------------------------------------------------------------------------
   let mounted = false;
@@ -792,7 +967,7 @@
       if (wpRes.ok) {
         saveWorkingPaper(ck, wpRes.workingPaper);
         if (out) {
-          out.textContent = `모의감사 조서(${wpRes.workingPaper.id}) 생성 완료 · OM ${Number(mat.overallMateriality).toLocaleString('ko-KR')} · PM ${Number(mat.performanceMateriality).toLocaleString('ko-KR')} · 유의적 위험 ${rmm.significantRiskCount}건 · ISA 330 준수: ${proc.isa330Compliant ? '예' : '아니오'}`;
+          out.textContent = `모의감사 조서(${wpRes.workingPaper.id}) 생성 완료 · OM ${Number(mat.overallMateriality).toLocaleString('ko-KR')} · PM ${Number(mat.performanceMateriality).toLocaleString('ko-KR')} · 유의적 위험 ${rmm.significantRiskCount}건 · 절차 체크리스트: ${proc.mockProcedureChecklistPassed ? '확인됨(교육용)' : '검토 필요'}`;
         }
       }
     });
@@ -808,8 +983,11 @@
     format: FORMAT,
     standards: KSA_ISA_STANDARDS,
     disclaimer: EDUCATIONAL_DISCLAIMER,
+    complianceDisclaimer: COMPLIANCE_DISCLAIMER,
     assertions: { transactions: ASSERTIONS_TRANSACTIONS, balances: ASSERTIONS_BALANCES },
     storageKey,
+    recoveryKey,
+    uniformBigIntZeroBased,
     computeMateriality,
     buildRmmAssessment,
     planProcedures,
@@ -819,8 +997,10 @@
     assembleWorkingPaper,
     computeWorkingPaperHash,
     loadStore,
+    saveStoreDirect,
     saveWorkingPaper,
     getWorkingPaper,
+    sync: auditSync,
     onPageFlush,
     renderPanel,
   };
