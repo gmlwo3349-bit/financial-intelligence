@@ -2030,6 +2030,158 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     }
   }
 
+  /* ==========================================================================
+     V65.0 — Research Intelligence Workspace (Lazy mounted on Research page)
+     ========================================================================== */
+  .fi65-panel {
+    margin-top: 18px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-top: 2px solid #292929;
+    border-radius: var(--fi622-radius-panel, 5px);
+    contain: layout style;
+    min-width: 0;
+  }
+  .fi65-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+  .fi65-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #292929;
+  }
+  .fi65-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .fi65-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: var(--fi622-radius-pill, 3px);
+    border: 1px solid #d4d4d4;
+    background: #f5f5f5;
+    color: #444444;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .fi65-pill-fact,
+  .fi65-tag-fact {
+    background: #eef6f4;
+    border-color: #b7d6cf;
+    color: #2c5f56;
+  }
+  .fi65-pill-assump,
+  .fi65-tag-assump {
+    background: #f4f4f4;
+    border-color: #cfcfcf;
+    color: #454545;
+  }
+  .fi65-pill-warn {
+    background: #fff7e8;
+    border-color: #e9d2a2;
+    color: #7c5619;
+  }
+  .fi65-tag-fact,
+  .fi65-tag-assump {
+    display: inline-block;
+    padding: 1px 6px;
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid #d4d4d4;
+    border-radius: 3px;
+    vertical-align: middle;
+  }
+  .fi65-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .fi65-tab {
+    min-height: 34px;
+    padding: 6px 11px;
+    font-size: 12px;
+    background: #f6f6f6;
+    border: 1px solid #d8d8d8;
+    border-radius: var(--fi622-radius-ctrl, 4px);
+    color: #3a3a3a;
+  }
+  .fi65-tab.active {
+    background: #292929;
+    border-color: #292929;
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .fi65-card {
+    border: 1px solid var(--line);
+    border-radius: var(--fi622-radius-ctrl, 4px);
+    padding: 12px;
+    margin-top: 10px;
+    background: #fcfcfc;
+    min-width: 0;
+  }
+  .fi65-card h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #292929;
+  }
+  .fi65-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .fi65-grid label,
+  .fi65-wide {
+    display: block;
+    min-width: 0;
+  }
+  .fi65-wide textarea {
+    width: 100%;
+    min-width: 0;
+    margin-top: 4px;
+    padding: 8px;
+    border: 1px solid #cacaca;
+    border-radius: 4px;
+    font: inherit;
+    resize: vertical;
+  }
+  .fi65-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  @media (max-width: 760px) {
+    .fi65-panel {
+      padding: 12px;
+    }
+    .fi65-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fi65-tab,
+    .fi65-actions button,
+    .fi65-panel input,
+    .fi65-panel select {
+      min-height: 44px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

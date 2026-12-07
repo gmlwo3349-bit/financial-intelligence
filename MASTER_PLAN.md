@@ -1,7 +1,7 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V63.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
-**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V63.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
+본 문서는 `FINANCIAL INTELLIGENCE · V65.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+**모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V64.0 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
 - 아키텍처 기준: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -67,7 +67,8 @@
 - [x] **V62.3 Operational Assurance (`6508abc`, PR #12 병합 완료)**: 격리된 모의 HTTPS(Supabase/DART/RLS/JWT/CORS/429/CAS 충돌/계정 간 격리) 통합 테스트, 공시 최신성·정합성·품질 등급(`window.fi623Integrity`), Desktop/Mobile 성능 프로파일링, `main` 브랜치 보호 및 Supabase 점검 절차 문서화([BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md))
 - [x] **V63.0 Valuation Intelligence (`606e6dd`, PR #13 병합 완료 — 기능 동결 기준선)**: `scripts/fi-valuation-v63.js`(`window.fi63Valuation`), FCFF/WACC vs FCFE/$K_e$ 일관성, Hamada Beta 무레버리지/재레버리지(+선택 Blume), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 투명 공개), 업종 적합성 및 임의 평균 없는 모형 대사, 정상 공시 접수연도(`0/+1/+2+`) 구분([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md))
 - [x] **V63.1 Production Assurance (`d98a0ac`, PR #16 병합 완료)**: PR #15 파비콘 회귀 수정(`tests/terminal-v622.spec.js`), 4-MCP 규칙 반영([AGENTS.md](AGENTS.md)), 운영 읽기 전용 확인 vs 미검증 범위 분리([SECURITY.md](SECURITY.md))
-- [x] **V64.0 Financial Model Validation (`feat/v64-financial-model-validation`)**: 삼성전자(FY25 K-IFRS) · AAPL/MSFT/GOOGL/JPM(FY24 SEC 10-K) 감사 공시 기반 50자리 Python `Decimal` + 196수식 Excel `.xlsx` 교차 검증, 허용오차(`T0`–`T3`) 및 한계 문서화([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)), 136/136 Playwright CI 확장(기존 엔진·UI·Supabase 무변경)
+- [x] **V64.0 Financial Model Validation (`bd98f26`, PR #17 병합 완료)**: 삼성전자(FY25 K-IFRS) · AAPL/MSFT/GOOGL/JPM(FY24 SEC 10-K) 감사 공시 기반 50자리 Python `Decimal` + 196수식 Excel `.xlsx` 교차 검증, 허용오차(`T0`–`T3`) 및 한계 문서화([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)), 136/136 Playwright CI 확장(기존 엔진·UI·Supabase 무변경)
+- [x] **V65.0 Research Intelligence (`feat/v65-research-intelligence`)**: 기업 리서치 워크스페이스, 투자 논리, 1차 공시 출처 검증·허위 데이터 방지, 근거 연결 매출 드라이버·5Y 실적 예측, V64 검증 엔진 재사용 시나리오 평가, Forecast-vs-Actual 추적, 가치평가 이력·Diff, V65.0 버전/캐시버스팅 동기화([RESEARCH_INTELLIGENCE_V65.md](docs/RESEARCH_INTELLIGENCE_V65.md)), 148/148 Playwright CI 확장(기존 엔진·저장소 키·PWA 정체성·Supabase 무변경)
 
 ---
 

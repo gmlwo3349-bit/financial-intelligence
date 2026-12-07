@@ -422,6 +422,7 @@
   refreshActiveCells(cur);
   if(window.fi62Advanced?.onPageFlush)window.fi62Advanced.onPageFlush(cur);
   if(window.fi63Valuation?.onPageFlush)window.fi63Valuation.onPageFlush(cur);
+  if(window.fi65Research?.onPageFlush)window.fi65Research.onPageFlush(cur);
  }
 
  function flushAll(){
