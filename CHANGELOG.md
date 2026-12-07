@@ -10,6 +10,16 @@
 
 ---
 
+## [V70.1] — 2026-12-07 (`feat/v70.1-global-accounting-normalization`)
+
+### Global Accounting Normalization, Connected SEC Proxy Workflow & Rate Limiting/Caching/Retries
+- **글로벌 회계 정규화 엔진 ([fi-accounting-v701.js](scripts/fi-accounting-v701.js), `window.fi701Norm`, [GLOBAL_ACCOUNTING_NORMALIZATION_V701.md](docs/GLOBAL_ACCOUNTING_NORMALIZATION_V701.md))**: DART(K-IFRS) 및 SEC EDGAR(US-GAAP/IFRS) 재무제표를 단일 표준 스키마(`FI_GLOBAL_NORM_V701`)로 정규화 — 기간 일수 분류(`Q`/`YTD_Q2`/`YTD_Q3`/`FY`), 단독 분기(`YTD - 직전`)·`TTM`(`FY_prior + YTD_curr - YTD_prior`) 산출(통화·회계기준·연결기준·연속기간 불일치 차단), `acceptanceDateTime` 기반 장중 정정공시 선후 정렬, 단위 배수 정규화(임의 환율 변환 금지), 지배주주 자본(`equityParent`)/비지배지분(`equityNci`)/자본총계(`equityTotal`) 분리, 기말실제주식수(`actualEnding`) vs 가중평균주식수(`weightedBasic`/`weightedDiluted`) 분리, 현금 CAPEX(`capexCash`) vs 비현금 CAPEX(`capexNonCash`) 분리.
+- **SEC 검색→기업 선택→인증 프록시 연결 & Rate Limiting/캐시/재시도 ([fi-sec-v70.js](scripts/fi-sec-v70.js), [sec-edgar-proxy.ts](supabase/functions/fi-api/sec-edgar-proxy.ts))**: `#fi70SecPanel`에서 검색→선택(`.fi70-select-co`)→`selectCompany`→정규화 렌더링 연결; 서버/클라이언트 양측에 SEC Fair Access Rate Limiter(≤8 req/s), TTL 캐시, 일시적 `429`/`5xx` 지수 백오프 재시도(`Retry-After` 존중) 구현.
+- **독립 Python 50자리 Decimal 검증 & 배포/롤백 런북**: [v701_accounting_reference.py](scripts/validation/v701_accounting_reference.py) + [v701-accounting-normalization-golden.json](tests/fixtures/v701-accounting-normalization-golden.json)으로 삼성전자 FY2025 K-IFRS · Apple FY2024 US-GAAP · 분기/YTD/TTM 대사 검증. 별도 운영 배포/롤백 가이드 [SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md](docs/SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md) 작성(**승인 전 운영 미배포**).
+- **V70.1 동기화 & CI**: `index.html`, `manifest.webmanifest`, `package.json`, `package-lock.json`을 `V70.1` / `?v=70.1` / `70.1.0`으로 동기화하고 [accounting-normalization-v701.spec.js](tests/accounting-normalization-v701.spec.js)(12건) 추가해 **268/268 PASS** 검증.
+
+---
+
 ## [V70.0] — 2026-12-07 (`feat/v70-global-financial-data`)
 
 ### Global Financial Data Intelligence (SEC EDGAR) & V69.1 6대 보완

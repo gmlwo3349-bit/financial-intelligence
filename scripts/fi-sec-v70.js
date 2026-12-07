@@ -72,6 +72,30 @@
         'Equity',
       ],
     },
+    equityParent: {
+      label: '지배주주 자본 (Parent Stockholders Equity)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['StockholdersEquity'],
+    },
+    equityNci: {
+      label: '비지배지분 (Noncontrolling Interest)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: ['MinorityInterest', 'NoncontrollingInterest'],
+    },
+    equityTotal: {
+      label: '총자본 (Total Equity Including NCI)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'currency',
+      tags: [
+        'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
+        'Equity',
+      ],
+    },
     ocf: {
       label: '영업활동현금흐름 (Operating Cash Flow)',
       sj_div: 'CF',
@@ -80,15 +104,21 @@
       tags: ['NetCashProvidedByUsedInOperatingActivities', 'CashFlowsFromUsedInOperatingActivities'],
     },
     capex: {
-      label: '자본적지출 (CAPEX)',
+      label: '현금 자본적지출 (Cash CAPEX)',
       sj_div: 'CF',
       kind: 'duration',
       unitKind: 'currency',
       tags: [
         'PaymentsToAcquirePropertyPlantAndEquipment',
         'PaymentsToAcquireProductiveAssets',
-        'CapitalExpendituresIncurredButNotYetPaid',
       ],
+    },
+    capexNonCash: {
+      label: '비현금 자본적지출 (Non-Cash CAPEX)',
+      sj_div: 'CF',
+      kind: 'duration',
+      unitKind: 'currency',
+      tags: ['CapitalExpendituresIncurredButNotYetPaid'],
     },
     shares: {
       label: '보통주 주식수 (Common Shares)',
@@ -101,6 +131,27 @@
         'WeightedAverageNumberOfDilutedSharesOutstanding',
         'WeightedAverageNumberOfSharesOutstandingBasic',
       ],
+    },
+    sharesActualEnding: {
+      label: '기말 발행보통주식수 (Actual Ending Shares)',
+      sj_div: 'BS',
+      kind: 'instant',
+      unitKind: 'shares',
+      tags: ['CommonStockSharesOutstanding', 'EntityCommonStockSharesOutstanding'],
+    },
+    sharesWeightedBasic: {
+      label: '기본 가중평균주식수 (Weighted Avg Basic Shares)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'shares',
+      tags: ['WeightedAverageNumberOfSharesOutstandingBasic'],
+    },
+    sharesWeightedDiluted: {
+      label: '희석 가중평균주식수 (Weighted Avg Diluted Shares)',
+      sj_div: 'IS',
+      kind: 'duration',
+      unitKind: 'shares',
+      tags: ['WeightedAverageNumberOfDilutedSharesOutstanding'],
     },
   };
 
@@ -120,6 +171,18 @@
 
   function isIsoDate(v) {
     return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  }
+
+  function isIsoTimestamp(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(v);
+  }
+
+  function compareAcceptanceOrFiled(a, b) {
+    const tsA = a.acceptanceDateTime || (a.filed ? a.filed + 'T00:00:00Z' : '');
+    const tsB = b.acceptanceDateTime || (b.filed ? b.filed + 'T00:00:00Z' : '');
+    const cmp = tsB.localeCompare(tsA);
+    if (cmp !== 0) return cmp;
+    return (b.isAmendment ? 1 : 0) - (a.isAmendment ? 1 : 0);
   }
 
   function isAmendmentForm(form) {
@@ -222,12 +285,19 @@
     }
 
     const len = recent.accessionNumber.length;
+    const asOfTimestamp = isIsoTimestamp(options.asOfTimestamp) ? options.asOfTimestamp : null;
     const filings = [];
     for (let i = 0; i < len; i++) {
       const form = String((recent.form && recent.form[i]) || '').trim();
       if (allowedForms.size && !allowedForms.has(form)) continue;
       const filingDate = (recent.filingDate && recent.filingDate[i]) || null;
-      if (asOfDate && isIsoDate(filingDate) && filingDate > asOfDate) continue;
+      const acceptanceDateTime = (recent.acceptanceDateTime && recent.acceptanceDateTime[i]) || null;
+      if (asOfTimestamp) {
+        const effTs = isIsoTimestamp(acceptanceDateTime) ? acceptanceDateTime : (isIsoDate(filingDate) ? filingDate + 'T23:59:59Z' : null);
+        if (!effTs || effTs > asOfTimestamp) continue;
+      } else if (asOfDate && isIsoDate(filingDate) && filingDate > asOfDate) {
+        continue;
+      }
 
       const accn = normalizeAccn(recent.accessionNumber[i]);
       const reportDate = (recent.reportDate && recent.reportDate[i]) || null;
@@ -241,6 +311,7 @@
         baseForm,
         isAmendment,
         filingDate,
+        acceptanceDateTime: isIsoTimestamp(acceptanceDateTime) ? acceptanceDateTime : null,
         reportDate,
         fiscalYear: isIsoDate(reportDate) ? Number(reportDate.slice(0, 4)) : null,
         primaryDocument: (recent.primaryDocument && recent.primaryDocument[i]) || null,
@@ -348,13 +419,20 @@
     const options = opts || {};
     const allowedForms = new Set(options.forms || DEFAULT_FORMS);
     const asOfDate = isIsoDate(options.asOfDate) ? options.asOfDate : null;
+    const asOfTimestamp = isIsoTimestamp(options.asOfTimestamp) ? options.asOfTimestamp : null;
+    const acceptanceMap = (options.acceptanceMap && typeof options.acceptanceMap === 'object') ? options.acceptanceMap : null;
     const targetFy = options.fy !== undefined && options.fy !== null ? Number(options.fy) : null;
     const targetFp = options.fp ? String(options.fp).toUpperCase() : null;
     const targetEnd = isIsoDate(options.fiscalEndDate) ? options.fiscalEndDate : null;
 
     return allFacts.filter((f) => {
       if (allowedForms.size && !allowedForms.has(f.form)) return false;
-      if (asOfDate) {
+      const mappedAcc = (acceptanceMap && f.accn && acceptanceMap[f.accn]) || f.acceptanceDateTime || null;
+      if (mappedAcc && !f.acceptanceDateTime) f.acceptanceDateTime = mappedAcc;
+      if (asOfTimestamp) {
+        const effTs = isIsoTimestamp(mappedAcc) ? mappedAcc : (isIsoDate(f.filed) ? f.filed + 'T23:59:59Z' : null);
+        if (!effTs || effTs > asOfTimestamp) return false;
+      } else if (asOfDate) {
         if (!isIsoDate(f.filed) || f.filed > asOfDate) return false;
       }
       if (targetFy !== null && f.fy !== null && f.fy !== targetFy) return false;
@@ -365,8 +443,8 @@
   }
 
   /**
-   * Resolves a single canonical metric with point-in-time (`filed <= asOfDate`)
-   * and amendment superseding (latest `filed` wins, recording `supersededFilings`).
+   * Resolves a single canonical metric with point-in-time (`acceptanceDateTime` / `filed <= asOfDate`)
+   * and amendment superseding (latest acceptance timestamp / filed date wins, recording `supersededFilings`).
    */
   function resolveMetricFact(filteredFacts, metricKey, spec, opts) {
     const options = opts || {};
@@ -397,12 +475,8 @@
         .sort((a, b) => b.localeCompare(a))[0];
 
       const samePeriod = candidates.filter((c) => (c.end || '') === latestEnd);
-      // Sort by filed descending; on tie, prefer amendment form over original
-      samePeriod.sort((a, b) => {
-        const cmp = String(b.filed || '').localeCompare(String(a.filed || ''));
-        if (cmp !== 0) return cmp;
-        return (b.isAmendment ? 1 : 0) - (a.isAmendment ? 1 : 0);
-      });
+      // Sort by acceptanceDateTime (if present) or filed descending; on tie, prefer amendment form
+      samePeriod.sort(compareAcceptanceOrFiled);
 
       const winner = samePeriod[0];
       const superseded = samePeriod.slice(1).map((s) => ({
@@ -542,8 +616,20 @@
     return rows;
   }
 
+  // --- Client-side SEC fair-access rate limiter, TTL cache & retry ---
+  const PROXY_CACHE_TTL = { tickers: 3600000, submissions: 300000, companyfacts: 900000 };
+  const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
+  const proxyCache = new Map();
+  let lastProxyReqAt = 0;
+
+  function clearProxyCache() {
+    proxyCache.clear();
+    lastProxyReqAt = 0;
+  }
+
   /**
-   * Read-only authenticated client to the server-side SEC EDGAR proxy.
+   * Read-only authenticated client to the server-side SEC EDGAR proxy with
+   * rate limiting (<= 8 req/sec default), bounded TTL caching, and retries on 429/5xx.
    * Fails closed when unauthenticated, proxy base is unavailable, or endpoint is invalid.
    */
   async function fetchViaProxy(endpoint, params, opts) {
@@ -578,23 +664,73 @@
     }
 
     const url = baseUrl + route + (qs.toString() ? '?' + qs.toString() : '');
-    const fetcher = typeof options.fetcher === 'function' ? options.fetcher : window.fetch.bind(window);
-    try {
-      const res = await fetcher(url, {
-        method: 'GET',
-        headers: {
-          Authorization: 'Bearer ' + token,
-          Accept: 'application/json',
-        },
-      });
-      if (!res || !res.ok) {
-        return { ok: false, status: res ? res.status : 0, error: 'SEC_PROXY_REQUEST_FAILED' };
+    const nowFn = typeof options.now === 'function' ? options.now : () => Date.now();
+    const sleepFn = typeof options.sleep === 'function'
+      ? options.sleep
+      : (ms) => new Promise((r) => setTimeout(r, ms));
+
+    if (!options.bypassCache) {
+      const hit = proxyCache.get(url);
+      if (hit && hit.expiresAt > nowFn()) {
+        return { ok: true, status: 200, url, data: hit.data, cached: true, attempts: 0 };
       }
-      const data = await res.json();
-      return { ok: true, status: res.status, url, data };
-    } catch (err) {
-      return { ok: false, status: 0, error: 'SEC_PROXY_NETWORK_ERROR', detail: String(err && err.message || err) };
+      if (hit) proxyCache.delete(url);
     }
+
+    // SEC fair-access client pacing (default 125ms => <= 8 req/sec)
+    const minIntervalMs = isFiniteNum(options.rateLimitMs) && options.rateLimitMs >= 0 ? options.rateLimitMs : 125;
+    if (minIntervalMs > 0 && lastProxyReqAt > 0) {
+      const waitMs = minIntervalMs - (nowFn() - lastProxyReqAt);
+      if (waitMs > 0) await sleepFn(waitMs);
+    }
+
+    const maxRetries = Number.isInteger(options.maxRetries) && options.maxRetries >= 0 ? options.maxRetries : 2;
+    const baseRetryMs = isFiniteNum(options.retryDelayMs) && options.retryDelayMs >= 0 ? options.retryDelayMs : 150;
+    const fetcher = typeof options.fetcher === 'function' ? options.fetcher : window.fetch.bind(window);
+
+    let attempt = 0;
+    while (attempt <= maxRetries) {
+      attempt++;
+      lastProxyReqAt = nowFn();
+      try {
+        const res = await fetcher(url, {
+          method: 'GET',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            Accept: 'application/json',
+          },
+        });
+        if (res && res.ok) {
+          const data = await res.json();
+          if (!options.bypassCache) {
+            if (proxyCache.size >= 128) {
+              const oldestKey = proxyCache.keys().next().value;
+              if (oldestKey !== undefined) proxyCache.delete(oldestKey);
+            }
+            const ttlMs = isFiniteNum(options.cacheTtlMs) ? options.cacheTtlMs : (PROXY_CACHE_TTL[endpoint] || 300000);
+            proxyCache.set(url, { data, expiresAt: nowFn() + ttlMs });
+          }
+          return { ok: true, status: res.status, url, data, cached: false, attempts: attempt };
+        }
+        const status = res ? res.status : 0;
+        if (!RETRYABLE_HTTP.has(status) || attempt > maxRetries) {
+          return { ok: false, status, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt };
+        }
+        const retryHdr = res && res.headers && typeof res.headers.get === 'function'
+          ? Number(res.headers.get('retry-after') || '')
+          : NaN;
+        const delayMs = Number.isFinite(retryHdr) && retryHdr > 0
+          ? Math.min(3000, retryHdr * 1000)
+          : baseRetryMs * Math.pow(2, attempt - 1);
+        await sleepFn(delayMs);
+      } catch (err) {
+        if (attempt > maxRetries) {
+          return { ok: false, status: 0, error: 'SEC_PROXY_NETWORK_ERROR', detail: String(err && err.message || err), attempts: attempt };
+        }
+        await sleepFn(baseRetryMs * Math.pow(2, attempt - 1));
+      }
+    }
+    return { ok: false, status: 0, error: 'SEC_PROXY_REQUEST_FAILED', attempts: attempt };
   }
 
   // --- Lightweight lazy UI panel mounted on [data-page="overview"] ---
@@ -603,6 +739,9 @@
     lastQuery: '',
     lastSearch: [],
     lastParsed: null,
+    lastNormalized: null,
+    lastStatus: '',
+    proxyConfig: null,
   };
 
   function esc(v) {
@@ -622,12 +761,64 @@
     return v.toLocaleString('en-US') + (unit ? ' ' + unit : '');
   }
 
+  async function selectCompany(cikRaw, opts) {
+    const options = { ...(uiState.proxyConfig || {}), ...(opts || {}) };
+    const cik10 = padCik10(cikRaw);
+    if (!cik10) return { ok: false, error: 'INVALID_CIK' };
+
+    const subRes = await fetchViaProxy('submissions', { cik: cik10 }, options);
+    if (!subRes.ok) {
+      uiState.lastStatus = 'SEC 프록시 오류 (' + subRes.status + ' · ' + subRes.error + ')';
+      const panel = mountPanel();
+      if (panel) renderPanelBody(panel);
+      return subRes;
+    }
+    const factsRes = await fetchViaProxy('companyfacts', { cik: cik10 }, options);
+    if (!factsRes.ok) {
+      uiState.lastStatus = 'SEC CompanyFacts 오류 (' + factsRes.status + ' · ' + factsRes.error + ')';
+      const panel = mountPanel();
+      if (panel) renderPanelBody(panel);
+      return factsRes;
+    }
+
+    const parsed = parseCompanyFacts(factsRes.data, {
+      asOfDate: options.asOfDate,
+      asOfTimestamp: options.asOfTimestamp,
+      fy: options.fy,
+      fp: options.fp || 'FY',
+    });
+    const normalized = (window.fi701Norm && typeof window.fi701Norm.normalizeSecStatement === 'function')
+      ? window.fi701Norm.normalizeSecStatement(factsRes.data, subRes.data, {
+          asOfDate: options.asOfDate,
+          asOfTimestamp: options.asOfTimestamp,
+          fy: options.fy,
+          fp: options.fp || 'FY',
+        })
+      : null;
+
+    uiState.lastParsed = parsed;
+    uiState.lastNormalized = normalized;
+    uiState.lastStatus = 'SEC 프록시 조회 완료 (캐시: ' + (factsRes.cached ? 'HIT' : 'MISS') + ')';
+    const panel = mountPanel();
+    if (panel) renderPanelBody(panel);
+    return { ok: true, cik: cik10, parsed, normalized, cached: Boolean(factsRes.cached) };
+  }
+
+  function configureProxy(cfg) {
+    uiState.proxyConfig = cfg || null;
+  }
+
+  function getSelectedCompany() {
+    return { parsed: uiState.lastParsed, normalized: uiState.lastNormalized };
+  }
+
   function renderPanelBody(panel) {
     const resultsEl = panel.querySelector('#fi70SecResults');
     if (!resultsEl) return;
     if (uiState.lastParsed && uiState.lastParsed.ok) {
       const p = uiState.lastParsed;
       const m = p.metrics;
+      const norm = uiState.lastNormalized && uiState.lastNormalized.ok ? uiState.lastNormalized : null;
       resultsEl.innerHTML =
         '<div style="font-size:12px;line-height:1.5;overflow-wrap:anywhere;">' +
         '<strong>' + esc(p.entityName || p.cik) + '</strong> (CIK ' + esc(p.cik) + ') · ' +
@@ -640,24 +831,38 @@
         '<div>영업이익: <b>' + esc(fmtMoney(m.op, p.currency)) + '</b></div>' +
         '<div>순이익: <b>' + esc(fmtMoney(m.net, p.currency)) + '</b></div>' +
         '<div>자산총계: <b>' + esc(fmtMoney(m.assets, p.currency)) + '</b></div>' +
-        '<div>자본총계: <b>' + esc(fmtMoney(m.equity, p.currency)) + '</b></div>' +
+        '<div>지배/총자본: <b>' + esc(fmtMoney(norm ? norm.metrics.equityTotal : m.equity, p.currency)) + '</b></div>' +
         '<div>영업현금흐름: <b>' + esc(fmtMoney(m.ocf, p.currency)) + '</b></div>' +
+        (norm ? '<div>현금 CAPEX: <b>' + esc(fmtMoney(norm.metrics.capexCash, p.currency)) + '</b></div>' : '') +
+        (norm ? '<div>기말주식수: <b>' + esc(fmtMoney(norm.shares.actualEnding, 'shares')) + '</b></div>' : '') +
         '</div>' +
         '<div style="margin-top:6px;font-size:11px;color:var(--t3,#64748b);">접수번호: ' + esc(p.accessionNumber || '—') +
         ' · 제출일: ' + esc(p.filedDate || '—') +
-        ' · 원본 XBRL 팩트 ' + esc(p.provenance.pointInTimeFacts) + '건</div>' +
+        (norm && norm.filing.acceptanceDateTime ? ' · 접수시각: ' + esc(norm.filing.acceptanceDateTime) : '') +
+        ' · 원본 XBRL 팩트 ' + esc(p.provenance.pointInTimeFacts) + '건' +
+        (uiState.lastStatus ? ' · ' + esc(uiState.lastStatus) : '') + '</div>' +
         '</div>';
       return;
     }
     if (uiState.lastSearch.length) {
       resultsEl.innerHTML = uiState.lastSearch.slice(0, 8).map((r) =>
-        '<div style="padding:4px 0;border-bottom:1px solid var(--bd,rgba(148,163,184,.2));font-size:12px;">' +
-        '<strong>' + esc(r.ticker || '—') + '</strong> · CIK ' + esc(r.cik) + ' · ' + esc(r.title) +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd,rgba(148,163,184,.2));font-size:12px;">' +
+        '<span><strong>' + esc(r.ticker || '—') + '</strong> · CIK ' + esc(r.cik) + ' · ' + esc(r.title) + '</span>' +
+        '<button type="button" class="btn fi70-select-co" data-cik="' + esc(r.cik) + '" style="padding:3px 8px;font-size:11px;">선택</button>' +
         '</div>'
-      ).join('');
+      ).join('') + (uiState.lastStatus ? '<div style="margin-top:6px;font-size:11px;color:#b45309;">' + esc(uiState.lastStatus) + '</div>' : '');
+      resultsEl.querySelectorAll('.fi70-select-co').forEach((el) => {
+        el.addEventListener('click', () => {
+          const asOfInput = panel.querySelector('#fi70SecAsOf');
+          const asOfVal = asOfInput ? asOfInput.value.trim() : '';
+          selectCompany(el.getAttribute('data-cik'), isIsoDate(asOfVal) ? { asOfDate: asOfVal } : {});
+        });
+      });
       return;
     }
-    resultsEl.innerHTML = '<div style="font-size:12px;color:var(--t3,#64748b);">DART 국내 공시 검색과 병행하여 SEC EDGAR 글로벌 기업(Ticker/CIK)·10-K/10-Q·원본 XBRL 팩트·Point-in-Time 시점을 검증합니다. (유료 API 미사용, 인증 프록시 읽기 전용)</div>';
+    resultsEl.innerHTML = '<div style="font-size:12px;color:var(--t3,#64748b);">' +
+      (uiState.lastStatus ? esc(uiState.lastStatus) + ' · ' : '') +
+      'DART 국내 공시 검색과 병행하여 SEC EDGAR 글로벌 기업(Ticker/CIK)·10-K/10-Q·원본 XBRL 팩트·회계 정규화·Point-in-Time 시점을 검증합니다. (유료 API 미사용, 인증 프록시 읽기 전용)</div>';
   }
 
   function mountPanel() {
@@ -676,8 +881,8 @@
     panel.style.cssText = 'margin-top:12px;padding:14px;max-width:100%;box-sizing:border-box;overflow-x:hidden;';
     panel.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 인텔리전스 (SEC EDGAR · V70.0)</div>' +
-      '<span style="font-size:11px;color:var(--t3,#64748b);">10-K/10-Q · XBRL 원본 팩트 · Point-in-Time</span>' +
+      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 & 회계 정규화 (SEC EDGAR · V70.1)</div>' +
+      '<span style="font-size:11px;color:var(--t3,#64748b);">10-K/10-Q · XBRL · Point-in-Time · 정규화</span>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
       '<input id="fi70SecQuery" type="text" placeholder="Ticker 또는 CIK (예: AAPL, 0000320193)" style="flex:1 1 180px;min-width:0;padding:6px 8px;border:1px solid var(--bd,#cbd5e1);border-radius:6px;font-size:12px;" />' +
@@ -693,6 +898,8 @@
       btn.addEventListener('click', () => {
         uiState.lastQuery = qInput.value.trim();
         uiState.lastParsed = null;
+        uiState.lastNormalized = null;
+        uiState.lastStatus = '';
         uiState.lastSearch = searchTickers(uiState.lastQuery, uiState.tickerIndex, { limit: 10 });
         renderPanelBody(panel);
       });
@@ -734,6 +941,10 @@
     selectPointInTimeFacts: parseCompanyFacts,
     toCanonicalRows,
     fetchViaProxy,
+    clearProxyCache,
+    configureProxy,
+    selectCompany,
+    getSelectedCompany,
     loadTickerIndex,
     previewParsedFacts,
     mountPanel,

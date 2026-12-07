@@ -1,6 +1,6 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V70.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V70.1`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
 **모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V65.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
@@ -82,8 +82,8 @@
 
 ## Phase 5. 글로벌 공시·회계 정규화·글로벌 가치평가 및 FI–PI 통합 로드맵 (`V70.0–V72.0`)
 
-- [x] **V70.0 Global Financial Data Intelligence (`feat/v70-global-financial-data`)**: SEC EDGAR Ticker/CIK 검색·Submissions·Company Facts·원본 XBRL 팩트·비12월 결산일·정정공시(`10-K/A`) Point-in-Time 출처 추적(`scripts/fi-sec-v70.js`, `window.fi70Sec`), 읽기 전용 인증 프록시 참조 소스(`supabase/functions/fi-api/sec-edgar-proxy.ts`, 승인 전 운영 미배포), Apple/Microsoft/Alphabet/JPMorgan FY2024 감사 공시 검증, V69.1 6대 보완 및 256/256 Playwright CI 확장([GLOBAL_FINANCIAL_DATA_V70.md](docs/GLOBAL_FINANCIAL_DATA_V70.md))
-- [ ] **V70.1 Global Accounting Normalization (미구현)**: K-IFRS vs US-GAAP vs IFRS 계정 체계 매핑(리스·R&D 자산화·재고자산 LIFO/FIFO·퇴직급여·영업이익 정의 차이 조정), 비교가능성 정규화 감사 추적 및 비보간 원칙 유지.
+- [x] **V70.0 Global Financial Data Intelligence (`fe986a6`, PR #27 병합 완료)**: SEC EDGAR Ticker/CIK 검색·Submissions·Company Facts·원본 XBRL 팩트·비12월 결산일·정정공시(`10-K/A`) Point-in-Time 출처 추적(`scripts/fi-sec-v70.js`, `window.fi70Sec`), 읽기 전용 인증 프록시 참조 소스(`supabase/functions/fi-api/sec-edgar-proxy.ts`, 승인 전 운영 미배포), Apple/Microsoft/Alphabet/JPMorgan FY2024 감사 공시 검증, V69.1 6대 보완 및 256/256 Playwright CI 확장([GLOBAL_FINANCIAL_DATA_V70.md](docs/GLOBAL_FINANCIAL_DATA_V70.md))
+- [x] **V70.1 Global Accounting Normalization (`feat/v70.1-global-accounting-normalization`)**: DART/SEC 재무제표 정규화(`scripts/fi-accounting-v701.js`, `window.fi701Norm`), 분기/YTD/TTM 산출, `acceptanceDateTime` 장중 정정 정렬, 지배/비지배지분(NCI)·기말/가중주식수·현금/비현금 CAPEX 분리, SEC 검색→선택→인증 프록시 워크플로 & Rate Limiting/TTL 캐시/재시도, Python 50자리 Decimal 독립 검증, 별도 프록시 배포/롤백 런북([SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md](docs/SEC_PROXY_DEPLOYMENT_AND_ROLLBACK_V701.md), 승인 전 운영 미배포) 및 268/268 Playwright CI 확장([GLOBAL_ACCOUNTING_NORMALIZATION_V701.md](docs/GLOBAL_ACCOUNTING_NORMALIZATION_V701.md))
 - [ ] **V71.0 Global Valuation (미구현)**: 다통화 DCF/WACC(통화별 무위험이자율·ERP·국가위험프리미엄 CRP 정합성), 크로스보더 글로벌 피어 멀티플 비교, 환율 기준일·변환 일관성 검증 및 Python/Excel 골든 대사.
 - [ ] **V72.0 FI–PI Integration (미구현)**: Financial Intelligence(기업·가치·리스크·모의감사·보고서)와 Portfolio Intelligence(포트폴리오 비중·리스크·리밸런싱) 간 버전 관리된 읽기 전용 스키마 브릿지 및 계정 격리 연동.
 
