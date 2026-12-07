@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V63.1** (V63.0 Feature Freeze 유지 · Production Assurance 및 PR #15 CI 회귀 수정) |
-| `main` 최신 커밋 | `f4f6cde` (PR #15 `Restore originally approved FI icon design` 병합 및 GitHub Pages 배포 완료, 2026-12-05) |
-| 활성 작업 브랜치 | `fix/v63.1-production-assurance` (`f4f6cde` 기준 분기, 신규 기능 개발 동결 유지) |
+| 운영 기준 버전 | **V64.0** (V63.0 Feature Freeze 유지 · 공개 공시 기반 독립 금융모형 검증 완료) |
+| `main` 최신 커밋 | `d98a0ac` (PR #16 `V63.1 Production Assurance` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `feat/v64-financial-model-validation` (`d98a0ac` 기준 분기, 신규 기능 개발 동결 유지) |
 | 운영 모드 | **연구 및 유지보수 모드 (Feature Freeze at V63.0)** — 중대 버그·계산 오류·보안·데이터 무결성 결함만 최소 범위 수정 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **124건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **136건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -36,11 +36,12 @@
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
   - `package.json` (`63.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
-  - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`
+  - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`
+  - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `.github/pull_request_template.md`, `.gitignore`
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
@@ -59,7 +60,8 @@
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 Playwright CI** | **구현됨 (V63.0 확장)** | Chromium + WebKit, PC·모바일 **124/124 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V63.0 성능 `DCL 128–256ms` · `load 150–278ms`, 오류 0건) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 · V64 공개공시 검증 CI** | **구현됨 (V64.0 확장)** | Chromium + WebKit, PC·모바일 **136/136 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V64 공개공시 4사 + Python 50자리 Decimal + Excel OOXML 196수식 대사 통과) |
+| **V64.0 공개 공시 기반 금융모형 독립 검증** | **구현됨 (V64.0)** | 삼성전자(FY25 K-IFRS)·Apple·Microsoft·Alphabet·JPMorgan(FY24 SEC 10-K) 감사 공시 기준 회계항등식·비율·DuPont·Piotroski·Altman·Beneish·DCF/FCFF/FCFE/Hamada/Comps/Reverse/Seeded MC/금융업 차단·DDM/PBR 전 항목 허용오차 내 일치 ([FINANCIAL_MODEL_VALIDATION_V64.md](docs/FINANCIAL_MODEL_VALIDATION_V64.md)) |
 | **Supabase·DART 격리 통합 검증 및 성능 가드** | **구현됨 (V62.3)** | `tests/operational-assurance-v623.spec.js` (`https://fi-test.local/` 모의 HTTPS 환경): Supabase 로그인/계정 격리(`uid-a`↔`uid-b`)·CAS 충돌·복구 키 분리, `fi-api` JWT/401/403/429/CORS/오프라인 격리, Desktop/Mobile Chromium+WebKit 성능 프로파일링 (`DCL 130–379ms`, `load 154–408ms`, `#demo 20–49ms`, `nav5Ms 9–181ms`, `body <style>=0`, `forcedReflowAvoided>=1`) |
 | **V63.0 Valuation Intelligence (모형·불확실성·대사)** | **구현됨 (V63.0)** | `scripts/fi-valuation-v63.js`(`window.fi63Valuation`): `valModel` 재사용 기반 Hamada Beta, FCFF/WACC & Exit TV, $K_e$ 직접 FCFE(무차입 항등 + 이중차감 차단), 유효 피어 필터 상대가치(`PER`/`PBR`/`EV/EBITDA`/`EV/EBIT`), Reverse DCF 이분법 수렴, 상관 Cholesky Seeded Monte Carlo(무효 표본 사유·비율 공개), 업종 적합성 및 임의 평균 없는 모형 대사 ([VALUATION_METHODOLOGY_V63.md](docs/VALUATION_METHODOLOGY_V63.md)) |
 | **운영 읽기 전용 점검 (V63.1 Production Assurance)** | **부분 확인 · 서버 내부 미검증** | 라이브 Pages(`manifest`·`v2` 아이콘·`cloud-config.js` `sb_publishable_` 전용) HTTP 200 및 4개 MCP(`playwright`, `chrome-devtools`, `context7`, `firecrawl`) 동작 확인. PostgREST 비인증 `GET` `401`(`42501`/`PGRST301`), `fi-api` CORS(`204`/`403` 비와일드카드 `ACAO`)·`GET` `405`·무/변조 JWT `401`, `opendart.fss.or.kr` 직접 도달성(HTTP 200) 확인. 단, **인증 RLS(`pg_tables`/`pg_policies`), `anon` 쓰기, `429` Rate Limit, DART Secret, 인증 후 DART 프록시 왕복은 미검증** |
