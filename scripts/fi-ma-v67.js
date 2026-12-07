@@ -166,17 +166,25 @@
     }
 
     const enterpriseValue = unleveredValue + pvTaxShield - pvDistressCost;
-    const debt = F(input.debt) ? input.debt : 0;
-    const nonOpAssets = F(input.nonOpAssets) ? input.nonOpAssets : 0;
-    const otherClaims = F(input.otherClaims) ? input.otherClaims : 0;
-    const equityValue = enterpriseValue - debt + nonOpAssets - otherClaims;
+    // Strict non-imputation on EV->Equity bridge: missing/null debt or bridge fields withhold equityValue instead of imputing 0
+    const missingBridgeInputs = [];
+    if (!F(input.debt)) missingBridgeInputs.push('debt');
+    if (input.nonOpAssets === null || input.nonOpAssets === undefined || !F(input.nonOpAssets)) missingBridgeInputs.push('nonOpAssets');
+    if (input.otherClaims === null || input.otherClaims === undefined || !F(input.otherClaims)) missingBridgeInputs.push('otherClaims');
+    const bridgeComplete = missingBridgeInputs.length === 0;
+    const equityValue = bridgeComplete ? (enterpriseValue - input.debt + input.nonOpAssets - input.otherClaims) : null;
     const shares = F(input.shares) && input.shares > 0 ? input.shares : null;
-    const pricePerShare = shares ? equityValue / shares : null;
+    const pricePerShare = bridgeComplete && shares ? equityValue / shares : null;
 
     return {
       ok: true,
       model: 'APV',
       tier: 'MODEL_OUTPUT_FROM_ASSUMPTIONS',
+      unitMeta: {
+        currency: String(input.currency || 'UNSPECIFIED').toUpperCase(),
+        moneyUnit: String(input.moneyUnit || 'CONSISTENT_UNIT').toUpperCase(),
+        shareUnit: String(input.shareUnit || 'CONSISTENT_UNIT').toUpperCase(),
+      },
       ku,
       terminalGrowth: g,
       taxShieldDiscountRate: rTs,
@@ -190,6 +198,8 @@
       pvTaxShield,
       pvDistressCost,
       enterpriseValue,
+      bridgeComplete,
+      missingBridgeInputs,
       equityValue,
       shares,
       pricePerShare,
@@ -197,6 +207,7 @@
       doubleCountingGuards: {
         taxShieldNotInDiscountRate: true,
         debtBridgeAppliedOnce: true,
+        noMissingBridgeImputation: true,
       },
     };
   }
@@ -353,17 +364,24 @@
     const pvTerminalEva = terminalEvaValue / Math.pow(1 + wacc, n);
     const mva = pvExplicitEva + pvTerminalEva;
     const enterpriseValue = icStart + mva;
-    const debt = F(input.debt) ? input.debt : 0;
-    const nonOpAssets = F(input.nonOpAssets) ? input.nonOpAssets : 0;
-    const otherClaims = F(input.otherClaims) ? input.otherClaims : 0;
-    const equityValue = enterpriseValue - debt + nonOpAssets - otherClaims;
+    const missingBridgeInputs = [];
+    if (!F(input.debt)) missingBridgeInputs.push('debt');
+    if (input.nonOpAssets === null || input.nonOpAssets === undefined || !F(input.nonOpAssets)) missingBridgeInputs.push('nonOpAssets');
+    if (input.otherClaims === null || input.otherClaims === undefined || !F(input.otherClaims)) missingBridgeInputs.push('otherClaims');
+    const bridgeComplete = missingBridgeInputs.length === 0;
+    const equityValue = bridgeComplete ? (enterpriseValue - input.debt + input.nonOpAssets - input.otherClaims) : null;
     const shares = F(input.shares) && input.shares > 0 ? input.shares : null;
-    const pricePerShare = shares ? equityValue / shares : null;
+    const pricePerShare = bridgeComplete && shares ? equityValue / shares : null;
 
     return {
       ok: true,
       model: 'EVA',
       tier: 'MODEL_OUTPUT_FROM_ASSUMPTIONS',
+      unitMeta: {
+        currency: String(input.currency || 'UNSPECIFIED').toUpperCase(),
+        moneyUnit: String(input.moneyUnit || 'CONSISTENT_UNIT').toUpperCase(),
+        shareUnit: String(input.shareUnit || 'CONSISTENT_UNIT').toUpperCase(),
+      },
       icStart,
       wacc,
       terminalMethod,
@@ -372,6 +390,8 @@
       pvTerminalEva,
       mva,
       enterpriseValue,
+      bridgeComplete,
+      missingBridgeInputs,
       equityValue,
       shares,
       pricePerShare,
@@ -379,6 +399,7 @@
       doubleCountingGuards: {
         icPlusMvaEqualsEnterpriseValue: true,
         debtBridgeAppliedOnce: true,
+        noMissingBridgeImputation: true,
       },
     };
   }
@@ -486,14 +507,29 @@
     if (!F(targetCurrentPrice) || targetCurrentPrice <= 0) return { ok: false, error: '대상기업 현재 주가(targetCurrentPrice)는 양수여야 합니다.' };
     if (!F(offerPrice) || offerPrice <= 0) return { ok: false, error: '인수 제안 주가(offerPrice)는 양수여야 합니다.' };
 
+    // Unit consistency validation (e.g. equity in EOK vs price in WON without matching share unit)
+    if (input.equityUnit && input.priceUnit && input.shareUnit) {
+      const eqU = String(input.equityUnit).toUpperCase();
+      const pxU = String(input.priceUnit).toUpperCase();
+      const shU = String(input.shareUnit).toUpperCase();
+      if (eqU === 'EOK' && pxU === 'WON' && shU === 'SHARES') {
+        return {
+          ok: false,
+          error: '단위 불일치: 지분가치(EOK)와 주가(WON)×주식수(SHARES)의 단위가 일치하지 않습니다. 동일 단위로 환산 후 입력하세요.',
+        };
+      }
+    }
+
+    const missingInputs = [];
     const pvNetSynergies = F(input.pvNetSynergies) ? input.pvNetSynergies : 0;
     const transactionFees = F(input.transactionFees) && input.transactionFees >= 0 ? input.transactionFees : 0;
-    const targetNetDebt = F(input.targetNetDebt) ? input.targetNetDebt : 0;
+    const hasNetDebt = F(input.targetNetDebt);
+    if (!hasNetDebt) missingInputs.push('targetNetDebt');
 
     const maxTotalOfferEquity = standaloneEquity + pvNetSynergies - transactionFees;
     const maxBidPerShare = maxTotalOfferEquity / targetShares;
     const offerEquityValue = offerPrice * targetShares;
-    const impliedOfferEV = offerEquityValue + targetNetDebt;
+    const impliedOfferEV = hasNetDebt ? (offerEquityValue + input.targetNetDebt) : null;
     const acquisitionPremiumPct = ((offerPrice - targetCurrentPrice) / targetCurrentPrice) * 100;
     const acquirerNpv = maxTotalOfferEquity - offerEquityValue;
     const withinMaxBid = offerPrice <= maxBidPerShare + 1e-9;
@@ -503,10 +539,22 @@
 
     return {
       ok: true,
+      unitMeta: {
+        currency: String(input.currency || 'UNSPECIFIED').toUpperCase(),
+        equityUnit: String(input.equityUnit || 'CONSISTENT_UNIT').toUpperCase(),
+        priceUnit: String(input.priceUnit || 'CONSISTENT_UNIT').toUpperCase(),
+        shareUnit: String(input.shareUnit || 'CONSISTENT_UNIT').toUpperCase(),
+      },
+      marketDataProvenance: {
+        priceSource: String(input.marketPriceSource || 'USER_SUPPLIED_INPUT'),
+        asOfDate: String(input.marketPriceAsOfDate || 'UNSPECIFIED'),
+        verifiedMarketFeed: false,
+        tier: 'USER_SUPPLIED_MARKET_INPUT',
+      },
       filingFacts: {
         targetShares,
         targetCurrentPrice,
-        targetNetDebt,
+        targetNetDebt: hasNetDebt ? input.targetNetDebt : null,
       },
       dealAssumptions: {
         standaloneTargetEquity: standaloneEquity,
@@ -514,6 +562,7 @@
         transactionFees,
         offerPrice,
       },
+      missingInputs,
       maxTotalOfferEquity,
       maxBidPerShare,
       offerEquityValue,
@@ -525,6 +574,7 @@
       doubleCountingGuards: {
         noDebtDoubleCountInOfferEquity: true,
         synergyAddedOnceToStandalone: true,
+        noMissingNetDebtImputation: true,
       },
     };
   }
@@ -543,6 +593,21 @@
     }
     if (!F(niT) || !F(shT) || shT <= 0) {
       return { ok: false, error: '대상기업 공시 사실(netIncome, shares>0)이 유효해야 합니다.' };
+    }
+    // Cross-entity currency & unit validation
+    if (acquirerFacts.currency && targetFacts.currency &&
+        String(acquirerFacts.currency).trim().toUpperCase() !== String(targetFacts.currency).trim().toUpperCase()) {
+      return {
+        ok: false,
+        error: `통화 불일치: 인수기업(${acquirerFacts.currency})과 대상기업(${targetFacts.currency})의 통화가 다릅니다. 동일 통화로 환산 후 입력하세요.`,
+      };
+    }
+    if (acquirerFacts.moneyUnit && targetFacts.moneyUnit &&
+        String(acquirerFacts.moneyUnit).trim().toUpperCase() !== String(targetFacts.moneyUnit).trim().toUpperCase()) {
+      return {
+        ok: false,
+        error: `금액 단위 불일치: 인수기업(${acquirerFacts.moneyUnit})과 대상기업(${targetFacts.moneyUnit})의 단위가 다릅니다.`,
+      };
     }
 
     const offerPrice = dealAssumptions.offerPrice;
@@ -589,11 +654,21 @@
     const baseProFormaNiNoSyn = niA + niT - afterTaxNewDebtInterest - afterTaxForegoneCashInterest - afterTaxAmortization;
     const breakevenPreTaxSynergy = (requiredProFormaNi - baseProFormaNiNoSyn) / (1 - tA);
 
-    const gaapProFormaNetIncome = proFormaNetIncome - afterTaxOneTimeFees;
-    const gaapProFormaEps = gaapProFormaNetIncome / proFormaShares;
+    const illustrativeNetIncomeWithOneTimeFees = proFormaNetIncome - afterTaxOneTimeFees;
+    const illustrativeEpsWithOneTimeFees = illustrativeNetIncomeWithOneTimeFees / proFormaShares;
 
     return {
       ok: true,
+      unitMeta: {
+        currency: String(acquirerFacts.currency || targetFacts.currency || 'UNSPECIFIED').toUpperCase(),
+        moneyUnit: String(acquirerFacts.moneyUnit || targetFacts.moneyUnit || 'CONSISTENT_UNIT').toUpperCase(),
+      },
+      marketDataProvenance: {
+        acquirerPriceSource: String(acquirerFacts.marketPriceSource || 'USER_SUPPLIED_INPUT'),
+        asOfDate: String(acquirerFacts.marketPriceAsOfDate || 'UNSPECIFIED'),
+        verifiedMarketFeed: false,
+        tier: 'USER_SUPPLIED_MARKET_INPUT',
+      },
       filingFacts: { acquirer: { ...acquirerFacts }, target: { ...targetFacts } },
       dealAssumptions: { ...dealAssumptions },
       purchaseEquity,
@@ -613,10 +688,11 @@
       accretionDilutionPct,
       status,
       breakevenPreTaxSynergy,
-      gaapIncludingOneTimeFees: {
+      illustrativeIncludingOneTimeFees: {
         afterTaxOneTimeFees,
-        proFormaNetIncome: gaapProFormaNetIncome,
-        proFormaEps: gaapProFormaEps,
+        proFormaNetIncome: illustrativeNetIncomeWithOneTimeFees,
+        proFormaEps: illustrativeEpsWithOneTimeFees,
+        accountingLimitation: '교육용 단순 일회성 거래비용 차감 예시이며 정식 K-IFRS/US GAAP Pro Forma 손익계산서(PPA·재고 스텝업·이연법인세 포함)가 아닙니다.',
       },
       doubleCountingGuards: {
         oneTimeFeesSeparatedFromNormalizedProForma: true,
@@ -833,6 +909,8 @@
         debtSchedule: [400, 380, 360],
         terminalTaxShieldGrowth: 0.02,
         debt: 400,
+        nonOpAssets: 0,
+        otherClaims: 0,
         shares: 10,
       });
       const syn = computeSynergies({
@@ -847,6 +925,7 @@
         standaloneTargetEquity: apv.equityValue,
         targetShares: 10,
         targetCurrentPrice: 120,
+        targetNetDebt: 400,
         pvNetSynergies: syn.pvNetSynergies,
         transactionFees: 15,
         offerPrice: 145,

@@ -10,6 +10,15 @@
 
 ---
 
+## [V68.0] — 2026-12-07 (`feat/v68-professional-reporting`)
+
+### Professional Reporting — 6종 근거 연결 전문 보고서·A4 인쇄/PDF & V67 단위·비보간·시장출처·GAAP 라벨 보완
+- **전문 보고서 엔진 ([fi-report-v68.js](scripts/fi-report-v68.js), `window.fi68Report`, [PROFESSIONAL_REPORTING_V68.md](docs/PROFESSIONAL_REPORTING_V68.md))**: 기존 검증 엔진(V62–V67)의 실측 출력만으로 6종 보고서(`EQUITY_RESEARCH`, `VALUATION`, `MOCK_AUDIT`, `FINANCIAL_DD`, `MA_MEMORANDUM`, `EXECUTIVE_SUMMARY`)를 생성하며, 임의 결론을 금지(`EVIDENCE_ONLY_NO_FABRICATED_RECOMMENDATION`)하고 미산출 항목은 `missingSections[]`로 명시. A4 인쇄/PDF 출력(`renderReportHtml`, `exportPrintPdf`), `SHA-256` 해시(`computeReportHash`) 및 `report` 페이지 지연 마운트 `#fi68ReportPanel` 제공.
+- **V67 M&A 4대 보완 ([fi-ma-v67.js](scripts/fi-ma-v67.js))**: 통화·금액단위 불일치 차단, APV/EVA/인수가치 결측 브릿지 비보간(`equityValue: null`, `impliedOfferEV: null`, `missingBridgeInputs[]`), `marketDataProvenance`(`verifiedMarketFeed: false`, `USER_SUPPLIED_MARKET_INPUT`) 명시, 오해 유발 `gaapIncludingOneTimeFees`를 `illustrativeIncludingOneTimeFees`(+회계 한계 고지)로 교체.
+- **V68.0 버전·캐시 버스팅 동기화**: `index.html`, `manifest.webmanifest`, `package.json`, `package-lock.json`을 `V68.0` / `?v=68.0` / `68.0.0`으로 동기화하고 [reporting-v68.spec.js](tests/reporting-v68.spec.js)(12건) 추가해 **208/208 PASS** 검증.
+
+---
+
 ## [V67.0] — 2026-12-07 (`feat/v67-advanced-valuation-ma`)
 
 ### Advanced Valuation & M&A — APV · Residual Income · EVA · 시너지 · 최대입찰가 · EPS 증감 · 딜 민감도 & Python/Excel 독립 검증

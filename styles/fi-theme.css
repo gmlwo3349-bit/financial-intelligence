@@ -2200,4 +2200,14 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
       scroll-behavior: auto !important;
     }
   }
+  @media print {
+    .sidebar, .topbar, #fi59BottomNav, #fi59SubBar, .fi65-actions {
+      display: none !important;
+    }
+    .fi68-report-panel {
+      border: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+  }
 }
