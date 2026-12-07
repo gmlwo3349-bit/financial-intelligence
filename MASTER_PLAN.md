@@ -1,6 +1,6 @@
 # MASTER_PLAN.md — 향후 개발 로드맵
 
-본 문서는 `FINANCIAL INTELLIGENCE · V68.0`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V68.1`의 안정성과 확장성을 높이기 위한 단계별 향후 로드맵입니다.
 **모든 핵심 로직 수정·방법론 변경·인프라 변경은 사전 사용자 승인 후 착수**하며, V57.0–V65.1 기존 기능·데이터·Supabase 동기화 호환성 보존을 최우선 원칙으로 합니다([AGENTS.md](AGENTS.md) 참조).
 
 - 현재 상태 및 미해결 사항: [PROJECT_STATE.md](PROJECT_STATE.md)
@@ -73,7 +73,8 @@
 - [x] **V66.0 Audit Intelligence (`5aaa93f`, PR #20 병합 완료)**: KSA/ISA 230·240·315·320·330·450·500·530 기반 통합 교육용 모의감사 워크플로(`scripts/fi-audit-v66.js`, `window.fi66Audit`), V65.1 SEC submitter-CIK 오탐 수정 및 체크섬 한계 문서화, `V66.0` 버전/캐시버스팅 동기화, 172/172 Playwright CI 확장([AUDIT_INTELLIGENCE_V66.md](docs/AUDIT_INTELLIGENCE_V66.md))
 - [x] **V66.1 Audit Assurance (`254f7d1`, PR #21 병합 완료)**: MUS 무편향 `BigInt` 표본추출(`uniformBigIntZeroBased`), 법인 정책 예시 vs KSA/ISA 요건 분리, 질적 왜곡표시·전문가 판단, 오해 유발 준수 문구 제거, `fi_research_workspace_v41` 인증 클라우드 동기화·복구 통합, Flaky 테스트 2건 해결, 재현 가능 골든 케이스 및 `V66.1` 동기화, 184/184 Playwright CI 확장([AUDIT_ASSURANCE_V661.md](docs/AUDIT_ASSURANCE_V661.md))
 - [x] **V67.0 Advanced Valuation & M&A (`8551f0a`, PR #22 병합 완료)**: APV·Residual Income·EVA·시너지·최대입찰가·EPS 증감·2D 딜 민감도(`scripts/fi-ma-v67.js`, `window.fi67Ma`), 이중계산 방지·공시사실/딜가정 분리, Python 50자리 Decimal + Excel OOXML 독립 검증, `fi_research_workspace_v41` 인증 클라우드 동기화 통합 및 `V67.0` 동기화, 196/196 Playwright CI 확장([ADVANCED_VALUATION_MA_V67.md](docs/ADVANCED_VALUATION_MA_V67.md))
-- [x] **V68.0 Professional Reporting (`feat/v68-professional-reporting`)**: 6종 근거 연결 전문 보고서(`scripts/fi-report-v68.js`, `window.fi68Report`)·A4 인쇄/PDF 출력·임의 결론 금지, V67 단위·비보간·시장출처·GAAP 라벨 보완, `V68.0` 동기화 및 208/208 Playwright CI 확장([PROFESSIONAL_REPORTING_V68.md](docs/PROFESSIONAL_REPORTING_V68.md))
+- [x] **V68.0 Professional Reporting (`e6bf9ad`, PR #23 병합 완료)**: 6종 근거 연결 전문 보고서(`scripts/fi-report-v68.js`, `window.fi68Report`)·A4 인쇄/PDF 출력·임의 결론 금지, V67 단위·비보간·시장출처·GAAP 라벨 보완, `V68.0` 동기화 및 208/208 Playwright CI 확장([PROFESSIONAL_REPORTING_V68.md](docs/PROFESSIONAL_REPORTING_V68.md))
+- [x] **V68.1 Reporting Assurance (`feat/v68.1-reporting-assurance`)**: `gatherLiveContext` 실엔진 연동 + 기업/기간/통화 정합성 격리, 보고서 스냅샷 이력 & `SHA-256` 변조 탐지, A4 한국어 PDF 페이지네이션, 6종 E2E UI 검증, Flaky 2건 수정 및 `V68.1` 동기화, 220/220 Playwright CI 확장([REPORTING_ASSURANCE_V681.md](docs/REPORTING_ASSURANCE_V681.md))
 
 ---
 

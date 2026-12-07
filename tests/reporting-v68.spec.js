@@ -156,7 +156,7 @@ test.describe('V68.0 Professional Reporting & V67 Guardrail Fixes', () => {
       return { version: rpt.version, types, generated, hash1, hash2, html, emptyMissing: emptyExec.missingSections };
     });
 
-    expect(res.version).toBe('68.0.0');
+    expect(res.version).toBe('68.1.0');
     expect(res.types).toEqual(['EQUITY_RESEARCH', 'VALUATION', 'MOCK_AUDIT', 'FINANCIAL_DD', 'MA_MEMORANDUM', 'EXECUTIVE_SUMMARY']);
     for (const t of res.types) {
       expect(res.generated[t].ok).toBe(true);
@@ -166,7 +166,7 @@ test.describe('V68.0 Professional Reporting & V67 Guardrail Fixes', () => {
     expect(res.generated.MOCK_AUDIT.disclaimers.some((d) => d.includes('법정 외부감사'))).toBe(true);
     expect(res.hash1).toMatch(/^[a-f0-9]{64}$/);
     expect(res.hash1).toBe(res.hash2);
-    expect(res.html).toContain('@page { size: A4;');
+    expect(res.html).toContain('size: A4 portrait;');
     expect(res.html).not.toContain('<script>alert(1)</script>'); // XSS escaped
     expect(res.emptyMissing).toContain('EQUITY_RESEARCH_THESIS');
     expect(res.emptyMissing).toContain('MOCK_AUDIT_WORKING_PAPER');
@@ -192,7 +192,7 @@ test.describe('V68.0 Professional Reporting & V67 Guardrail Fixes', () => {
       const rpt = window.fi68Report.generateReport('MA_MEMORANDUM', { meta: { name: 'Print Test' } }).report;
       const html = window.fi68Report.renderReportHtml(rpt);
       const overflow = document.documentElement.scrollWidth - window.innerWidth;
-      return { hasA4: html.includes('@page { size: A4;'), hasTitle: html.includes('M&amp;A Deal Memorandum'), overflow };
+      return { hasA4: html.includes('size: A4 portrait;'), hasTitle: html.includes('M&amp;A Deal Memorandum'), overflow };
     });
 
     expect(printCheck.hasA4).toBe(true);
