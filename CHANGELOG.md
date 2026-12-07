@@ -10,6 +10,15 @@
 
 ---
 
+## [V70.2.2] — 2026-12-07 (`fix/v70.2.2-sec-search-ui`)
+
+### SEC Search UI Fix — 자동 티커 인덱스 조회, Enter 키, 로딩/오류/빈결과 상태 & 정규화 재무 표시
+- **실브라우저 SEC 검색 무응답 해결 ([fi-sec-v70.js](scripts/fi-sec-v70.js))**: `#fi70SecSearchBtn` 클릭 및 `#fi70SecQuery`/`#fi70SecAsOf` `Enter` 입력 시 비동기 `runSearch()`가 `ensureTickerIndex()`를 통해 `/api/sec/tickers`를 자동 조회(`fi-api-sec` 경유)하고 경합 차단(`searchSeq`/`selectSeq`)을 적용하도록 수정.
+- **상태 UI & 재무 표시 보강**: 로딩 인디케이터(`#fi70SecLoading`, 버튼 비활성화), 인증(`401`)/프록시(`503`)/한도(`429`) 오류 알림(`#fi70SecError`), 0건 빈결과 안내(`#fi70SecEmpty`), 현금 FCF·희석가중주식수 표시 및 `검색 결과로` 복귀 버튼(`#fi70SecBackBtn`) 추가.
+- **V70.2.2 동기화 & CI**: `V70.2.2` / `?v=70.2.2` / `70.2.2` 동기화 및 [sec-search-ui-v7022.spec.js](tests/sec-search-ui-v7022.spec.js)(12건) 추가해 **292/292 PASS** 검증(기존 `fi-api`·Open DART·DB·RLS 무변경).
+
+---
+
 ## [V70.2] — 2026-12-07 (`feat/v70.2-sec-production-readiness`)
 
 ### SEC Production Readiness — `fi-api` 라우터 보존·통합, 실클라우드 설정/세션 연동 & 5대 정합성 Fail-Closed 보강
