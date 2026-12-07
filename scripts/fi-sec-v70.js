@@ -806,11 +806,18 @@
   // --- Lightweight lazy UI panel mounted on [data-page="overview"] ---
   const uiState = {
     tickerIndex: [],
+    tickerIndexPromise: null,
     lastQuery: '',
+    hasSearched: false,
     lastSearch: [],
     lastParsed: null,
     lastNormalized: null,
     lastStatus: '',
+    lastError: '',
+    loading: false,
+    loadingMessage: '',
+    searchSeq: 0,
+    selectSeq: 0,
     proxyConfig: null,
   };
 
@@ -831,21 +838,124 @@
     return v.toLocaleString('en-US') + (unit ? ' ' + unit : '');
   }
 
+  function formatProxyError(res, stage) {
+    if (!res) return stage + ' 오류 (응답 없음)';
+    if (res.status === 401 || res.error === 'AUTHENTICATION_REQUIRED') {
+      return '클라우드 로그인 후 SEC 검색을 이용하세요. (401 인증 필요)';
+    }
+    if (res.status === 429) {
+      return 'SEC 요청 한도 초과(429) — 잠시 후 다시 시도하세요.';
+    }
+    if (res.status === 503) {
+      return 'SEC 프록시가 아직 구성되지 않았습니다. (503)';
+    }
+    return stage + ' 오류 (' + (res.status || 0) + ' · ' + (res.error || 'UNKNOWN') + ')';
+  }
+
+  async function ensureTickerIndex(opts) {
+    if (uiState.tickerIndex.length > 0) {
+      return { ok: true, count: uiState.tickerIndex.length, source: 'memory' };
+    }
+    if (uiState.tickerIndexPromise) {
+      return uiState.tickerIndexPromise;
+    }
+    const options = { ...(uiState.proxyConfig || {}), ...(opts || {}) };
+    uiState.tickerIndexPromise = (async () => {
+      const res = await fetchViaProxy('tickers', {}, options);
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: res.error };
+      }
+      uiState.tickerIndex = normalizeTickerIndex(res.data);
+      return { ok: true, count: uiState.tickerIndex.length, cached: Boolean(res.cached), source: 'proxy' };
+    })();
+    try {
+      return await uiState.tickerIndexPromise;
+    } finally {
+      uiState.tickerIndexPromise = null;
+    }
+  }
+
+  async function runSearch(queryRaw, opts) {
+    const q = String(queryRaw !== undefined ? queryRaw : uiState.lastQuery || '').trim();
+    const seq = ++uiState.searchSeq;
+    uiState.lastQuery = q;
+    uiState.hasSearched = true;
+    uiState.lastParsed = null;
+    uiState.lastNormalized = null;
+    uiState.lastError = '';
+    uiState.lastStatus = '';
+
+    const panel = mountPanel();
+    if (!q) {
+      uiState.loading = false;
+      uiState.loadingMessage = '';
+      uiState.lastSearch = [];
+      uiState.lastError = 'Ticker, CIK 또는 영문 기업명을 입력하세요. (예: AAPL, 0000320193, Microsoft)';
+      if (panel) renderPanelBody(panel);
+      return { ok: false, error: 'EMPTY_QUERY', results: [] };
+    }
+
+    if (uiState.tickerIndex.length === 0) {
+      uiState.loading = true;
+      uiState.loadingMessage = 'SEC 상장기업 인덱스 조회 중...';
+      if (panel) renderPanelBody(panel);
+    }
+
+    const idxRes = await ensureTickerIndex(opts);
+    if (seq !== uiState.searchSeq) {
+      return { ok: false, stale: true, results: [] };
+    }
+
+    uiState.loading = false;
+    uiState.loadingMessage = '';
+
+    if (!idxRes.ok) {
+      uiState.lastSearch = [];
+      uiState.lastError = formatProxyError(idxRes, 'SEC 기업 인덱스 조회');
+      if (panel) renderPanelBody(panel);
+      return { ok: false, status: idxRes.status, error: idxRes.error, results: [] };
+    }
+
+    const matches = searchTickers(q, uiState.tickerIndex, { limit: 12 });
+    uiState.lastSearch = matches;
+    uiState.lastStatus = matches.length
+      ? 'SEC 상장기업 ' + matches.length + '건 검색됨 (전체 인덱스 ' + uiState.tickerIndex.length.toLocaleString('en-US') + '개)'
+      : '';
+    if (panel) renderPanelBody(panel);
+    return { ok: true, results: matches, indexCount: uiState.tickerIndex.length };
+  }
+
   async function selectCompany(cikRaw, opts) {
     const options = { ...(uiState.proxyConfig || {}), ...(opts || {}) };
     const cik10 = padCik10(cikRaw);
     if (!cik10) return { ok: false, error: 'INVALID_CIK' };
 
+    const seq = ++uiState.selectSeq;
+    uiState.loading = true;
+    uiState.loadingMessage = 'SEC 공시(Submissions · CompanyFacts) 조회 및 회계 정규화 중... (CIK ' + cik10 + ')';
+    uiState.lastError = '';
+    const panelStart = mountPanel();
+    if (panelStart) renderPanelBody(panelStart);
+
     const subRes = await fetchViaProxy('submissions', { cik: cik10 }, options);
+    if (seq !== uiState.selectSeq) return { ok: false, stale: true };
     if (!subRes.ok) {
-      uiState.lastStatus = 'SEC 프록시 오류 (' + subRes.status + ' · ' + subRes.error + ')';
+      uiState.loading = false;
+      uiState.loadingMessage = '';
+      uiState.lastError = formatProxyError(subRes, 'SEC Submissions 조회');
+      uiState.lastStatus = uiState.lastError;
       const panel = mountPanel();
       if (panel) renderPanelBody(panel);
       return subRes;
     }
+
     const factsRes = await fetchViaProxy('companyfacts', { cik: cik10 }, options);
+    if (seq !== uiState.selectSeq) return { ok: false, stale: true };
     if (!factsRes.ok) {
-      uiState.lastStatus = 'SEC CompanyFacts 오류 (' + factsRes.status + ' · ' + factsRes.error + ')';
+      uiState.loading = false;
+      uiState.loadingMessage = '';
+      uiState.lastError = formatProxyError(factsRes, 'SEC CompanyFacts 조회');
+      uiState.lastStatus = uiState.lastError;
       const panel = mountPanel();
       if (panel) renderPanelBody(panel);
       return factsRes;
@@ -866,8 +976,11 @@
         })
       : null;
 
+    uiState.loading = false;
+    uiState.loadingMessage = '';
     uiState.lastParsed = parsed;
     uiState.lastNormalized = normalized;
+    uiState.lastError = (normalized && !normalized.ok) ? ('회계 정규화 검증 차단: ' + normalized.error) : '';
     uiState.lastStatus = 'SEC 프록시 조회 완료 (캐시: ' + (factsRes.cached ? 'HIT' : 'MISS') + ')';
     const panel = mountPanel();
     if (panel) renderPanelBody(panel);
@@ -884,18 +997,33 @@
 
   function renderPanelBody(panel) {
     const resultsEl = panel.querySelector('#fi70SecResults');
+    const searchBtn = panel.querySelector('#fi70SecSearchBtn');
+    if (searchBtn) searchBtn.disabled = Boolean(uiState.loading);
     if (!resultsEl) return;
+
+    if (uiState.loading) {
+      resultsEl.innerHTML =
+        '<div id="fi70SecLoading" role="status" aria-live="polite" style="padding:8px 10px;border-radius:6px;background:rgba(148,163,184,.12);font-size:12px;color:var(--t2,#334155);">' +
+        '⏳ ' + esc(uiState.loadingMessage || 'SEC 데이터 조회 중...') +
+        '</div>';
+      return;
+    }
+
     if (uiState.lastParsed && uiState.lastParsed.ok) {
       const p = uiState.lastParsed;
       const m = p.metrics;
       const norm = uiState.lastNormalized && uiState.lastNormalized.ok ? uiState.lastNormalized : null;
       resultsEl.innerHTML =
         '<div style="font-size:12px;line-height:1.5;overflow-wrap:anywhere;">' +
-        '<strong>' + esc(p.entityName || p.cik) + '</strong> (CIK ' + esc(p.cik) + ') · ' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">' +
+        '<div><strong>' + esc(p.entityName || p.cik) + '</strong> (CIK ' + esc(p.cik) + ') · ' +
         esc(p.form || 'SEC') + ' · FY ' + esc(p.fiscalYear) + ' (결산일 ' + esc(p.fiscalEndDate || '—') + ') · ' +
         '회계기준: <strong>' + esc(p.accountingStandard || '미확인') + '</strong> · 통화: ' + esc(p.currency || '—') +
         (p.provenance.asOfDate ? ' · Point-in-Time ≤ ' + esc(p.provenance.asOfDate) : '') +
-        (p.provenance.amendmentApplied ? ' · <span style="color:#b45309;font-weight:600;">정정공시 반영</span>' : '') +
+        (p.provenance.amendmentApplied ? ' · <span style="color:#b45309;font-weight:600;">정정공시 반영</span>' : '') + '</div>' +
+        (uiState.lastSearch.length ? '<button id="fi70SecBackBtn" type="button" class="btn" style="padding:3px 8px;font-size:11px;">검색 결과로</button>' : '') +
+        '</div>' +
+        (uiState.lastError ? '<div id="fi70SecError" role="alert" style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(220,38,38,.1);color:#b91c1c;font-size:11px;">' + esc(uiState.lastError) + '</div>' : '') +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px;">' +
         '<div>매출: <b>' + esc(fmtMoney(m.rev, p.currency)) + '</b></div>' +
         '<div>영업이익: <b>' + esc(fmtMoney(m.op, p.currency)) + '</b></div>' +
@@ -904,7 +1032,9 @@
         '<div>지배/총자본: <b>' + esc(fmtMoney(norm ? norm.metrics.equityTotal : m.equity, p.currency)) + '</b></div>' +
         '<div>영업현금흐름: <b>' + esc(fmtMoney(m.ocf, p.currency)) + '</b></div>' +
         (norm ? '<div>현금 CAPEX: <b>' + esc(fmtMoney(norm.metrics.capexCash, p.currency)) + '</b></div>' : '') +
+        (norm ? '<div>현금 FCF: <b>' + esc(fmtMoney(norm.metrics.fcfCash, p.currency)) + '</b></div>' : '') +
         (norm ? '<div>기말주식수: <b>' + esc(fmtMoney(norm.shares.actualEnding, 'shares')) + '</b></div>' : '') +
+        (norm && norm.shares.weightedDiluted ? '<div>희석가중주식수: <b>' + esc(fmtMoney(norm.shares.weightedDiluted, 'shares')) + '</b></div>' : '') +
         '</div>' +
         '<div style="margin-top:6px;font-size:11px;color:var(--t3,#64748b);">접수번호: ' + esc(p.accessionNumber || '—') +
         ' · 제출일: ' + esc(p.filedDate || '—') +
@@ -912,15 +1042,33 @@
         ' · 원본 XBRL 팩트 ' + esc(p.provenance.pointInTimeFacts) + '건' +
         (uiState.lastStatus ? ' · ' + esc(uiState.lastStatus) : '') + '</div>' +
         '</div>';
+      const backBtn = resultsEl.querySelector('#fi70SecBackBtn');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          uiState.lastParsed = null;
+          uiState.lastNormalized = null;
+          uiState.lastError = '';
+          renderPanelBody(panel);
+        });
+      }
       return;
     }
+
+    if (uiState.lastError) {
+      resultsEl.innerHTML =
+        '<div id="fi70SecError" role="alert" style="padding:8px 10px;border-radius:6px;background:rgba(220,38,38,.08);color:#b91c1c;font-size:12px;">' +
+        esc(uiState.lastError) +
+        '</div>';
+      return;
+    }
+
     if (uiState.lastSearch.length) {
       resultsEl.innerHTML = uiState.lastSearch.slice(0, 8).map((r) =>
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd,rgba(148,163,184,.2));font-size:12px;">' +
-        '<span><strong>' + esc(r.ticker || '—') + '</strong> · CIK ' + esc(r.cik) + ' · ' + esc(r.title) + '</span>' +
-        '<button type="button" class="btn fi70-select-co" data-cik="' + esc(r.cik) + '" style="padding:3px 8px;font-size:11px;">선택</button>' +
+        '<span style="overflow-wrap:anywhere;"><strong>' + esc(r.ticker || '—') + '</strong> · CIK ' + esc(r.cik) + ' · ' + esc(r.title) + '</span>' +
+        '<button type="button" class="btn fi70-select-co" data-cik="' + esc(r.cik) + '" data-ticker="' + esc(r.ticker || '') + '" style="padding:3px 8px;font-size:11px;flex-shrink:0;">선택</button>' +
         '</div>'
-      ).join('') + (uiState.lastStatus ? '<div style="margin-top:6px;font-size:11px;color:#b45309;">' + esc(uiState.lastStatus) + '</div>' : '');
+      ).join('') + (uiState.lastStatus ? '<div style="margin-top:6px;font-size:11px;color:var(--t3,#64748b);">' + esc(uiState.lastStatus) + '</div>' : '');
       resultsEl.querySelectorAll('.fi70-select-co').forEach((el) => {
         el.addEventListener('click', () => {
           const asOfInput = panel.querySelector('#fi70SecAsOf');
@@ -930,6 +1078,15 @@
       });
       return;
     }
+
+    if (uiState.hasSearched && uiState.lastQuery) {
+      resultsEl.innerHTML =
+        '<div id="fi70SecEmpty" style="padding:8px 10px;border-radius:6px;background:rgba(148,163,184,.1);font-size:12px;color:var(--t2,#475569);">' +
+        '"' + esc(uiState.lastQuery) + '"에 일치하는 SEC 상장기업이 없습니다. Ticker(예: AAPL, MSFT, GOOGL, JPM) 또는 10자리 CIK로 검색하세요.' +
+        '</div>';
+      return;
+    }
+
     resultsEl.innerHTML = '<div style="font-size:12px;color:var(--t3,#64748b);">' +
       (uiState.lastStatus ? esc(uiState.lastStatus) + ' · ' : '') +
       'DART 국내 공시 검색과 병행하여 SEC EDGAR 글로벌 기업(Ticker/CIK)·10-K/10-Q·원본 XBRL 팩트·회계 정규화·Point-in-Time 시점을 검증합니다. (유료 API 미사용, 인증 프록시 읽기 전용)</div>';
@@ -951,7 +1108,7 @@
     panel.style.cssText = 'margin-top:12px;padding:14px;max-width:100%;box-sizing:border-box;overflow-x:hidden;';
     panel.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 & 회계 정규화 (SEC EDGAR · V70.1)</div>' +
+      '<div style="font-weight:700;font-size:14px;">🌐 글로벌 재무데이터 & 회계 정규화 (SEC EDGAR · V70.2.2)</div>' +
       '<span style="font-size:11px;color:var(--t3,#64748b);">10-K/10-Q · XBRL · Point-in-Time · 정규화</span>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
@@ -964,14 +1121,25 @@
     host.appendChild(panel);
     const btn = panel.querySelector('#fi70SecSearchBtn');
     const qInput = panel.querySelector('#fi70SecQuery');
+    const asOfInput = panel.querySelector('#fi70SecAsOf');
+    const triggerSearch = () => {
+      runSearch(qInput ? qInput.value : '');
+    };
     if (btn && qInput) {
-      btn.addEventListener('click', () => {
-        uiState.lastQuery = qInput.value.trim();
-        uiState.lastParsed = null;
-        uiState.lastNormalized = null;
-        uiState.lastStatus = '';
-        uiState.lastSearch = searchTickers(uiState.lastQuery, uiState.tickerIndex, { limit: 10 });
-        renderPanelBody(panel);
+      btn.addEventListener('click', triggerSearch);
+      qInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerSearch();
+        }
+      });
+    }
+    if (asOfInput) {
+      asOfInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerSearch();
+        }
       });
     }
     renderPanelBody(panel);
@@ -1015,6 +1183,8 @@
     resolveSessionToken,
     clearProxyCache,
     configureProxy,
+    ensureTickerIndex,
+    runSearch,
     selectCompany,
     getSelectedCompany,
     loadTickerIndex,
