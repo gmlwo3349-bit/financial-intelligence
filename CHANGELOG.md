@@ -10,6 +10,15 @@
 
 ---
 
+## [V70.2.3] — 2026-12-07 (`fix/v70.2.3-coherent-fiscal-period`)
+
+### Coherent Fiscal Period Selection — 기본 기업 선택 `MIXED_FISCAL_END_DATES` 해결 (회계 검증 우회 없음)
+- **정규화 전 일관 회계기간 선선택 (`resolveCoherentFiscalPeriod`, [fi-sec-v70.js](scripts/fi-sec-v70.js), [fi-accounting-v701.js](scripts/fi-accounting-v701.js))**: 기본 기업 선택(`fy`/`fiscalEndDate` 미지정) 시 최신 `10-Q` 재무상태표 시점 팩트·이전 비교기간·구형 태그가 연간 `10-K` 팩트와 혼입되던 문제를 해결하기 위해 `submissions`의 Point-in-Time `reportDate` 및 연간/분기 폼 경계(`10-K`/`10-K/A`/`20-F` vs `10-Q`/`10-Q/A`)를 먼저 고정하고 커버페이지 주식수(`EntityCommonStockSharesOutstanding`, 결산일+0~45일)를 보존.
+- **Fail-Closed 회계 검증 유지**: 원시 혼합 기간 입력에 대한 `MIXED_FISCAL_END_DATES` fail-closed 차단은 우회 없이 그대로 유지.
+- **V70.2.3 동기화 & CI**: `V70.2.3` / `?v=70.2.3` / `70.2.3` 동기화 및 [sec-coherent-period-v7023.spec.js](tests/sec-coherent-period-v7023.spec.js)(12건) 추가해 **304/304 PASS** 검증(기존 `fi-api`·`fi-api-sec`·Open DART·DB·RLS 무변경).
+
+---
+
 ## [V70.2.2] — 2026-12-07 (`fix/v70.2.2-sec-search-ui`)
 
 ### SEC Search UI Fix — 자동 티커 인덱스 조회, Enter 키, 로딩/오류/빈결과 상태 & 정규화 재무 표시
