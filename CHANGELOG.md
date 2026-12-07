@@ -10,6 +10,15 @@
 
 ---
 
+## [V67.0] — 2026-12-07 (`feat/v67-advanced-valuation-ma`)
+
+### Advanced Valuation & M&A — APV · Residual Income · EVA · 시너지 · 최대입찰가 · EPS 증감 · 딜 민감도 & Python/Excel 독립 검증
+- **고급 가치평가 & M&A 엔진 ([fi-ma-v67.js](scripts/fi-ma-v67.js), `window.fi67Ma`, [ADVANCED_VALUATION_MA_V67.md](docs/ADVANCED_VALUATION_MA_V67.md))**: APV(`computeApv`, WACC 이중절세 차단), Residual Income(`computeResidualIncome`, Clean-Surplus·부채 이중차감 차단), EVA(`computeEva`, $EV=IC_0+MVA \equiv FCFF$), 시너지(`computeSynergies`, 단독예측 포함 이중계산 차단), 인수가치·최대입찰가(`computeAcquisitionValuation`), EPS 증감/손익분기 시너지(`computeAccretionDilution`, 일회성 비용 분리), 2D 딜 민감도(`computeDealSensitivity`) 및 지연 UI(`#fi67MaPanel`) 구현.
+- **Python 50자리 `Decimal` + Excel 실시간 수식 독립 검증**: [v67_ma_reference_models.py](scripts/validation/v67_ma_reference_models.py), [v67-ma-golden.json](tests/fixtures/v67-ma-golden.json), [FI_V67_MA_Reference_Workbook.xlsx](docs/validation/FI_V67_MA_Reference_Workbook.xlsx)(2시트 16수식 셀) 및 [ma-valuation-v67.spec.js](tests/ma-valuation-v67.spec.js)(12건) 추가.
+- **인증 클라우드 동기화 통합 & V67.0 동기화**: DB/Secrets 무변경으로 `fi_research_workspace_v41` 엔벨로프에 `v67Ma` 통합(레거시 V13/V65/V66 무손실·4-키 원자적 롤백·소유자 격리) 및 `V67.0`/`?v=67.0`/`67.0.0` 동기화(**196/196 PASS**).
+
+---
+
 ## [V66.1] — 2026-12-07 (`feat/v66.1-audit-assurance`)
 
 ### Audit Assurance — MUS 무편향 `BigInt` 표본, 법인 정책 vs KSA/ISA 분리, 질적 왜곡표시, 인증 클라우드 동기화 & Flaky 2건 수정

@@ -1,0 +1,177 @@
+{
+  "format": "FI_MA_GOLDEN_V67",
+  "precision": "Python 50-digit Decimal",
+  "apv": {
+    "input": {
+      "fcffs": [
+        120,
+        132,
+        145,
+        158,
+        170
+      ],
+      "ku": 0.1,
+      "terminalGrowth": 0.02,
+      "taxRate": 0.25,
+      "kd": 0.05,
+      "taxShieldDiscountBasis": "KD",
+      "debtSchedule": [
+        400,
+        380,
+        360,
+        340,
+        320
+      ],
+      "terminalTaxShieldGrowth": 0.02,
+      "pvDistressCost": 18,
+      "debt": 400,
+      "nonOpAssets": 50,
+      "otherClaims": 10,
+      "shares": 10
+    },
+    "expected": {
+      "pvExplicitUnlevered": 540.5952151802845,
+      "pvTerminalUnlevered": 1345.846967730719,
+      "unleveredValue": 1886.4421829110033,
+      "pvTaxShield": 126.1477128014219,
+      "enterpriseValue": 1994.5898957124252,
+      "equityValue": 1634.5898957124252,
+      "pricePerShare": 163.4589895712425
+    }
+  },
+  "residualIncome": {
+    "input": {
+      "bvStart": 1000,
+      "ke": 0.1,
+      "netIncomes": [
+        160,
+        175,
+        190
+      ],
+      "dividends": [
+        40,
+        45,
+        50
+      ],
+      "terminalMethod": "PERSISTENCE",
+      "persistenceFactor": 0.6,
+      "shares": 20
+    },
+    "expected": {
+      "pvExplicitRi": 155.44703230653644,
+      "pvTerminalRi": 58.602554470323064,
+      "equityValue": 1214.0495867768595,
+      "pricePerShare": 60.70247933884298
+    }
+  },
+  "eva": {
+    "input": {
+      "icStart": 1000,
+      "wacc": 0.08,
+      "nopats": [
+        120,
+        130,
+        140
+      ],
+      "reinvestments": [
+        50,
+        50,
+        50
+      ],
+      "terminalMethod": "FADE_TO_ZERO",
+      "debt": 300,
+      "nonOpAssets": 40,
+      "otherClaims": 0,
+      "shares": 10
+    },
+    "expected": {
+      "pvExplicitEva": 117.75389930396788,
+      "mva": 117.75389930396788,
+      "enterpriseValue": 1117.753899303968,
+      "fcffEquivalentEnterpriseValue": 1117.753899303968,
+      "equityValue": 857.7538993039678,
+      "pricePerShare": 85.77538993039678
+    }
+  },
+  "synergy": {
+    "input": {
+      "runRateCostSynergy": 40,
+      "runRateRevenueSynergy": 100,
+      "revenueSynergyEbitMargin": 0.2,
+      "taxRate": 0.25,
+      "discountRate": 0.1,
+      "terminalGrowth": 0.02,
+      "phaseInPcts": [
+        50,
+        100,
+        100
+      ],
+      "integrationCosts": [
+        20,
+        10,
+        0
+      ]
+    },
+    "expected": {
+      "steadyAfterTaxSynergy": 45.0,
+      "pvExplicitNetSynergy": 71.6190833959429,
+      "pvTerminalSynergy": 431.06686701728023,
+      "pvNetSynergies": 502.68595041322317
+    }
+  },
+  "acquisition": {
+    "input": {
+      "standaloneTargetEquity": 1500,
+      "targetShares": 10,
+      "targetCurrentPrice": 140,
+      "targetNetDebt": 200,
+      "pvNetSynergies": 502.68595041322317,
+      "transactionFees": 30,
+      "offerPrice": 180
+    },
+    "expected": {
+      "maxTotalOfferEquity": 1972.685950413223,
+      "maxBidPerShare": 197.26859504132233,
+      "offerEquityValue": 1800.0,
+      "impliedOfferEV": 2000.0,
+      "acquisitionPremiumPct": 28.571428571428573,
+      "acquirerNpv": 172.68595041322314,
+      "withinMaxBid": true
+    }
+  },
+  "accretionDilution": {
+    "acquirerFacts": {
+      "netIncome": 500,
+      "shares": 100,
+      "sharePrice": 50,
+      "taxRate": 0.25
+    },
+    "targetFacts": {
+      "netIncome": 90,
+      "shares": 10
+    },
+    "dealAssumptions": {
+      "offerPrice": 180,
+      "cashPct": 20,
+      "stockPct": 50,
+      "debtPct": 30,
+      "debtRatePct": 6,
+      "foregoneCashYieldPct": 3,
+      "preTaxSynergyYear1": 30,
+      "amortizationIntangibles": 12,
+      "oneTimeFeesPreTax": 20
+    },
+    "expected": {
+      "purchaseEquity": 1800.0,
+      "newSharesIssued": 18.0,
+      "standaloneEps": 5.0,
+      "proFormaNetIncome": 571.1,
+      "proFormaShares": 118.0,
+      "proFormaEps": 4.839830508474576,
+      "accretionDilutionPerShare": -0.16016949152542373,
+      "accretionDilutionPct": -3.2033898305084745,
+      "status": "DILUTIVE",
+      "breakevenPreTaxSynergy": 55.2
+    }
+  }
+}

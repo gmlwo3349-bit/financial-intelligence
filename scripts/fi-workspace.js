@@ -424,6 +424,7 @@
   if(window.fi63Valuation?.onPageFlush)window.fi63Valuation.onPageFlush(cur);
   if(window.fi65Research?.onPageFlush)window.fi65Research.onPageFlush(cur);
   if(window.fi66Audit?.onPageFlush)window.fi66Audit.onPageFlush(cur);
+  if(window.fi67Ma?.onPageFlush)window.fi67Ma.onPageFlush(cur);
  }
 
  function flushAll(){
