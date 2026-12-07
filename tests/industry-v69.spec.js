@@ -38,7 +38,7 @@ test.describe('V69.0 Industry Intelligence & V68.1 Reporting Assurance Fixes', (
       return { version: ind.version, bench, valDistRaw, valDist, bankVal, comp, cyc, rpt };
     }, GOLDEN);
 
-    expect(res.version).toBe('69.0.0');
+    expect(res.version).toBe('69.1.0');
     expect(res.bench.ok).toBe(true);
     expect(res.bench.comparability.comparableCount).toBe(GOLDEN.expected.comparableCount);
     expect(res.bench.comparability.excludedCount).toBe(GOLDEN.expected.excludedCount);

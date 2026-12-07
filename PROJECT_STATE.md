@@ -14,12 +14,12 @@
 | 항목 | 현재 상태 (검증됨) |
 | --- | --- |
 | 저장소 | `gmlwo3349-bit/financial-intelligence` (`public`) |
-| 운영 기준 버전 | **V69.0** (Industry Intelligence — 업종 KPI·피어 벤치마킹·백분위·밸류에이션 분포·경쟁지위·사이클·리스크 · V68.1 4대 보완 · V69.0 동기화) |
-| `main` 최신 커밋 | `d6e9496` (PR #24 `V68.1 Reporting Assurance` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
-| 활성 작업 브랜치 | `feat/v69-industry-intelligence` (`d6e9496` 기준 분기, PR 검토 대기 — 미병합) |
-| 운영 모드 | **V69.0 Industry Intelligence 확장 및 검증 모드** — 기존 V57.0–V68.1 엔진·저장소 키·인증 동기화·Supabase DB/Secrets 무변경 보존 |
+| 운영 기준 버전 | **V69.1** (Industry Terminal — 타깃 자가제외·연결/별도·결산일·분모유효성 · SVG 백분위/박스플롯/매트릭스 · 인증 동기화 · V70–V72 로드맵) |
+| `main` 최신 커밋 | `ba3ea99` (PR #25 `V69.0 Industry Intelligence` 병합 및 GitHub Pages 배포 완료, 2026-12-07) |
+| 활성 작업 브랜치 | `feat/v69.1-industry-terminal` (`ba3ea99` 기준 분기, PR 검토 대기 — 미병합) |
+| 운영 모드 | **V69.1 Industry Terminal 확장 및 검증 모드** — 기존 V57.0–V69.0 엔진·저장소 키·인증 동기화·Supabase DB/Secrets 무변경 보존 |
 | 배포 환경 | GitHub Pages 활성 (`https://gmlwo3349-bit.github.io/financial-intelligence/`, `main` 브랜치 `/` 자동 빌드) |
-| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **232건** 자동 검증) |
+| GitHub Actions | `pages-build-deployment` + `ci-validation.yml` (Chromium + WebKit, PC·모바일 **244건** 자동 검증) |
 | 브랜치 보호 규칙 | `main` `protected: false`, Rulesets `[]` (**미설정** — 권장 절차 [BRANCH_PROTECTION_AND_OPS_CHECKLIST.md](docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md) 추가) |
 
 ### 저장소 파일 구성
@@ -40,13 +40,13 @@
   - **`scripts/fi-industry-v69.js`** (**V69.0 Industry Intelligence**: 6개 업종 KPI, 동일 연도·통화·회계기준 피어 비교, 허위/가상 피어 차단, R-7 분위수·백분위 순위, 밸류에이션 분포·금융업 EV 차단, 경쟁 지위·사이클·근거 연결 리스크 & 산업 보고서, `window.fi69Industry`, `defer`)
   - `cloud-config.js` (미수정, `sb_publishable_` 키만 포함)
 - 자동 검증·CI 파일:
-  - `package.json` (`69.0.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
+  - `package.json` (`69.1.0`), `package-lock.json`, `playwright.config.js` (Chromium + WebKit)
   - `tests/static-server.mjs`, `tests/fixtures/financial-validation.json`, `tests/fixtures/v62-advanced-validation.json`, `tests/fixtures/v63-valuation-golden.json`, `tests/fixtures/v64-public-filings-validation.json`, `tests/fixtures/v661-audit-golden.json`, `tests/fixtures/v67-ma-golden.json`, `tests/fixtures/v69-industry-golden.json`
-  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`
+  - `tests/builtin-tests.spec.js`, `tests/financial-validation.spec.js`, `tests/browser-smoke.spec.js`, `tests/ui-ux-v59.spec.js`, `tests/data-integrity-recovery-v60.spec.js`, `tests/search-and-palette-v601.spec.js`, `tests/perf-v61.spec.js`, `tests/advanced-analysis-v62.spec.js`, `tests/design-ux-v621.spec.js`, `tests/terminal-v622.spec.js`, `tests/hotfix-v6221-pwa-drawer.spec.js`, `tests/operational-assurance-v623.spec.js`, `tests/valuation-v63.spec.js`, `tests/model-validation-v64.spec.js`, `tests/research-v65.spec.js`, `tests/research-assurance-v651.spec.js`, `tests/audit-intelligence-v66.spec.js`, `tests/audit-assurance-v661.spec.js`, `tests/ma-valuation-v67.spec.js`, `tests/reporting-v68.spec.js`, `tests/reporting-assurance-v681.spec.js`, `tests/industry-v69.spec.js`, `tests/industry-terminal-v691.spec.js`
   - `scripts/validation/v64_reference_models.py`, `docs/validation/FI_V64_Reference_Workbook.xlsx`, `scripts/validation/v67_ma_reference_models.py`, `docs/validation/FI_V67_MA_Reference_Workbook.xlsx`, `scripts/validation/v69_industry_reference.py`
   - `.github/workflows/ci-validation.yml`
 - 인수인계·거버넌스·아키텍처 문서:
-  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `docs/AUDIT_INTELLIGENCE_V66.md`, `docs/AUDIT_ASSURANCE_V661.md`, `docs/ADVANCED_VALUATION_MA_V67.md`, `docs/PROFESSIONAL_REPORTING_V68.md`, `docs/REPORTING_ASSURANCE_V681.md`, `docs/INDUSTRY_INTELLIGENCE_V69.md`, `.github/pull_request_template.md`, `.gitignore`
+  - `AGENTS.md`, `AI_HANDOFF.md`, `MASTER_PLAN.md`, `PROJECT_STATE.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ADR-001-no-build-modularization.md`, `docs/ADR-002-v61-1-mobile-webkit-perf.md`, `docs/BRANCH_PROTECTION_AND_OPS_CHECKLIST.md`, `docs/VALUATION_METHODOLOGY_V63.md`, `docs/FINANCIAL_MODEL_VALIDATION_V64.md`, `docs/RESEARCH_INTELLIGENCE_V65.md`, `docs/RESEARCH_ASSURANCE_V651.md`, `docs/AUDIT_INTELLIGENCE_V66.md`, `docs/AUDIT_ASSURANCE_V661.md`, `docs/ADVANCED_VALUATION_MA_V67.md`, `docs/PROFESSIONAL_REPORTING_V68.md`, `docs/REPORTING_ASSURANCE_V681.md`, `docs/INDUSTRY_INTELLIGENCE_V69.md`, `docs/INDUSTRY_TERMINAL_V691.md`, `.github/pull_request_template.md`, `.gitignore`
 
 ---
 
@@ -65,7 +65,7 @@
 | 기본/고급 DCF · WACC · SOTP · Altman · Beneish | 구현됨 (계산 무변경) | V58 독립 검산 fixture 전 항목 일치 유지 |
 | **Piotroski F-Score · 확장 DCF 민감도 · 계산 분해 · 시나리오 요인 분해** | **구현됨 (V62.0)** | `scripts/fi-advanced.js`(`window.fi62Advanced`, 활성 페이지 지연 렌더): Piotroski 9신호(결측 0점 보간 금지), 마진×CAPEX/운전자본 5×5 및 Tornado, WACC·FCFF·EV 감사 분해 JSON, Base 대비 Δ·요인 분해 |
 | 브라우저 내장 자체 테스트 | 구현됨 | `f13Test`(11건), `x50RunAll`(17모듈 231건), `v57Tests`(9건) — 모두 100% PASS |
-| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 · V64 공개공시 · V65/V65.1 리서치 · V66/V66.1 모의감사 · V67 M&A · V68/V68.1 보고서 · V69 산업 CI** | **구현됨 (V69.0 확장)** | Chromium + WebKit, PC·모바일 **232/232 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V64·V67·V69 Python 50자리 Decimal 독립 검증, V69 산업 벤치마킹·V68.1 보완 12건 통과) |
+| **독립 검산 · UI/UX · 무결성 · 검색 · 성능 · 고급분석 · 터미널 · 가치평가 · V64 공개공시 · V65/V65.1 리서치 · V66/V66.1 모의감사 · V67 M&A · V68/V68.1 보고서 · V69/V69.1 산업 CI** | **구현됨 (V69.1 확장)** | Chromium + WebKit, PC·모바일 **244/244 PASS** (`320–1440px` 6개 뷰포트 오버플로 0px, 모바일 `<44px` 터치 타겟 0건, V64·V67·V69 Python 50자리 Decimal 독립 검증, V69.1 터미널 UI·SVG 차트·인증 동기화 12건 통과) |
 | **V69.0 Industry Intelligence (업종 KPI · 피어 벤치마킹 · 산업 보고서)** | **구현됨 (V69.0)** | `scripts/fi-industry-v69.js`(`window.fi69Industry`): 동일 연도·통화·회계기준(K-IFRS/US-GAAP/IFRS) 비교 강제·허위/가상 피어 차단, 6개 업종 KPI·R-7 백분위·밸류에이션 분포(Tukey·금융업 EV 차단)·경쟁지위·사이클·근거 연결 리스크 & 보고서, Python 50자리 Decimal 검증, V68.1 4대 보완 및 `V69.0` 동기화 ([INDUSTRY_INTELLIGENCE_V69.md](docs/INDUSTRY_INTELLIGENCE_V69.md)) |
 | **V68.1 Reporting Assurance (실엔진 연계 · 스냅샷 `SHA-256` · A4 한국어 PDF)** | **구현됨 (V68.1)** | `scripts/fi-report-v68.js`(`version: 68.1.0`): `gatherLiveContext()` 실엔진(Valuation/M&A/FDD/Research/Audit) 연동 + 기업/기간/통화 정합성 검증(`checkContextConsistency` 불일치 격리), 보고서 스냅샷 이력(`fi.report.v68.<scope>`) & `SHA-256` 변조 탐지(`verifyReportSnapshot`), A4 `@page` 페이지네이션·한국어 타이포그래피, Flaky 테스트 2건 해결 및 `V68.1` 동기화 ([REPORTING_ASSURANCE_V681.md](docs/REPORTING_ASSURANCE_V681.md)) |
 | **V68.0 Professional Reporting (6종 전문 보고서 · 인쇄/PDF)** | **구현됨 (V68.0)** | `scripts/fi-report-v68.js`(`window.fi68Report`): `EQUITY_RESEARCH`·`VALUATION`·`MOCK_AUDIT`·`FINANCIAL_DD`·`MA_MEMORANDUM`·`EXECUTIVE_SUMMARY` 6종 근거 연결 보고서, 임의 결론 금지·결측 명시, A4 인쇄/PDF 출력, `SHA-256` 해시, V67 통화/단위·비보간·시장출처·GAAP 라벨 보완 및 `V68.0` 동기화 ([PROFESSIONAL_REPORTING_V68.md](docs/PROFESSIONAL_REPORTING_V68.md)) |

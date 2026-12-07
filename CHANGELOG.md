@@ -10,6 +10,15 @@
 
 ---
 
+## [V69.1] — 2026-12-07 (`feat/v69.1-industry-terminal`)
+
+### Industry Terminal — 비교가능성·분모 유효성 강화, SVG 백분위/박스플롯/매트릭스, 인증 동기화 & V70–V72 로드맵
+- **비교가능성·분모 유효성 강화 ([fi-industry-v69.js](scripts/fi-industry-v69.js), [INDUSTRY_TERMINAL_V691.md](docs/INDUSTRY_TERMINAL_V691.md))**: 타깃 자가 제외(`TARGET_SELF_EXCLUDED`), 연결/별도(`CFS`/`OFS`) 강제(`CONSOLIDATION_MISMATCH`), 결산일 차이(`FISCAL_END_DATE_GAP_EXCEEDED`), 검증 공시 임포트(`importPeerFromFiling`) 및 무효 분모(`<=0`) 비보간(`null`) 적용.
+- **인터랙티브 Industry Terminal UI & 인증 동기화**: `#fi69IndustryPanel`에 KPI 표, SVG 백분위 차트(`#fi69PercentileSvg`), SVG 밸류에이션 박스플롯(`#fi69BoxplotSvg`), SVG 경쟁지위 2×2 매트릭스(`#fi69MatrixSvg`), 근거 필수 리스크 레지스터, A4 한국어 보고서 HTML 출력(`renderIndustryReportHtml`) 및 `fi_research_workspace_v41` 인증 클라우드 동기화(`v69Industry`, 6-키 원자적 롤백) 추가.
+- **로드맵 & 검증**: [MASTER_PLAN.md](MASTER_PLAN.md)에 V70 SEC EDGAR · V70.1 글로벌 회계 정규화 · V71 글로벌 가치평가 · V72 FI–PI 통합 로드맵 추가, [industry-terminal-v691.spec.js](tests/industry-terminal-v691.spec.js)(12건) 추가 및 `V69.1` 동기화(**244/244 PASS**).
+
+---
+
 ## [V69.0] — 2026-12-07 (`feat/v69-industry-intelligence`)
 
 ### Industry Intelligence — 업종 KPI·피어 벤치마킹·백분위·밸류에이션 분포·경쟁지위·사이클·리스크 & V68.1 4대 보완
