@@ -548,6 +548,162 @@
     };
   }
 
+  function escHtml(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  let lastPeerState = null;
+
+  function getLastPeerState() {
+    return lastPeerState ? { ...lastPeerState } : null;
+  }
+
+  function invalidatePeers() {
+    lastPeerState = null;
+    document.getElementById('fi712Output')?.replaceChildren();
+    window.dispatchEvent(new Event('fi-v712-peers-updated'));
+    refreshPanelContext();
+  }
+
+  function refreshPanelContext() {
+    const ctxEl = document.getElementById('fi712Context');
+    const stEl = document.getElementById('fi712Status');
+    if (!ctxEl || !stEl) return;
+    const resolved = window.fi71Global && typeof window.fi71Global.buildActiveContext === 'function'
+      ? window.fi71Global.buildActiveContext()
+      : null;
+    if (resolved && resolved.ok) {
+      ctxEl.textContent = '활성 기준 기업: ' + resolved.summaryLabel;
+      if (!lastPeerState) {
+        stEl.className = 'notice';
+        stEl.textContent = '검증된 피어 JSON 배열을 입력하고 [글로벌 피어 벤치마킹 실행]을 누르세요.';
+      }
+    } else {
+      ctxEl.textContent = (resolved && resolved.summaryLabel) || '회계기준·결산일·명시적 환율·시장 출처·금융/비금융 분리 및 Tukey 이상치 통제를 적용합니다.';
+      stEl.className = 'notice warn';
+      stEl.textContent = '기준 기업 대기: 실제 DART 또는 SEC EDGAR 공시를 먼저 조회하세요.';
+    }
+  }
+
+  function handleRunPeersClick() {
+    const btn = document.getElementById('fi712RunBtn');
+    const stEl = document.getElementById('fi712Status');
+    const outEl = document.getElementById('fi712Output');
+    const jsonEl = document.getElementById('fi712PeersJson');
+    const sectorEl = document.getElementById('fi712Sector');
+    const mcapEl = document.getElementById('fi712TargetMarketCap');
+    if (!btn || !stEl || !outEl) return;
+
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    const origText = btn.textContent;
+    btn.textContent = '피어 벤치마킹 실행 중…';
+
+    try {
+      const sector = sectorEl ? sectorEl.value : 'nonfinancial';
+      const resolved = window.fi71Global && typeof window.fi71Global.buildActiveContext === 'function'
+        ? window.fi71Global.buildActiveContext({ sector })
+        : null;
+      if (!resolved || !resolved.ok) {
+        lastPeerState = null;
+        const errs = (resolved && resolved.errors) || ['NO_ACTIVE_VERIFIED_COMPANY'];
+        stEl.className = 'notice warn';
+        stEl.textContent = '피어 벤치마킹 차단: ' + errs.join(' · ');
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;">기준 기업 검증 실패: <code>' + escHtml(errs.join(', ')) + '</code></div>';
+        return;
+      }
+
+      const rawPeers = String((jsonEl && jsonEl.value) || '').trim();
+      if (!rawPeers) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '비교할 검증 공시 피어 JSON 배열을 입력하세요.';
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;">피어 목록이 비어 있습니다 (<code>EMPTY_PEER_LIST</code>).</div>';
+        return;
+      }
+
+      let peerList;
+      try {
+        peerList = JSON.parse(rawPeers);
+      } catch (e) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '피어 JSON 파싱 실패: ' + String(e && e.message || e);
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;">유효한 JSON 배열을 입력하세요.</div>';
+        return;
+      }
+
+      const meta = resolved.financial.meta;
+      const validAnnual = (resolved.financial.analytics.annual || []).filter((a) => a.ok);
+      const latest = validAnnual[validAnnual.length - 1];
+      const lm = (latest && latest.metrics) || {};
+      const mcapRaw = String((mcapEl && mcapEl.value) || '').trim();
+      const marketCap = mcapRaw ? Number(mcapRaw) : null;
+
+      const target = {
+        id: meta.cik || meta.code || meta.name,
+        name: meta.name,
+        ticker: meta.ticker || null,
+        cik: meta.cik,
+        corpCode: meta.code,
+        sourceSystem: meta.sourceSystem,
+        sector,
+        currency: meta.currency,
+        accountingStandard: meta.accountingStandard,
+        consolidationBasis: meta.fs,
+        fiscalYear: meta.year,
+        fiscalEndDate: meta.fiscalEndDate,
+        filingProvenance: { rceptNo: meta.rceptNo, form: meta.form, filedDate: meta.filedDate },
+        metrics: lm,
+        source: meta.source,
+        isSample: false,
+        marketCap: F(marketCap) ? marketCap : null,
+        marketCurrency: meta.currency,
+        marketProvenance: {
+          source: document.getElementById('fi712MarketSource').value,
+          asOfDate: document.getElementById('fi712MarketDate').value,
+        },
+      };
+
+      const res = benchmarkGlobalPeers(target, peerList);
+      if (!res || !res.ok) {
+        lastPeerState = null;
+        stEl.className = 'notice warn';
+        stEl.textContent = '피어 벤치마킹 차단: ' + ((res && (res.message || res.error)) || '비교 불가');
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;"><code>' + escHtml(res && res.error ? res.error : 'BENCHMARK_FAILED') + '</code></div>';
+        return;
+      }
+
+      lastPeerState = {
+        key: resolved.key,
+        result: res,
+      };
+      window.dispatchEvent(new Event('fi-v712-peers-updated'));
+
+      const perMed = res.multipleStats && res.multipleStats.per && F(res.multipleStats.per.medianClean) ? res.multipleStats.per.medianClean.toFixed(2) + 'x' : '—';
+      const pbrMed = res.multipleStats && res.multipleStats.pbr && F(res.multipleStats.pbr.medianClean) ? res.multipleStats.pbr.medianClean.toFixed(2) + 'x' : '—';
+      stEl.className = 'notice';
+      stEl.textContent = '✓ 글로벌 피어 벤치마킹 완료 (포함 ' + res.includedCount + '개 · 제외 ' + res.excludedCount + '개) — V71.3 보고서 및 V72.0 FI–PI 브리지에 자동 연계됩니다.';
+      outEl.innerHTML =
+        '<div style="margin-top:8px;padding:10px;border:1px solid var(--bd,#e2e8f0);border-radius:8px;font-size:12px;">' +
+        '<div><strong>포함 피어:</strong> ' + escHtml(res.includedCount) + '개 · <strong>제외 피어:</strong> ' + escHtml(res.excludedCount) + '개 · <strong>허용 멀티플:</strong> ' + escHtml(res.allowedMultiples.join(', ')) + '</div>' +
+        '<div style="margin-top:4px;"><strong>클린 중앙값:</strong> PER ' + escHtml(perMed) + ' · PBR ' + escHtml(pbrMed) + ' · <strong>임의 평균 목표가:</strong> 금지(null)</div>' +
+        '</div>';
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = origText;
+    }
+  }
+
+  function handleResetPeersClick() {
+    for (const input of document.querySelectorAll('#fi712GlobalIndustryPanel input, #fi712PeersJson')) input.value = '';
+    invalidatePeers();
+  }
+
   // --- 7. Lazy UI Panel Mounted on [data-page="peers"] ---
   function mountPanel() {
     const peersPage = document.querySelector('[data-page="peers"]');
@@ -565,18 +721,41 @@
         '<div id="fi712Context" style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">회계기준·결산일·명시적 환율·시장 출처·금융/비금융 분리 및 Tukey 이상치 통제를 적용합니다.</div></div>' +
         '<span class="badge">V71.2</span>' +
         '</div>' +
-        '<div id="fi712Status" class="notice" role="status" style="margin:8px 0 0;">DART/SEC 검증 공시 피어를 기준으로 크로스보더 멀티플·백분위 비교를 실행할 수 있습니다.</div>';
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">업종<select id="fi712Sector" style="min-height:44px;padding:0 10px;"><option value="nonfinancial">비금융</option><option value="financial">금융업</option></select></label>' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">기준 시가총액(선택)<input id="fi712TargetMarketCap" type="number" step="any" placeholder="표시통화" style="min-height:38px;width:130px;"></label>' +
+        '<label>시가총액 출처<input id="fi712MarketSource" type="text"></label>' +
+        '<label>시가총액 기준일<input id="fi712MarketDate" type="date"></label>' +
+        '</div>' +
+        '<label style="display:block;font-size:12px;margin-top:6px;">사용자 제공 피어 공시 JSON 배열' +
+        '<small id="fi712PeerFields" style="display:block;">id, sector, currency, accountingStandard, consolidationBasis, fiscalYear, fiscalEndDate, filingProvenance.rceptNo, metrics 필요</small>' +
+        '<textarea id="fi712PeersJson" aria-describedby="fi712PeerFields" rows="3" style="width:100%;margin-top:4px;font-family:monospace;font-size:11px;"></textarea></label>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
+        '<button type="button" id="fi712RunBtn" class="primary" style="min-height:44px;">글로벌 피어 벤치마킹 실행</button>' +
+        '<button type="button" id="fi712ResetBtn" style="min-height:44px;">초기화</button>' +
+        '</div>' +
+        '<div id="fi712Status" class="notice" role="status" style="margin:8px 0 0;">DART/SEC 검증 공시 피어를 기준으로 크로스보더 멀티플·백분위 비교를 실행할 수 있습니다.</div>' +
+        '<div id="fi712Output" style="overflow-wrap:anywhere;"></div>';
       peersPage.appendChild(box);
+      document.getElementById('fi712RunBtn')?.addEventListener('click', () => { handleRunPeersClick(); });
+      document.getElementById('fi712ResetBtn')?.addEventListener('click', () => { handleResetPeersClick(); });
+      box.addEventListener('input', invalidatePeers);
     }
+    refreshPanelContext();
     return box;
   }
 
+  function bindLifecycle() {
+    document.querySelector('.nav-item[data-target="peers"]')?.addEventListener('click', () => mountPanel());
+    for (const event of ['fi-global-company-loaded', 'fi-company-changed', 'fi-global-company-blocked']) {
+      window.addEventListener(event, invalidatePeers);
+    }
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelector('.nav-item[data-target="peers"]')?.addEventListener('click', () => mountPanel(), { once: true });
-    });
+    document.addEventListener('DOMContentLoaded', bindLifecycle);
   } else {
-    document.querySelector('.nav-item[data-target="peers"]')?.addEventListener('click', () => mountPanel(), { once: true });
+    bindLifecycle();
   }
 
   window.fi712GlobalIndustry = {
@@ -589,5 +768,7 @@
     summarizeMetricDistribution,
     benchmarkGlobalPeers,
     mountPanel,
+    refreshPanelContext,
+    getLastPeerState,
   };
 })();

@@ -254,6 +254,78 @@ async function mountIsolatedCloudEnvironment(page, options = {}) {
 }
 
 test.describe('V62.3 Operational Assurance — Security, Isolated Integration, Data Quality & Perf', () => {
+  test('V72.1.1 DART blocks missing fiscal dates and downloads an enriched verified filing', async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));
+    let includeFiscalDate = false;
+    const env = await mountIsolatedCloudEnvironment(page, {
+      initialSession: { access_token: 'jwt-uid-a-valid', user: { id: 'uid-a', email: 'usera@firm.co.kr' } },
+      fiApiHandler: async (payload, route, headers) => {
+        if (payload.path !== '/api/financials') return false;
+        const rows = sampleBalancedRows();
+        rows.push({ ...rows.at(-1), account_id: 'ifrs-full_PurchaseOfPropertyPlantAndEquipment',
+          account_nm: '유형자산의취득', thstrm_amount: '4800000000' });
+        await route.fulfill({
+          headers,
+          json: {
+            status: '000',
+            list: includeFiscalDate ? rows.map((row) => ({ ...row, thstrm_dt: '2025.01.01 ~ 2025.12.31' })) : rows,
+          },
+        });
+        return true;
+      },
+    });
+    await page.goto(env.url);
+    await expect(page.locator('#conn')).toHaveText('클라우드 · DART 연결');
+    await page.locator('#query').fill('삼성전자');
+    await page.locator('#searchBtn').click();
+    await page.locator('#results button').first().click();
+    await page.locator('#year').selectOption('2025');
+    await page.locator('#loadBtn').click();
+    await expect(page.locator('#source')).toHaveText('Open DART 실데이터');
+
+    const openPage = async (target) => {
+      const drawer = page.locator('#fi59DrawerToggle');
+      if (await drawer.isVisible()) await drawer.click();
+      await page.locator(`.nav-item[data-target="${target}"]`).click();
+    };
+    await openPage('report');
+    await page.locator('#fi72ExportBtn').click();
+    await expect(page.locator('#fi72Status')).toContainText('MISSING_FISCAL_END_DATE');
+    await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
+    await page.locator('#fi713GenerateBtn').click();
+    await expect(page.locator('#fi713Status')).toContainText('MISSING_FISCAL_END_DATE');
+
+    includeFiscalDate = true;
+    await openPage('overview');
+    await page.locator('#loadBtn').click();
+    await openPage('report');
+    await expect(page.locator('#fi72Context')).toContainText('20260320000100');
+    await page.locator('#fi72ExportBtn').click();
+    const pending = page.waitForEvent('download');
+    await page.locator('#fi72DownloadBtn').click();
+    const download = await pending;
+    const path = testInfo.outputPath(download.suggestedFilename());
+    await download.saveAs(path);
+    const envelope = JSON.parse(fs.readFileSync(path, 'utf-8'));
+    expect(envelope).toMatchObject({ market: 'KR', currency: 'KRW', calendar: 'XKRX' });
+    expect(envelope.payload.facts.filing_availability).toMatchObject({
+      source_system: 'DART', receipt_no: '20260320000100', fiscal_year: 2025, fiscal_end_date: '2025-12-31',
+    });
+    expect(envelope.payload.facts.fundamentals.latest_metrics.rev).toBe(150e9);
+    expect(envelope.payload.facts.fundamentals.latest_metrics.fcfCash).toBe(15e9);
+
+    await page.clock.setFixedTime(new Date('2028-03-21T12:00:00Z'));
+    await page.locator('#fi72ExportBtn').click();
+    await expect(page.locator('#fi72Status')).toContainText('STALE_FILING_BLOCKED');
+    await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
+    await page.locator('#fi713GenerateBtn').click();
+    await expect(page.locator('#fi713Status')).toContainText('STALE_FILING_BLOCKED');
+    await page.locator('#fi713AllowStale').check();
+    await page.locator('#fi713GenerateBtn').click();
+    await expect(page.locator('#fi713DownloadJsonBtn')).toBeEnabled();
+    await expect(page.locator('#fi713JsonPreview')).toContainText('STALE_FILING_DISCLOSURE');
+  });
+
   test('1. Isolated Supabase Auth, Cross-User Isolation, Persistence, Sync, CAS Conflict & Recovery', async ({ page }) => {
     const jsErrors = [];
     page.on('pageerror', (e) => jsErrors.push(e.message));

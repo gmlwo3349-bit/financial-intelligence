@@ -569,6 +569,7 @@
       meta: null,
       updatedAt: new Date().toISOString(),
     };
+    window.dispatchEvent(new Event('fi-global-company-blocked'));
   }
 
   function clearActiveGlobalState() {
@@ -668,6 +669,198 @@
     return { ...activeState };
   }
 
+  function parseIsoDateFromPeriod(periodDates) {
+    if (!Array.isArray(periodDates)) return null;
+    const dates = new Set(periodDates.map((period) =>
+      String(period).match(/\d{4}[.\-/]\d{2}[.\-/]\d{2}/g)?.at(-1)?.replace(/[./]/g, '-')
+    ).filter(Boolean));
+    return dates.size === 1 ? dates.values().next().value : null;
+  }
+
+  function filingKey(meta, sector) {
+    return JSON.stringify([meta.sourceSystem, meta.cik || meta.code, meta.year, meta.fs, meta.currency, meta.rceptNo, sector]);
+  }
+
+  function buildActiveContext(opts) {
+    const options = opts || {};
+    const sector = String(options.sector || 'nonfinancial').toLowerCase();
+
+    const attachMatchingModules = (key) => {
+      let valuation = null;
+      let explicitAssumptions = null;
+      let peers = null;
+      const valState = window.fi711Valuation && typeof window.fi711Valuation.getLastValuationState === 'function'
+        ? window.fi711Valuation.getLastValuationState()
+        : null;
+      if (valState && valState.key === key) {
+        valuation = valState.valuation || null;
+        explicitAssumptions = valState.explicitAssumptions || null;
+      }
+      const peerState = window.fi712GlobalIndustry && typeof window.fi712GlobalIndustry.getLastPeerState === 'function'
+        ? window.fi712GlobalIndustry.getLastPeerState()
+        : null;
+      if (peerState && peerState.key === key) {
+        peers = peerState.result;
+      }
+      return { key, valuation, explicitAssumptions, peers };
+    };
+
+    // 1. Active verified US SEC EDGAR company
+    if (activeState.active && activeState.meta && activeState.analytics) {
+      const m = activeState.meta;
+      const extras = attachMatchingModules(filingKey(m, sector));
+      return {
+        ok: true,
+        sourceKind: 'SEC_EDGAR',
+        isSample: false,
+        sector,
+        financial: {
+          meta: { ...m, isSample: false },
+          analytics: activeState.analytics,
+        },
+        ...extras,
+        summaryLabel: m.name + (m.ticker ? ' (' + m.ticker + ')' : '') + ' · FY' + m.year + ' · ' + m.currency + ' · ' + (m.accountingStandard || '미확인') + ' · 접수 ' + (m.rceptNo || '—'),
+      };
+    }
+
+    // 2. Fallback to active FI workspace company (Open DART or Sample)
+    const br = window.fi71Bridge && typeof window.fi71Bridge.getActiveAnalysis === 'function'
+      ? window.fi71Bridge.getActiveAnalysis()
+      : null;
+    if (!br || !br.info || !br.analysis) {
+      return {
+        ok: false,
+        sourceKind: 'NONE',
+        isSample: false,
+        errors: ['NO_ACTIVE_VERIFIED_COMPANY'],
+        summaryLabel: '활성 공시 없음 — 상단에서 DART 또는 SEC EDGAR 공시를 먼저 조회하세요.',
+      };
+    }
+
+    const info = br.info;
+    if (br.isSample || info.source === '가상 데이터' || /가상 데이터|가상 제조기업/.test(String(info.name || '') + ' ' + String(info.source || ''))) {
+      return {
+        ok: false,
+        sourceKind: 'SAMPLE',
+        isSample: true,
+        errors: ['SAMPLE_DATA_CONTAMINATION_BLOCKED'],
+        financial: { meta: { ...info, isSample: true }, analytics: null },
+        summaryLabel: (info.name || '가상 제조기업') + ' · 가상 데이터 (샘플 오염 차단 — 실제 DART/SEC 공시 조회 필요)',
+      };
+    }
+
+    if (!br.dartLoaded) {
+      return {
+        ok: false,
+        sourceKind: 'UNVERIFIED_JSON',
+        isSample: false,
+        errors: ['UNVERIFIED_SOURCE_BLOCKED'],
+        summaryLabel: (info.name || '사용자 JSON') + ' · 출처 미검증 (실제 DART/SEC 공시 조회 필요)',
+      };
+    }
+
+    // Verified Open DART company
+    const currencies = Array.isArray(br.currencies) ? br.currencies.filter(Boolean) : [];
+    const mixedCurrency = currencies.length > 1 || Boolean(br.analysis && br.analysis.mixed);
+    const currency = currencies.length === 1 ? String(currencies[0]).trim().toUpperCase() : String(info.currency || '').trim().toUpperCase();
+    const receipt = br.receipt || info.rceptNo || '';
+    const filedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(info.filedDate || ''))
+      ? info.filedDate
+      : (/^\d{14}$/.test(String(receipt)) ? receipt.slice(0, 4) + '-' + receipt.slice(4, 6) + '-' + receipt.slice(6, 8) : null);
+    const fiscalEndDate = /^\d{4}-\d{2}-\d{2}$/.test(String(info.fiscalEndDate || ''))
+      ? info.fiscalEndDate
+      : parseIsoDateFromPeriod(br.periodDates);
+    const yearNum = Number(info.year);
+    if (!br.dartRowsMatch || !/^\d{8}$/.test(String(info.code)) || !/^\d{14}$/.test(String(receipt)) ||
+      !Number.isInteger(yearNum) || !['CFS', 'OFS'].includes(info.fs) || !currency || mixedCurrency) {
+      return { ok: false, errors: [mixedCurrency ? 'MIXED_CURRENCY_BLOCKED' : 'INCOMPLETE_DART_PROVENANCE'],
+        summaryLabel: '활성 DART 공시의 기업코드·사업연도·연결 구분·통화·접수번호를 확인하세요.' };
+    }
+    if (!fiscalEndDate) {
+      return { ok: false, errors: ['MISSING_FISCAL_END_DATE'],
+        summaryLabel: '활성 DART 응답에 검증된 결산일이 없습니다. SEC EDGAR 공시는 결산일을 포함합니다.' };
+    }
+
+    const a = br.analysis && br.analysis.a ? br.analysis.a : null;
+    const gv = (k) => (a && a[k] && typeof a[k].v === 'number' && Number.isFinite(a[k].v) ? a[k].v : null);
+    const rev = gv('rev'), op = gv('op'), net = gv('net'), assets = gv('assets'), liab = gv('liab'), equityTotal = gv('equity'), ocf = gv('ocf'), ca = gv('ca'), cl = gv('cl');
+    const ppe = gv('ppe');
+    const capexCash = ppe === null ? null : Math.abs(ppe);
+    const fcfCash = ocf === null || capexCash === null ? null : ocf - capexCash;
+    const metrics = { rev, op, net, assets, liab, equityTotal, ocf, ca, cl, capexCash, fcfCash };
+    const ratios = {
+      opMargin: rev > 0 && op !== null ? (op / rev) * 100 : null,
+      netMargin: rev > 0 && net !== null ? (net / rev) * 100 : null,
+      roe: equityTotal > 0 && net !== null ? (net / equityTotal) * 100 : null,
+      roa: assets > 0 && net !== null ? (net / assets) * 100 : null,
+      debtRatio: equityTotal > 0 && liab !== null ? (liab / equityTotal) * 100 : null,
+      currentRatio: cl > 0 && ca !== null ? (ca / cl) * 100 : null,
+    };
+
+    const annual = [];
+    if (br.trendMeta?.code === info.code && br.trendMeta.fs === info.fs && Number(br.trendMeta.end) === yearNum) {
+      for (let i = 0; i < br.trendRows.length; i++) {
+        const tr = br.trendRows[i];
+        if (!tr || Number(tr.year) >= yearNum || tr.currency !== currency || !tr.analysis || tr.analysis.mixed || !tr.analysis.a) continue;
+        const ta = tr.analysis.a;
+        const tv = (k) => (ta[k] && typeof ta[k].v === 'number' && Number.isFinite(ta[k].v) ? ta[k].v : null);
+        annual.push({
+          year: Number(tr.year),
+          ok: true,
+          currency: String(tr.currency || currency).toUpperCase(),
+          metrics: { rev: tv('rev'), op: tv('op'), net: tv('net'), assets: tv('assets'), liab: tv('liab'), equityTotal: tv('equity'), ocf: tv('ocf') },
+          ratios: null,
+        });
+      }
+    }
+    if (!annual.some((row) => row.year === yearNum) && a) {
+      annual.push({ year: yearNum, ok: true, currency, metrics, ratios });
+    }
+    annual.sort((x, y) => x.year - y.year);
+
+    const meta = {
+      name: info.name || null,
+      ticker: info.stock || info.ticker || null,
+      cik: null,
+      code: info.code || null,
+      sourceSystem: 'DART',
+      source: info.source || 'Open DART 실데이터',
+      form: '11011',
+      rceptNo: receipt || null,
+      year: yearNum || null,
+      fiscalEndDate: fiscalEndDate || null,
+      filedDate: filedDate || null,
+      acceptanceDateTime: null,
+      fs: info.fs || 'CFS',
+      currency: currency || null,
+      accountingStandard: info.accountingStandard || br.accountingStandard,
+      isSample: false,
+    };
+
+    const analytics = {
+      ok: annual.length > 0 && !mixedCurrency,
+      comparableCurrency: mixedCurrency ? null : currency,
+      mixedCurrency,
+      summary: {
+        earliestYear: annual.length ? annual[0].year : yearNum,
+        latestYear: annual.length ? annual[annual.length - 1].year : yearNum,
+        validYearsCount: annual.length,
+      },
+      annual,
+    };
+
+    const extras = attachMatchingModules(filingKey(meta, sector));
+    return {
+      ok: true,
+      sourceKind: 'DART',
+      isSample: false,
+      sector,
+      financial: { meta, analytics },
+      ...extras,
+      summaryLabel: (meta.name || '기업') + (meta.code ? ' (' + meta.code + ')' : '') + ' · FY' + (meta.year || '—') + ' · ' + (meta.currency || '—') + ' · ' + meta.accountingStandard + ' · 접수 ' + (meta.rceptNo || '미확인'),
+    };
+  }
+
   /**
    * Audit helper proving no sample-data contamination exists in active FI engines.
    */
@@ -710,6 +903,8 @@
     markBlocked,
     clearActiveGlobalState,
     getActiveGlobalState,
+    buildActiveContext,
+    filingKey,
     verifyNoSampleContamination,
   };
 })();

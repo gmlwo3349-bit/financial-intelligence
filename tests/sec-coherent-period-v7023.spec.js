@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 // Realistic multi-period SEC EDGAR dataset mimicking live AAPL companyfacts:
@@ -138,6 +139,21 @@ const realisticMultiPeriodSec = {
   },
 };
 
+async function openPage(page, target) {
+  const drawer = page.locator('#fi59DrawerToggle');
+  if (await drawer.isVisible()) await drawer.click();
+  await page.locator(`.nav-item[data-target="${target}"]`).click();
+}
+
+async function readDownload(page, button, testInfo, prefix = '') {
+  const pending = page.waitForEvent('download');
+  await page.locator(button).click();
+  const download = await pending;
+  const path = testInfo.outputPath(prefix + download.suggestedFilename());
+  await download.saveAs(path);
+  return readFile(path, 'utf8');
+}
+
 test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, Explicit FY/Q/TTM & Fail-Closed Preservation', () => {
   test('Default UI selection on multi-year 10-K + newer 10-Q + comparatives + cover-page shares resolves coherently without MIXED_FISCAL_END_DATES', async ({ page }) => {
     await page.goto('/index.html');
@@ -179,6 +195,91 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     expect(selected.normalized.metrics.assets).toBe(380000000000); // Excluded newer 10-Q 2025-12-27 assets
     expect(selected.normalized.shares.actualEnding).toBe(14950000000); // Preserved +20d cover-page shares
     expect(selected.normalized.identity.bsBalanced).toBe(true);
+  });
+
+  test('V72.1.1 SEC browser controls calculate, benchmark, download and invalidate artifacts', async ({ page }, testInfo) => {
+    test.setTimeout(75_000);
+    await page.clock.setFixedTime(new Date('2026-02-01T12:00:00Z'));
+    await page.route('**/*.supabase.co/**', (route) => route.abort());
+    await page.goto('/index.html');
+    await openPage(page, 'report');
+    await page.locator('#fi72ExportBtn').click();
+    await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
+    await openPage(page, 'overview');
+
+    await page.evaluate(({ submissions, companyfacts }) => {
+      window.fi70Sec.configureProxy({
+        proxyBaseUrl: 'https://example.supabase.co/functions/v1/fi-api-sec',
+        accessToken: 'test-jwt',
+        rateLimitMs: 0,
+        fetcher: async (_url, init) => {
+          const { path } = JSON.parse(init.body);
+          const responses = {
+            '/api/sec/tickers': { 0: { cik_str: 320193, ticker: 'AAPL', title: 'Apple Inc.' } },
+            '/api/sec/submissions': submissions,
+            '/api/sec/companyfacts': companyfacts,
+          };
+          return { ok: true, status: 200, json: async () => responses[path] };
+        },
+      });
+    }, realisticMultiPeriodSec);
+    await page.locator('#fi70SecQuery').fill('AAPL');
+    await page.locator('#fi70SecQuery').press('Enter');
+    await page.locator('.fi70-select-co[data-cik="0000320193"]').click();
+    await expect(page.locator('#fi70SecResults')).toContainText('2025-09-27');
+
+    await openPage(page, 'valuation');
+    const assumptions = { Growth: 6, Margin: 28, Tax: 21, Da: 3, Capex: 3, Nwc: 1,
+      Rf: 4.2, Erp: 5, Beta: 1.1, Kd: 4.5, Wd: 10, Tg: 2.5, Debt: 0, Cash: 0, Claims: 0 };
+    for (const [name, value] of Object.entries(assumptions)) {
+      await page.locator('#fi711' + name).fill(String(value));
+    }
+    await page.locator('#fi711RunBtn').click();
+    await expect(page.locator('#fi711PerShare')).toContainText('USD');
+
+    await openPage(page, 'peers');
+    await page.locator('#fi712PeersJson').fill(JSON.stringify([{
+      id: '0000789019', name: 'Synthetic peer', sourceSystem: 'SEC_EDGAR',
+      fiscalYear: 2025, fiscalEndDate: '2025-09-30', currency: 'USD', accountingStandard: 'US-GAAP',
+      consolidationBasis: 'CFS', sector: 'nonfinancial',
+      filingProvenance: { rceptNo: '0000789019-25-000010', filedDate: '2025-11-01', form: '10-K' },
+      metrics: { rev: 250e9, op: 110e9, net: 90e9, assets: 512e9, liab: 244e9, equityTotal: 268e9 },
+    }]));
+    await page.locator('#fi712RunBtn').click();
+    await expect(page.locator('#fi712Status')).toContainText('포함 1개');
+
+    await openPage(page, 'report');
+    await page.locator('#fi72ExportBtn').click();
+    const envelope = JSON.parse(await readDownload(page, '#fi72DownloadBtn', testInfo));
+    expect(envelope).toMatchObject({
+      schema: 'fi_pi.research_bridge.v1', market: 'US', currency: 'USD',
+      research_only: true, trading_execution_allowed: false,
+    });
+    expect(envelope.payload.facts.filing_availability.fiscal_end_date).toBe('2025-09-27');
+    // Independent check: 9.0855% WACC, year-one FCFF 96.4722B, year-five FCFF 121.793929780512B.
+    expect(envelope.payload.estimates.valuation.fcff_per_share).toBeCloseTo(110.04001311485334, 8);
+    expect(envelope.payload.estimates.peer_summary.included_count).toBe(1);
+    await page.locator('#fi713GenerateBtn').click();
+    const report = JSON.parse(await readDownload(page, '#fi713DownloadJsonBtn', testInfo));
+    expect(report.report.facts.provenance.rceptNo).toBe(envelope.payload.facts.filing_availability.receipt_no);
+    expect(report.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(await readDownload(page, '#fi713DownloadHtmlBtn', testInfo)).toContain(report.sha256);
+
+    await page.locator('#fi713AllowStale').check();
+    await expect(page.locator('#fi713DownloadJsonBtn')).toBeDisabled();
+    await openPage(page, 'valuation');
+    await page.locator('#fi711Growth').fill('7');
+    await openPage(page, 'report');
+    await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
+    await page.locator('#fi72ExportBtn').click();
+    const refreshed = JSON.parse(await readDownload(page, '#fi72DownloadBtn', testInfo, 'refreshed-'));
+    expect(refreshed.payload.estimates.valuation.fcff_per_share).toBeNull();
+    await openPage(page, 'overview');
+    await page.locator('#demo').click();
+    await openPage(page, 'report');
+    await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
+    await page.locator('#fi72ExportBtn').click();
+    await expect(page.locator('#fi72Status')).toContainText('SAMPLE_DATA_CONTAMINATION_BLOCKED');
   });
 
   test('Explicit FY2024, explicit Q1 FY2026 10-Q, point-in-time before 10-K/A, and TTM derivation all work coherently', async ({ page }) => {

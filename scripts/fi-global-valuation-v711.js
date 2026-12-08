@@ -220,7 +220,7 @@
       }
     }
     if (input.baseRev <= 0) return { ok: false, error: 'INVALID_BASE_REV', message: '기준 매출(baseRev)은 양수여야 합니다.' };
-    if (input.growth <= -100 || input.margin > 100 || input.da < 0 || input.capex < 0 || input.nwc < 0 || input.tax < 0 || input.tax > 100) {
+    if (!validOperatingAssumptions(input)) {
       return { ok: false, error: 'INVALID_OPERATING_ASSUMPTIONS', message: '영업 가정 경계 조건을 확인하세요.' };
     }
     const g = input.tg / 100;
@@ -327,6 +327,11 @@
   }
 
   // --- 6. Model 2: USD Direct FCFE DCF (Discounted strictly at Ke; zero debt bridge re-deduction) ---
+  function validOperatingAssumptions(input) {
+    return input.growth > -100 && input.margin <= 100 && input.da >= 0 && input.capex >= 0 &&
+      input.nwc >= 0 && input.tax >= 0 && input.tax <= 100;
+  }
+
   function runUsdFcfeDcf(input) {
     const anti = validateAntiSampleContamination(input);
     if (!anti.ok) return anti;
@@ -363,6 +368,9 @@
       }
       if (!F(input.interestExpense) || input.interestExpense < 0) {
         return { ok: false, error: 'MISSING_INTEREST_EXPENSE', message: 'FCFE 산출에는 이자비용(interestExpense >= 0)을 명시해야 합니다.' };
+      }
+      if (input.baseRev <= 0 || !validOperatingAssumptions(input)) {
+        return { ok: false, error: 'INVALID_OPERATING_ASSUMPTIONS', message: '기준 매출과 영업 가정 경계 조건을 확인하세요.' };
       }
       if (!F(input.netBorrowing)) {
         return { ok: false, error: 'MISSING_NET_BORROWING', message: 'FCFE 산출에는 순차입 변동(netBorrowing, 유지 시 0)을 명시해야 합니다.' };
@@ -777,6 +785,142 @@
     };
   }
 
+  function escHtml(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function numInput(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const raw = String(el.value || '').trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  let lastValuationState = null;
+
+  function getLastValuationState() {
+    return lastValuationState ? { ...lastValuationState } : null;
+  }
+
+  function invalidateValuation() {
+    lastValuationState = null;
+    document.getElementById('fi711Output')?.replaceChildren();
+    window.dispatchEvent(new Event('fi-v711-valuation-updated'));
+  }
+
+  function handleRunValuationClick() {
+    const btn = document.getElementById('fi711RunBtn');
+    const stEl = document.getElementById('fi711Status');
+    const outEl = document.getElementById('fi711Output');
+    if (!btn || !stEl || !outEl) return;
+
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    const origText = btn.textContent;
+    btn.textContent = '가치평가 계산 중…';
+
+    try {
+      const gs = window.fi71Global && typeof window.fi71Global.getActiveGlobalState === 'function'
+        ? window.fi71Global.getActiveGlobalState()
+        : null;
+      if (!gs || !gs.active || !gs.meta || !gs.analytics || !gs.analytics.ok) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '검증된 미국 SEC EDGAR 공시가 로드되지 않았습니다. 먼저 상단 SEC EDGAR 패널에서 기업을 조회하세요.';
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;">활성 SEC 공시 없음 (<code>NO_ACTIVE_SEC_DISCLOSURE</code>)</div>';
+        return;
+      }
+
+      const m = gs.meta;
+      const validAnnual = (gs.analytics.annual || []).filter((a) => a.ok);
+      const latest = validAnnual[validAnnual.length - 1];
+      const latestMetrics = latest && latest.metrics ? latest.metrics : {};
+      const sh = gs.series && gs.series.latest && gs.series.latest.shares;
+      const model = document.getElementById('fi711Model')?.value || 'fcff';
+      const sector = document.getElementById('fi711Sector')?.value || 'nonfinancial';
+
+      const baseInput = {
+        currency: m.currency,
+        discountRateCurrency: m.currency,
+        sector,
+        source: m.source,
+        isSample: false,
+        baseRev: latestMetrics.rev,
+        growth: numInput('fi711Growth'),
+        margin: numInput('fi711Margin'),
+        tax: numInput('fi711Tax'),
+        da: numInput('fi711Da'),
+        capex: numInput('fi711Capex'),
+        nwc: numInput('fi711Nwc'),
+        rf: numInput('fi711Rf'),
+        erp: numInput('fi711Erp'),
+        beta: numInput('fi711Beta'),
+        kd: numInput('fi711Kd'),
+        wd: numInput('fi711Wd'),
+        tg: numInput('fi711Tg'),
+        debt: numInput('fi711Debt'),
+        cash: numInput('fi711Cash'),
+        claims: numInput('fi711Claims'),
+        shares: sh && F(sh.actualEnding) ? sh.actualEnding : undefined,
+        shareBasis: sh && F(sh.actualEnding) ? 'actualEnding' : undefined,
+        interestExpense: model === 'fcfe' ? numInput('fi711Interest') : null,
+        netBorrowing: model === 'fcfe' ? numInput('fi711Borrowing') : null,
+      };
+
+      const res = model === 'fcfe' ? runUsdFcfeDcf(baseInput) : runUsdFcffDcf(baseInput);
+
+      if (!res || !res.ok) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '가치평가 차단: ' + ((res && (res.message || res.error)) || '입력 가정 확인 필요');
+        outEl.innerHTML = '<div class="notice warn" role="alert" style="margin-top:6px;"><strong>검증 실패:</strong> <code>' + escHtml(res && res.error ? res.error : 'INVALID_INPUT') + '</code> — ' + escHtml(res && res.message ? res.message : '필수 명시 가정을 모두 입력하세요.') + '</div>';
+        return;
+      }
+
+      lastValuationState = {
+        key: window.fi71Global.filingKey(m, sector),
+        valuation: { [model]: res },
+        explicitAssumptions: {
+          model, sector, growth: baseInput.growth, margin: baseInput.margin, tax: baseInput.tax,
+          da: baseInput.da, capex: baseInput.capex, nwc: baseInput.nwc,
+          rf: baseInput.rf, erp: baseInput.erp, beta: baseInput.beta, kd: baseInput.kd, wd: baseInput.wd, tg: baseInput.tg,
+          debt: baseInput.debt, cash: baseInput.cash, claims: baseInput.claims,
+          interestExpense: baseInput.interestExpense, netBorrowing: baseInput.netBorrowing,
+        },
+      };
+
+      window.dispatchEvent(new Event('fi-v711-valuation-updated'));
+
+      const evVal = F(res.ev) ? res.ev : (F(res.enterpriseValue) ? res.enterpriseValue : null);
+      const eqVal = F(res.equityValue) ? res.equityValue : null;
+      const psVal = F(res.perShare) ? res.perShare : null;
+      const fmtCur = (x) => (F(x) ? (Math.abs(x) >= 1e9 ? (x / 1e9).toFixed(2) + 'B ' + m.currency : x.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + m.currency) : '—');
+
+      stEl.className = 'notice';
+      stEl.textContent = '✓ ' + model.toUpperCase() + ' 계산 완료 (' + m.name + ' · ' + m.currency + ') — V71.3 통합 보고서 및 V72.0 FI–PI 브리지에 자동 연계됩니다.';
+      outEl.innerHTML =
+        '<div style="margin-top:8px;padding:10px;border:1px solid var(--bd,#e2e8f0);border-radius:8px;font-size:12px;">' +
+        '<div><strong>모형:</strong> ' + escHtml(res.model || model.toUpperCase()) + ' · <strong>통화:</strong> ' + escHtml(m.currency) + (F(res.wacc) ? (' · <strong>WACC:</strong> ' + res.wacc.toFixed(2) + '%') : '') + (F(res.ke) ? (' · <strong>Ke:</strong> ' + res.ke.toFixed(2) + '%') : '') + '</div>' +
+        '<div style="margin-top:4px;"><strong>EV:</strong> ' + escHtml(fmtCur(evVal)) + ' · <strong>지분가치:</strong> ' + escHtml(fmtCur(eqVal)) + ' · <strong>주당가치:</strong> <strong id="fi711PerShare">' + escHtml(F(psVal) ? (psVal.toFixed(2) + ' ' + m.currency) : '— (브릿지/주식수 미완성)') + '</strong></div>' +
+        '</div>';
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = origText;
+    }
+  }
+
+  function handleResetValuationClick() {
+    for (const input of document.querySelectorAll('#fi711GlobalValPanel input')) input.value = '';
+    invalidateValuation();
+    refreshPanelContext();
+  }
+
   // --- 12. Lazy UI Panel Mounted on [data-page="valuation"] ---
   function mountPanel() {
     const valPanel = document.getElementById('valPanel') || document.querySelector('[data-page="valuation"]');
@@ -794,9 +938,42 @@
         '<div id="fi711Context" style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">SEC EDGAR 미국 공시 로드 시 활성화됩니다. 모든 가정은 명시 입력 필수(임의 보간·샘플 오염 차단).</div></div>' +
         '<span id="fi711Badge" class="badge">V71.1</span>' +
         '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">모형<select id="fi711Model" style="min-height:44px;padding:0 8px;"><option value="fcff">USD FCFF DCF</option><option value="fcfe">Direct FCFE (Ke)</option></select></label>' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">업종<select id="fi711Sector" style="min-height:44px;padding:0 8px;"><option value="nonfinancial">비금융</option><option value="financial">금융업</option></select></label>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px;margin:8px 0;font-size:12px;">' +
+        '<label>매출성장률(%)<input id="fi711Growth" type="number" step="any" placeholder="예: 6" style="width:100%;min-height:38px;"></label>' +
+        '<label>EBIT마진(%)<input id="fi711Margin" type="number" step="any" placeholder="예: 28" style="width:100%;min-height:38px;"></label>' +
+        '<label>세율(%)<input id="fi711Tax" type="number" step="any" placeholder="예: 21" style="width:100%;min-height:38px;"></label>' +
+        '<label>D&amp;A(%)<input id="fi711Da" type="number" step="any" placeholder="예: 3" style="width:100%;min-height:38px;"></label>' +
+        '<label>CAPEX(%)<input id="fi711Capex" type="number" step="any" placeholder="예: 3" style="width:100%;min-height:38px;"></label>' +
+        '<label>운전자본(%)<input id="fi711Nwc" type="number" step="any" placeholder="예: 1" style="width:100%;min-height:38px;"></label>' +
+        '<label>Rf(%)<input id="fi711Rf" type="number" step="any" placeholder="예: 4.2" style="width:100%;min-height:38px;"></label>' +
+        '<label>ERP(%)<input id="fi711Erp" type="number" step="any" placeholder="예: 5.0" style="width:100%;min-height:38px;"></label>' +
+        '<label>Beta<input id="fi711Beta" type="number" step="any" placeholder="예: 1.1" style="width:100%;min-height:38px;"></label>' +
+        '<label>Kd(%)<input id="fi711Kd" type="number" step="any" placeholder="예: 4.5" style="width:100%;min-height:38px;"></label>' +
+        '<label>부채비중(%)<input id="fi711Wd" type="number" step="any" placeholder="예: 10" style="width:100%;min-height:38px;"></label>' +
+        '<label>영구성장률(%)<input id="fi711Tg" type="number" step="any" placeholder="예: 2.5" style="width:100%;min-height:38px;"></label>' +
+        '<label>이자부채(선택)<input id="fi711Debt" type="number" step="any" placeholder="표시통화" style="width:100%;min-height:38px;"></label>' +
+        '<label>현금·비영업(선택)<input id="fi711Cash" type="number" step="any" placeholder="표시통화" style="width:100%;min-height:38px;"></label>' +
+        '<label>기타청구권(선택)<input id="fi711Claims" type="number" step="any" placeholder="표시통화" style="width:100%;min-height:38px;"></label>' +
+        '<label>이자비용(FCFE)<input id="fi711Interest" type="number" step="any" placeholder="표시통화" style="width:100%;min-height:38px;"></label>' +
+        '<label>순차입 변동(FCFE)<input id="fi711Borrowing" type="number" step="any" placeholder="표시통화" style="width:100%;min-height:38px;"></label>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">' +
+        '<button type="button" id="fi711RunBtn" class="primary" style="min-height:44px;">글로벌 가치평가 실행</button>' +
+        '<button type="button" id="fi711ResetBtn" style="min-height:44px;">초기화</button>' +
+        '</div>' +
         '<div id="fi711Status" class="notice" role="status" style="margin:6px 0;">미국 SEC 공시를 조회한 뒤 통화 일치 할인율과 명시 가정을 입력해 실행하세요.</div>' +
         '<div id="fi711Output" style="font-size:12px;overflow-wrap:anywhere;"></div>';
       valPanel.appendChild(box);
+      document.getElementById('fi711RunBtn')?.addEventListener('click', () => { handleRunValuationClick(); });
+      document.getElementById('fi711ResetBtn')?.addEventListener('click', () => { handleResetValuationClick(); });
+      box.addEventListener('input', () => {
+        invalidateValuation();
+        refreshPanelContext();
+      });
     }
     refreshPanelContext();
     return box;
@@ -816,24 +993,32 @@
         ? ('기말주식수 ' + (sh.actualEnding / 1e9).toFixed(3) + 'B')
         : '주식수 미확인';
       ctxEl.textContent = m.name + ' · CIK ' + m.cik + ' · FY' + m.year + ' · ' + m.currency + ' · ' + (m.accountingStandard || '미확인') + ' · ' + shText;
-      stEl.textContent = '활성 글로벌 공시 확인됨 (' + m.currency + '). 할인율 통화(' + m.currency + ')·업종·시장 출처(marketProvenance)를 명시하여 평가하세요.';
-      stEl.className = 'notice';
+      if (!lastValuationState) {
+        stEl.textContent = '활성 글로벌 공시 확인됨 (' + m.currency + '). 명시 가정을 입력하고 [글로벌 가치평가 실행]을 누르세요.';
+        stEl.className = 'notice';
+      }
     } else {
       ctxEl.textContent = 'SEC EDGAR 미국 공시 로드 시 활성화됩니다. 모든 가정은 명시 입력 필수(임의 보간·샘플 오염 차단).';
     }
   }
 
   window.addEventListener('fi-global-company-loaded', () => {
+    invalidateValuation();
     mountPanel();
-    refreshPanelContext();
   });
+  for (const event of ['fi-company-changed', 'fi-global-company-blocked']) {
+    window.addEventListener(event, () => {
+      invalidateValuation();
+      refreshPanelContext();
+    });
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelector('.nav-item[data-target="valuation"]')?.addEventListener('click', () => mountPanel(), { once: true });
+      document.querySelector('.nav-item[data-target="valuation"]')?.addEventListener('click', () => mountPanel());
     });
   } else {
-    document.querySelector('.nav-item[data-target="valuation"]')?.addEventListener('click', () => mountPanel(), { once: true });
+    document.querySelector('.nav-item[data-target="valuation"]')?.addEventListener('click', () => mountPanel());
   }
 
   window.fi711Valuation = {
@@ -854,5 +1039,6 @@
     runUsdMonteCarlo,
     mountPanel,
     refreshPanelContext,
+    getLastValuationState,
   };
 })();
