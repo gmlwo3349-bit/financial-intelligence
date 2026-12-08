@@ -180,7 +180,9 @@
       return { available: false, cashConversionPct: null, accrualRatioPct: null, fcfConversionPct: null, flags: ['INSUFFICIENT_DATA'] };
     }
     const m = latest.metrics;
-    const avgAssets = prior && prior.metrics && F(prior.metrics.assets) && F(m.assets)
+    const comparablePrior = prior && prior.year === latest.year - 1 && prior.currency === latest.currency &&
+      prior.accountingStandard === latest.accountingStandard && prior.consolidationBasis === latest.consolidationBasis;
+    const avgAssets = comparablePrior && prior.metrics && F(prior.metrics.assets) && F(m.assets)
       ? (m.assets + prior.metrics.assets) / 2
       : (F(m.assets) ? m.assets : null);
 
@@ -459,6 +461,187 @@
       '</body></html>';
   }
 
+  function triggerDownload(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { a.remove(); } catch {}
+      try { URL.revokeObjectURL(url); } catch {}
+    }, 1000);
+  }
+
+  function safeFileSlug(v) {
+    return String(v || 'issuer').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'issuer';
+  }
+
+  let lastReportState = null;
+  let revision = 0;
+
+  function clearArtifact() {
+    revision++;
+    lastReportState = null;
+    document.getElementById('fi713Output')?.replaceChildren();
+    document.getElementById('fi713DownloadJsonBtn').disabled = true;
+    document.getElementById('fi713DownloadHtmlBtn').disabled = true;
+  }
+
+  function invalidateArtifact() {
+    if (!document.getElementById('fi713GlobalReportPanel')) return;
+    clearArtifact();
+    refreshPanelContext();
+  }
+
+  function resolveReportContext() {
+    const sectorEl = document.getElementById('fi713Sector');
+    const sector = sectorEl ? sectorEl.value : 'nonfinancial';
+    if (window.fi71Global && typeof window.fi71Global.buildActiveContext === 'function') {
+      return window.fi71Global.buildActiveContext({ sector });
+    }
+    return { ok: false, errors: ['GLOBAL_CONTEXT_UNAVAILABLE'], summaryLabel: '활성 기업 컨텍스트 엔진을 찾을 수 없습니다.' };
+  }
+
+  function refreshPanelContext() {
+    const ctxEl = document.getElementById('fi713Context');
+    const stEl = document.getElementById('fi713Status');
+    if (!ctxEl || !stEl) return;
+
+    const resolved = resolveReportContext();
+    if (lastReportState && (!resolved.ok || lastReportState.contextKey !== resolved.key)) clearArtifact();
+
+    if (resolved.ok) {
+      const inc = [];
+      if (resolved.valuation) inc.push('V71.1 가치평가');
+      if (resolved.peers) inc.push('V71.2 피어');
+      ctxEl.textContent = '활성 검증 공시: ' + resolved.summaryLabel + (inc.length ? ' · 연계: ' + inc.join(', ') : '');
+      if (!lastReportState) {
+        stEl.className = 'notice';
+        stEl.textContent = '검증된 활성 공시 준비 완료. [글로벌 통합 보고서 생성] 버튼을 눌러 SHA-256 통합 보고서를 생성하세요.';
+      }
+    } else {
+      ctxEl.textContent = resolved.summaryLabel || '검증된 활성 공시 없음';
+      stEl.className = 'notice warn';
+      stEl.textContent = '보고서 생성 대기: ' + (resolved.errors && resolved.errors.length ? resolved.errors.join(', ') : '실제 DART 또는 SEC EDGAR 공시를 먼저 조회하세요.');
+    }
+  }
+
+  async function handleGenerateClick() {
+    const btn = document.getElementById('fi713GenerateBtn');
+    const jsonBtn = document.getElementById('fi713DownloadJsonBtn');
+    const htmlBtn = document.getElementById('fi713DownloadHtmlBtn');
+    const staleEl = document.getElementById('fi713AllowStale');
+    const stEl = document.getElementById('fi713Status');
+    const outEl = document.getElementById('fi713Output');
+    if (!btn || !stEl || !outEl) return;
+
+    clearArtifact();
+    const startedAt = revision;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    const origText = btn.textContent;
+    btn.textContent = '글로벌 통합 보고서 생성 중…';
+    stEl.className = 'notice';
+    stEl.textContent = 'V71.0 재무·V71.1 가치평가·V71.2 피어 교차 검증 및 SHA-256 보고서 생성 중…';
+
+    try {
+      const resolved = resolveReportContext();
+      if (!resolved.ok) {
+        lastReportState = null;
+        const errs = resolved.errors && resolved.errors.length ? resolved.errors : ['NO_ACTIVE_VERIFIED_COMPANY'];
+        stEl.className = 'notice warn';
+        stEl.textContent = '글로벌 통합 보고서 차단: ' + errs.join(' · ');
+        outEl.innerHTML =
+          '<div class="notice warn" role="alert" style="margin-top:8px;"><strong>사전 검증 차단 (Fail-Closed)</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
+          errs.map((e) => '<li><code>' + esc(e) + '</code></li>').join('') +
+          '</ul><div style="margin-top:6px;font-size:12px;">실제 DART 또는 SEC EDGAR 공시를 조회한 뒤 다시 생성하세요.</div></div>';
+        return;
+      }
+
+      const allowStale = Boolean(staleEl && staleEl.checked);
+      const built = await buildGlobalReport(resolved, { allowStaleWithDisclosure: allowStale });
+      if (startedAt !== revision) return;
+      if (!built.ok) {
+        lastReportState = null;
+        stEl.className = 'notice warn';
+        stEl.textContent = '보고서 사전 검증 실패 (' + built.errors.length + '건): ' + built.errors.join(' · ');
+        outEl.innerHTML =
+          '<div class="notice warn" role="alert" style="margin-top:8px;"><strong>검증 오류 목록</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
+          built.errors.map((e) => '<li><code>' + esc(e) + '</code></li>').join('') +
+          '</ul></div>';
+        return;
+      }
+
+      const r = built.report;
+      const p = r.facts.provenance;
+      const html = renderGlobalReportHtml(built);
+      const jsonText = JSON.stringify({ format: FORMAT, version: VERSION, sha256: built.sha256, warnings: built.warnings, report: r }, null, 2);
+      const idSlug = safeFileSlug(p.ticker || p.cik || p.corpCode || p.entityName);
+      const fy = p.fiscalYear || 'latest';
+      lastReportState = {
+        ok: true,
+        built,
+        html,
+        jsonText,
+        jsonFilename: 'FI-global-report-' + idSlug + '-FY' + fy + '.json',
+        htmlFilename: 'FI-global-report-' + idSlug + '-FY' + fy + '.html',
+        contextKey: resolved.key,
+      };
+
+      stEl.className = built.warnings.length ? 'notice warn' : 'notice';
+      stEl.textContent = '✓ 글로벌 통합 보고서 생성 완료 (' + p.entityName + ' · ' + r.nativeCurrency + ' · SHA-256 ' + (built.sha256 ? built.sha256.slice(0, 16) + '…' : 'N/A') + ')' + (built.warnings.length ? ' · 경고 ' + built.warnings.length + '건' : '');
+      if (jsonBtn) jsonBtn.disabled = false;
+      if (htmlBtn) htmlBtn.disabled = false;
+
+      const eq = r.facts.earningsQuality;
+      const valKeys = Object.keys(r.estimates.valuation).filter((k) => Boolean(r.estimates.valuation[k]));
+      outEl.innerHTML =
+        '<div style="margin-top:8px;padding:10px;border:1px solid var(--bd,#e2e8f0);border-radius:8px;font-size:12px;overflow-wrap:anywhere;">' +
+        '<div><strong>[VERIFIED FACTS]</strong> ' + esc(p.entityName) + ' · ' + esc(p.sourceSystem) + ' · ' + esc(p.accountingStandard) + ' · ' + esc(r.nativeCurrency) + ' · 접수 ' + esc(p.rceptNo) + ' (제출 ' + esc(p.filedDate) + ')</div>' +
+        '<div style="margin-top:4px;"><strong>이익의 질:</strong> 현금전환율 ' + esc(fmtNum(eq.cashConversionPct, 1)) + '% · 발생액비율 ' + esc(fmtNum(eq.accrualRatioPct, 2)) + '% · 신호: ' + esc(eq.flags.join(', ') || '특이신호 없음') + '</div>' +
+        '<div style="margin-top:4px;"><strong>[MODEL ESTIMATES]</strong> 포함 가치평가 모형: ' + esc(valKeys.length ? valKeys.join(', ') : '미포함') + ' · 피어 비교: ' + (r.estimates.peerBenchmarking ? ('포함 ' + r.estimates.peerBenchmarking.includedCount + '개') : '미포함') + ' · 탐지 리스크 ' + esc(r.estimates.risks.length) + '건</div>' +
+        '<div style="margin-top:4px;"><strong>SHA-256:</strong> <code id="fi713Sha256">' + esc(built.sha256 || 'N/A') + '</code></div>' +
+        '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:600;">보고서 JSON 미리보기</summary>' +
+        '<pre id="fi713JsonPreview" style="max-height:220px;overflow:auto;margin:6px 0 0;padding:8px;background:var(--bg2,#f8fafc);border-radius:6px;font-size:11px;white-space:pre-wrap;word-break:break-all;">' + esc(jsonText) + '</pre></details>' +
+        '</div>';
+    } catch (err) {
+      if (startedAt !== revision) return;
+      lastReportState = null;
+      stEl.className = 'notice warn';
+      stEl.textContent = '글로벌 보고서 생성 오류: ' + String(err && err.message || err);
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = origText;
+    }
+  }
+
+  function handleDownloadJsonClick() {
+    refreshPanelContext();
+    const stEl = document.getElementById('fi713Status');
+    if (!lastReportState || !lastReportState.ok) return;
+    triggerDownload(lastReportState.jsonFilename, lastReportState.jsonText, 'application/json;charset=utf-8');
+    if (stEl) {
+      stEl.className = 'notice';
+      stEl.textContent = '✓ 글로벌 통합 보고서 JSON 다운로드: ' + lastReportState.jsonFilename;
+    }
+  }
+
+  function handleDownloadHtmlClick() {
+    refreshPanelContext();
+    const stEl = document.getElementById('fi713Status');
+    if (!lastReportState || !lastReportState.ok) return;
+    triggerDownload(lastReportState.htmlFilename, lastReportState.html, 'text/html;charset=utf-8');
+    if (stEl) {
+      stEl.className = 'notice';
+      stEl.textContent = '✓ A4 인쇄용 HTML 보고서 다운로드: ' + lastReportState.htmlFilename;
+    }
+  }
+
   // --- 6. Lazy UI Panel Mounted on [data-page="report"] (Preserves existing V5/V68 report panels) ---
   function mountPanel() {
     const reportPage = document.getElementById('reportPanel') || document.querySelector('[data-page="report"]');
@@ -473,21 +656,42 @@
       box.innerHTML =
         '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
         '<div><h3 style="margin:0;font-size:15px;">글로벌 통합 리서치 보고서 · V71.3 (V71.0 + V71.1 + V71.2)</h3>' +
-        '<div style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">공시 사실(VERIFIED FACTS)과 추정(MODEL ESTIMATES)을 엄격 분리하며 기존 보고서 내보내기를 보존합니다.</div></div>' +
+        '<div id="fi713Context" style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">공시 사실(VERIFIED FACTS)과 추정(MODEL ESTIMATES)을 엄격 분리하며 기존 보고서 내보내기를 보존합니다.</div></div>' +
         '<span class="badge">V71.3</span>' +
         '</div>' +
-        '<div id="fi713Status" class="notice" role="status" style="margin:8px 0 0;">검증된 글로벌 공시·가치평가·피어 컨텍스트 준비 시 통합 보고서(JSON/A4 HTML·SHA-256)를 생성합니다.</div>';
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">업종' +
+        '<select id="fi713Sector" style="min-height:44px;padding:0 10px;"><option value="nonfinancial">비금융 (Non-Financial)</option><option value="financial">금융업 (Financial)</option></select></label>' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;"><input type="checkbox" id="fi713AllowStale" style="min-width:18px;min-height:18px;">경과 공시 경고 표기 후 허용</label>' +
+        '<button type="button" id="fi713GenerateBtn" class="primary" style="min-height:44px;">글로벌 통합 보고서 생성</button>' +
+        '<button type="button" id="fi713DownloadJsonBtn" disabled style="min-height:44px;">JSON 다운로드</button>' +
+        '<button type="button" id="fi713DownloadHtmlBtn" disabled style="min-height:44px;">A4 HTML 보고서 다운로드</button>' +
+        '</div>' +
+        '<div id="fi713Status" class="notice" role="status" style="margin:8px 0 0;">검증된 글로벌 공시·가치평가·피어 컨텍스트 준비 시 통합 보고서(JSON/A4 HTML·SHA-256)를 생성합니다.</div>' +
+        '<div id="fi713Output" style="overflow-wrap:anywhere;"></div>';
       reportPage.appendChild(box);
+      document.getElementById('fi713GenerateBtn')?.addEventListener('click', () => { handleGenerateClick(); });
+      document.getElementById('fi713DownloadJsonBtn')?.addEventListener('click', () => { handleDownloadJsonClick(); });
+      document.getElementById('fi713DownloadHtmlBtn')?.addEventListener('click', () => { handleDownloadHtmlClick(); });
+      document.getElementById('fi713Sector').addEventListener('change', invalidateArtifact);
+      document.getElementById('fi713AllowStale').addEventListener('change', invalidateArtifact);
     }
+    refreshPanelContext();
     return box;
   }
 
+  function bindLifecycle() {
+    document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel());
+    for (const event of ['fi-global-company-loaded', 'fi-global-company-blocked', 'fi-company-changed',
+      'fi-v711-valuation-updated', 'fi-v712-peers-updated']) {
+      window.addEventListener(event, invalidateArtifact);
+    }
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel(), { once: true });
-    });
+    document.addEventListener('DOMContentLoaded', bindLifecycle);
   } else {
-    document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel(), { once: true });
+    bindLifecycle();
   }
 
   window.fi713GlobalReport = {
@@ -499,5 +703,6 @@
     verifyGlobalReportHash,
     renderGlobalReportHtml,
     mountPanel,
+    refreshPanelContext,
   };
 })();

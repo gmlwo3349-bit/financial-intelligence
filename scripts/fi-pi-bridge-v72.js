@@ -462,6 +462,232 @@
     };
   }
 
+  function escHtml(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function triggerDownload(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { a.remove(); } catch {}
+      try { URL.revokeObjectURL(url); } catch {}
+    }, 1000);
+  }
+
+  function safeFileSlug(v) {
+    return String(v || 'issuer').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'issuer';
+  }
+
+  let lastExportState = null;
+  let revision = 0;
+
+  function clearArtifact() {
+    revision++;
+    lastExportState = null;
+    document.getElementById('fi72Output')?.replaceChildren();
+    document.getElementById('fi72DownloadBtn').disabled = true;
+    document.getElementById('fi72CopyBtn').disabled = true;
+  }
+
+  function invalidateArtifact() {
+    if (!document.getElementById('fi72PiBridgePanel')) return;
+    clearArtifact();
+    refreshPanelContext();
+  }
+
+  function resolveBridgeContext() {
+    const sectorEl = document.getElementById('fi72Sector');
+    const sector = sectorEl ? sectorEl.value : 'nonfinancial';
+    if (window.fi71Global && typeof window.fi71Global.buildActiveContext === 'function') {
+      return window.fi71Global.buildActiveContext({ sector });
+    }
+    return { ok: false, errors: ['GLOBAL_CONTEXT_UNAVAILABLE'], summaryLabel: '활성 기업 컨텍스트 엔진을 찾을 수 없습니다.' };
+  }
+
+  // These are additional requirements of PI V9.1.0's issuer importer.
+  function issuerImportErrors(context) {
+    const { meta, analytics } = context.financial;
+    const market = inferMarket(meta.currency, meta.sourceSystem);
+    const errors = [];
+    const validIssuer = market === 'US'
+      ? /^\d{10}$/.test(meta.cik || '') && /^[A-Z][A-Z0-9.-]{0,9}$/.test(meta.ticker || '')
+      : /^\d{8}$/.test(meta.code || '') && /^\d{6}$/.test(meta.ticker || '');
+    if (!validIssuer) errors.push('PI_ISSUER_ID_OR_TICKER_MISSING');
+    if (/\b(etf|etn|fund|index|trust|reit_etf|lookthrough)\b/i.test(meta.name)) errors.push('PI_ETF_LOOKTHROUGH_BLOCKED');
+    if (!meta.form || meta.fiscalEndDate > meta.filedDate) errors.push('PI_INVALID_FILING_IDENTITY_OR_DATES');
+    const metrics = analytics.annual.filter((item) => item.ok).at(-1)?.metrics || {};
+    for (const key of ['rev', 'op', 'net', 'assets', 'equityTotal', 'ocf', 'fcfCash']) {
+      if (!F(metrics[key])) errors.push('PI_REQUIRED_FUNDAMENTAL_MISSING:' + key);
+    }
+    if (F(metrics.assets) && metrics.assets <= 0) errors.push('PI_INVALID_ASSETS');
+    return errors;
+  }
+
+  function refreshPanelContext() {
+    const ctxEl = document.getElementById('fi72Context');
+    const stEl = document.getElementById('fi72Status');
+    if (!ctxEl || !stEl) return;
+
+    const resolved = resolveBridgeContext();
+    if (lastExportState && (!resolved.ok || lastExportState.contextKey !== resolved.key)) clearArtifact();
+
+    if (resolved.ok) {
+      const inc = [];
+      if (resolved.valuation) inc.push('V71.1 가치평가');
+      if (resolved.peers) inc.push('V71.2 피어');
+      ctxEl.textContent = '활성 검증 공시: ' + resolved.summaryLabel + (inc.length ? ' · 연계: ' + inc.join(', ') : '');
+      if (!lastExportState) {
+        stEl.className = 'notice';
+        stEl.textContent = '검증된 활성 공시 준비 완료. [FI–PI JSON 생성·검증] 버튼을 눌러 PI 호환 리서치 브리지 JSON을 생성하세요.';
+      }
+    } else {
+      ctxEl.textContent = resolved.summaryLabel || '검증된 활성 공시 없음';
+      stEl.className = 'notice warn';
+      stEl.textContent = '내보내기 대기: ' + (resolved.errors && resolved.errors.length ? resolved.errors.join(', ') : '실제 DART 또는 SEC EDGAR 공시를 먼저 조회하세요.');
+    }
+  }
+
+  async function handleExportClick() {
+    const btn = document.getElementById('fi72ExportBtn');
+    const dlBtn = document.getElementById('fi72DownloadBtn');
+    const cpBtn = document.getElementById('fi72CopyBtn');
+    const stEl = document.getElementById('fi72Status');
+    const outEl = document.getElementById('fi72Output');
+    if (!btn || !stEl || !outEl) return;
+
+    clearArtifact();
+    const startedAt = revision;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    const origText = btn.textContent;
+    btn.textContent = 'FI–PI JSON 생성·검증 중…';
+    stEl.className = 'notice';
+    stEl.textContent = 'fi_pi.research_bridge.v1 스키마 및 SHA-256 검증을 실행 중입니다…';
+
+    try {
+      const resolved = resolveBridgeContext();
+      if (!resolved.ok) {
+        lastExportState = null;
+        const errs = resolved.errors && resolved.errors.length ? resolved.errors : ['NO_ACTIVE_VERIFIED_COMPANY'];
+        stEl.className = 'notice warn';
+        stEl.textContent = 'FI–PI 내보내기 차단: ' + errs.join(' · ');
+        outEl.innerHTML =
+          '<div class="notice warn" role="alert" style="margin-top:8px;"><strong>검증 실패 (Fail-Closed)</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
+          errs.map((e) => '<li><code>' + escHtml(e) + '</code></li>').join('') +
+          '</ul><div style="margin-top:6px;font-size:12px;">샘플 데이터·출처 미검증 JSON·경과 공시·혼합 통화는 PI 브리지로 내보낼 수 없습니다. 실제 DART 또는 SEC EDGAR 공시를 조회한 뒤 다시 실행하세요.</div></div>';
+        return;
+      }
+
+      const importErrors = issuerImportErrors(resolved);
+      const res = importErrors.length
+        ? { ok: false, errors: importErrors }
+        : await exportResearchBridgeEnvelope(resolved);
+      if (startedAt !== revision) return;
+      if (!res.ok) {
+        lastExportState = null;
+        stEl.className = 'notice warn';
+        stEl.textContent = 'FI–PI 브리지 검증 실패 (' + res.errors.length + '건): ' + res.errors.join(' · ');
+        outEl.innerHTML =
+          '<div class="notice warn" role="alert" style="margin-top:8px;"><strong>검증 오류 목록</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
+          res.errors.map((e) => '<li><code>' + escHtml(e) + '</code></li>').join('') +
+          '</ul></div>';
+        return;
+      }
+
+      const env = res.envelope;
+      const meta = resolved.financial.meta;
+      const idSlug = safeFileSlug(meta.ticker || meta.cik || meta.code || meta.name);
+      const fy = meta.year || 'latest';
+      const filename = 'FI-PI-bridge-' + idSlug + '-FY' + fy + '.json';
+      lastExportState = {
+        ok: true,
+        filename,
+        envelope: env,
+        json: res.json,
+        contextKey: resolved.key,
+        exportedAt: new Date().toISOString(),
+      };
+
+      stEl.className = 'notice';
+      stEl.textContent = '✓ PI V9.1.0 호환 fi_pi.research_bridge.v1 검증 완료 (' + env.market + '/' + env.currency + '/' + env.calendar + ' · SHA-256 ' + env.payload_sha256.slice(0, 16) + '…)';
+      if (dlBtn) dlBtn.disabled = false;
+      if (cpBtn) cpBtn.disabled = false;
+
+      outEl.innerHTML =
+        '<div style="margin-top:8px;padding:10px;border:1px solid var(--bd,#e2e8f0);border-radius:8px;font-size:12px;overflow-wrap:anywhere;">' +
+        '<div><strong>파일명:</strong> <code>' + escHtml(filename) + '</code> · <strong>스키마:</strong> <code>' + escHtml(env.schema) + '</code> (v' + escHtml(env.version) + ')</div>' +
+        '<div style="margin-top:4px;"><strong>시장/통화/캘린더:</strong> ' + escHtml(env.market + ' / ' + env.currency + ' / ' + env.calendar) + ' · <strong>가용시각(UTC):</strong> <code>' + escHtml(env.data_availability_utc) + '</code></div>' +
+        '<div style="margin-top:4px;"><strong>안전 경계:</strong> <code>research_only=true</code> · <code>trading_execution_allowed=false</code> · <code>synthetic=' + escHtml(String(env.synthetic)) + '</code></div>' +
+        '<div style="margin-top:4px;"><strong>Payload SHA-256:</strong> <code id="fi72Sha256">' + escHtml(env.payload_sha256) + '</code></div>' +
+        '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:600;">정규화 JSON 미리보기 (' + res.json.length.toLocaleString('en-US') + ' bytes)</summary>' +
+        '<pre id="fi72JsonPreview" style="max-height:240px;overflow:auto;margin:6px 0 0;padding:8px;background:var(--bg2,#f8fafc);border-radius:6px;font-size:11px;white-space:pre-wrap;word-break:break-all;">' + escHtml(res.json) + '</pre></details>' +
+        '</div>';
+    } catch (err) {
+      if (startedAt !== revision) return;
+      lastExportState = null;
+      stEl.className = 'notice warn';
+      stEl.textContent = 'FI–PI JSON 생성 오류: ' + String(err && err.message || err);
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = origText;
+    }
+  }
+
+  function handleDownloadClick() {
+    refreshPanelContext();
+    const stEl = document.getElementById('fi72Status');
+    if (!lastExportState || !lastExportState.ok || !lastExportState.json) {
+      if (stEl) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '먼저 [FI–PI JSON 생성·검증]을 실행해 유효한 브리지 JSON을 생성하세요.';
+      }
+      return;
+    }
+    triggerDownload(lastExportState.filename, lastExportState.json, 'application/json;charset=utf-8');
+    if (stEl) {
+      stEl.className = 'notice';
+      stEl.textContent = '✓ 다운로드 시작: ' + lastExportState.filename + ' (PI V9.1.0 임포트 호환)';
+    }
+  }
+
+  async function handleCopyClick() {
+    refreshPanelContext();
+    const stEl = document.getElementById('fi72Status');
+    if (!lastExportState || !lastExportState.ok || !lastExportState.json) return;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        const startedAt = revision;
+        await navigator.clipboard.writeText(lastExportState.json);
+        if (startedAt !== revision) return;
+        if (stEl) {
+          stEl.className = 'notice';
+          stEl.textContent = '✓ FI–PI 브리지 JSON이 클립보드에 복사되었습니다.';
+        }
+      } else if (stEl) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '클립보드 API를 사용할 수 없습니다. [JSON 다운로드]를 이용하세요.';
+      }
+    } catch (err) {
+      if (stEl) {
+        stEl.className = 'notice warn';
+        stEl.textContent = '클립보드 복사 실패: ' + String(err && err.message || err);
+      }
+    }
+  }
+
   // --- Lazy UI Panel Mounted on [data-page="report"] ---
   function mountPanel() {
     const reportPage = document.getElementById('reportPanel') || document.querySelector('[data-page="report"]');
@@ -476,21 +702,40 @@
       box.innerHTML =
         '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
         '<div><h3 style="margin:0;font-size:15px;">FI–PI 리서치 브리지 내보내기 · V72.0 (<code>fi_pi.research_bridge.v1</code>)</h3>' +
-        '<div style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">읽기 전용 JSON 익스포트 · 자동매매 금지 · 공용 DB 미사용 · 결정론적 SHA-256 검증.</div></div>' +
-        '<span class="badge">V72.0</span>' +
+        '<div id="fi72Context" style="font-size:12px;color:var(--t3,#64748b);margin-top:2px;">읽기 전용 JSON 익스포트 · 자동매매 금지 · 공용 DB 미사용 · 결정론적 SHA-256 검증.</div></div>' +
+        '<span class="badge">V72.1.1</span>' +
         '</div>' +
-        '<div id="fi72Status" class="notice" role="status" style="margin:8px 0 0;">Portfolio Intelligence(PI) 호환 <code>fi_pi.research_bridge.v1</code> 스키마로 검증된 리서치 JSON을 생성합니다.</div>';
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;min-height:44px;">업종' +
+        '<select id="fi72Sector" style="min-height:44px;padding:0 10px;"><option value="nonfinancial">비금융 (Non-Financial)</option><option value="financial">금융업 (Financial)</option></select></label>' +
+        '<button type="button" id="fi72ExportBtn" class="primary" style="min-height:44px;">FI–PI JSON 생성·검증</button>' +
+        '<button type="button" id="fi72DownloadBtn" disabled style="min-height:44px;">JSON 다운로드 (.json)</button>' +
+        '<button type="button" id="fi72CopyBtn" disabled style="min-height:44px;">JSON 복사</button>' +
+        '</div>' +
+        '<div id="fi72Status" class="notice" role="status" style="margin:8px 0 0;">Portfolio Intelligence(PI) 호환 <code>fi_pi.research_bridge.v1</code> 스키마로 검증된 리서치 JSON을 생성합니다.</div>' +
+        '<div id="fi72Output" style="overflow-wrap:anywhere;"></div>';
       reportPage.appendChild(box);
+      document.getElementById('fi72ExportBtn')?.addEventListener('click', () => { handleExportClick(); });
+      document.getElementById('fi72DownloadBtn')?.addEventListener('click', () => { handleDownloadClick(); });
+      document.getElementById('fi72CopyBtn')?.addEventListener('click', () => { handleCopyClick(); });
+      document.getElementById('fi72Sector').addEventListener('change', invalidateArtifact);
     }
+    refreshPanelContext();
     return box;
   }
 
+  function bindLifecycle() {
+    document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel());
+    for (const event of ['fi-global-company-loaded', 'fi-global-company-blocked', 'fi-company-changed',
+      'fi-v711-valuation-updated', 'fi-v712-peers-updated']) {
+      window.addEventListener(event, invalidateArtifact);
+    }
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel(), { once: true });
-    });
+    document.addEventListener('DOMContentLoaded', bindLifecycle);
   } else {
-    document.querySelector('.nav-item[data-target="report"]')?.addEventListener('click', () => mountPanel(), { once: true });
+    bindLifecycle();
   }
 
   window.fi72PiBridge = {
@@ -504,5 +749,6 @@
     validateBridgeEnvelope,
     exportResearchBridgeEnvelope,
     mountPanel,
+    refreshPanelContext,
   };
 })();
