@@ -79,3 +79,57 @@
     .context-title { font-size: 16px; }
   }
 }
+
+
+/* Financial visualizations: existing data and legends, no imputation. */
+@media screen {
+  #ovStructure .ov-stack[data-fi-preview-chart="donut"] {
+    width: min(100%, 156px);
+    height: auto;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 50%;
+    margin: 14px auto;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(#52525b 0 var(--fi-preview-liabilities), #cbd5e1 var(--fi-preview-liabilities) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  #ovStructure .ov-stack[data-fi-preview-chart="donut"] > span { display: none; }
+  #ovStructure .ov-stack[data-fi-preview-chart="donut"]::after {
+    content: "";
+    width: 66%; height: 66%; border-radius: 50%; background: #fff;
+  }
+  #ovStructure .ov-legend { justify-content: center; flex-wrap: wrap; }
+  #ovStructure .ov-legend > span:first-child .ov-dot { background: #52525b !important; }
+  #ovStructure .ov-legend > span:nth-child(2) .ov-dot { background: #cbd5e1 !important; }
+  #ovCharts .ov-chart {
+    min-width: 0; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px;
+    background: #fff;
+  }
+  #ovCharts .ov-chart h3 { font-weight: 700; }
+  #ovCharts .ov-line { stroke: #0f766e; stroke-width: 2.5; }
+  #ovCharts .ov-point { fill: #0f766e; }
+  #ovCharts .ov-grid { stroke: #e5e7eb; }
+  #cmpChart .cmp-bar.a { background: #52525b; }
+  #cmpChart .cmp-bar.b { background: #0f766e; }
+  #arSummary > div[data-fi-preview-audit] {
+    --fi-preview-status: #64748b;
+    position: relative; padding-bottom: 22px;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+  #arSummary > div[data-fi-preview-audit="review"] { --fi-preview-status: #c2410c; }
+  #arSummary > div[data-fi-preview-audit="clear"] { --fi-preview-status: #64748b; }
+  #arSummary > div[data-fi-preview-audit="missing"] { --fi-preview-status: #a1a1aa; }
+  #arSummary > div[data-fi-preview-audit]::before,
+  #arSummary > div[data-fi-preview-audit]::after {
+    content: ""; position: absolute; left: 12px; bottom: 10px; height: 5px; border-radius: 4px;
+  }
+  #arSummary > div[data-fi-preview-audit]::before { right: 12px; background: #e5e7eb; }
+  #arSummary > div[data-fi-preview-audit]::after {
+    width: auto; right: 12px;
+    background: linear-gradient(to right, var(--fi-preview-status) 0 var(--fi-preview-share), transparent var(--fi-preview-share) 100%);
+  }
+  #fi59ValWaterfall { border-color: #e5e7eb; padding: 12px; background: #f8f9fb; }
+}
