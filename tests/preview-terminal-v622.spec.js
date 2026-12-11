@@ -53,6 +53,34 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     await expect(page.locator('#ovStructure .ov-stack')).toHaveAttribute('data-fi-preview-chart', 'donut');
     await expect(page.locator('#ovCharts svg').first()).toBeVisible();
     expect(await page.locator('#ovStructure .ov-stack').getAttribute('aria-label')).toMatch(/부채 .*%, 자본 .*%/);
+    await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('총자산');
+    await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
+    const donut = await page.locator('#ovStructure .ov-stack').evaluate(el => {
+      const b=el.getBoundingClientRect(), css=getComputedStyle(el);
+      return {w:b.width,h:b.height,r:parseFloat(css.borderTopLeftRadius)};
+    });
+    expect(donut.w).toBeGreaterThan(0);
+    expect(Math.abs(donut.w-donut.h)).toBeLessThanOrEqual(1);
+    expect(donut.r).toBeGreaterThanOrEqual(donut.w/2);
+    // Synthetic rendered USD fixture, exercising currency presentation only (no API calls).
+    await page.evaluate(() => {
+      const root=document.getElementById('ovStructure');
+      const stack=root.querySelector('.ov-stack');
+      const fresh=stack.cloneNode(true);
+      fresh.removeAttribute('data-fi-preview-chart');
+      fresh.removeAttribute('data-fi-preview-center-total');
+      fresh.querySelector('.fi-preview-donut-center')?.remove();
+      fresh.setAttribute('aria-label','부채 40%, 자본 60%');
+      fresh.children[0].style.width='40%';
+      fresh.children[1].style.width='60%';
+      root.querySelector('.ov-structure > small').textContent='기말 자산 구성 · USD';
+      root.querySelector('.ov-structure > div[style*="font-size"]').textContent='123,456';
+      stack.replaceWith(fresh);
+    });
+    await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('123,456 USD');
+    await expect(page.locator('#ovStructure .fi-preview-donut-center')).not.toContainText('억원');
+    await page.locator('#demo').click();
+    await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     for (const target of ['overview', 'statements', 'common', 'trend', 'quarter', 'compare', 'peers', 'deep', 'auditRisk', 'market', 'valuation', 'research', 'report', 'library']) {
       await page.evaluate(t => document.querySelector('.sidebar .nav-item[data-target="' + t + '"]').click(), target);
       await expect(page.locator('.sidebar .nav-item[data-target="' + target + '"]')).toHaveAttribute('aria-current', 'page');
@@ -75,6 +103,15 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     await page.locator('#val_claims').fill('0');
     await page.locator('#valCalc').click();
     await expect(page.locator('#fiPreviewValCharts svg')).toHaveCount(2);
+    const compact = await page.locator('#valSensitivity').evaluate(el => {
+      const cell=el.querySelector('td');
+      const css=getComputedStyle(cell);
+      return {w:el.getBoundingClientRect().width,padding:css.paddingTop,scroll:getComputedStyle(el).overflowX};
+    });
+    expect(compact.w).toBeLessThanOrEqual(681);
+    expect(compact.padding).toBe('4px');
+    expect(compact.scroll).toBe('auto');
+    await expect(page.locator('#valForecast tbody tr')).toHaveCount(5);
     await expect(page.locator('#fiPreviewValCharts dl dd')).toHaveCount(7);
     const expected=await page.evaluate(()=>[valResult.pv,valResult.tv,valResult.ev,-valResult.p.debt,valResult.p.nonop,-valResult.p.claims,valResult.equity].map(n=>String(n)+' 억원'));
     const actual=await page.locator('#fiPreviewValCharts dl dd').evaluateAll(els=>els.map(el=>el.title));
