@@ -86,6 +86,12 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
       await expect(page.locator('.sidebar .nav-item[data-target="' + target + '"]')).toHaveAttribute('aria-current', 'page');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), target).toBeLessThanOrEqual(2);
     }
+    // Feature titles are presentation-only; retain release and compatibility metadata.
+    await expect(page.locator('#fi13Panel > .trend-head h2')).toHaveText('연구 프로젝트');
+    await expect(page.locator('#fi70SecPanel > div:first-child > div:first-child')).toContainText('(SEC EDGAR)');
+    await expect(page.locator('.sidebar-foot')).toContainText('V72.1.1');
+    const versionedHeadings = await page.locator('main h1,main h2,main h3,main h4,main h5,main h6,main summary').evaluateAll(els=>els.map(el=>el.textContent.replace(/\s+/g,' ').trim()).filter(label=>/\bV\d+(?:\.\d+)*(?:[–-]\d+)?\b/.test(label)));
+    expect(versionedHeadings).toEqual([]);
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="auditRisk"]').click());
     await expect(page.locator('#arSummary > [data-fi-preview-audit]')).toHaveCount(3);
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="compare"]').click());
