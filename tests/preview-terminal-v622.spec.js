@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
-test('V72.2 local preview uses original FI UI and stays isolated', async ({ page, request }) => {
+test('V72.2 local preview uses original FI UI and stays isolated', async ({ page, request }, testInfo) => {
+  test.setTimeout(90000);
   const child = spawn(process.execPath, ['scripts/preview-v722.mjs'], {
     env: { ...process.env, FI_PREVIEW_PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -52,13 +53,49 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     await expect(page.locator('#ovStructure .ov-stack')).toHaveAttribute('data-fi-preview-chart', 'donut');
     await expect(page.locator('#ovCharts svg').first()).toBeVisible();
     expect(await page.locator('#ovStructure .ov-stack').getAttribute('aria-label')).toMatch(/부채 .*%, 자본 .*%/);
-    for (const target of ['overview', 'statements', 'valuation', 'auditRisk', 'research', 'report', 'compare', 'peers']) {
+    for (const target of ['overview', 'statements', 'common', 'trend', 'quarter', 'compare', 'peers', 'deep', 'auditRisk', 'market', 'valuation', 'research', 'report', 'library']) {
       await page.evaluate(t => document.querySelector('.sidebar .nav-item[data-target="' + t + '"]').click(), target);
       await expect(page.locator('.sidebar .nav-item[data-target="' + target + '"]')).toHaveAttribute('aria-current', 'page');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), target).toBeLessThanOrEqual(2);
     }
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="auditRisk"]').click());
     await expect(page.locator('#arSummary > [data-fi-preview-audit]')).toHaveCount(3);
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="compare"]').click());
+    await page.locator('#cmpDemo').click();
+    await expect(page.locator('#fiPreviewCmpCharts .fi-preview-analysis-grid > section')).toHaveCount(6);
+    await expect(page.locator('#fiPreviewCmpCharts')).toContainText('가상 데이터');
+    expect(await page.locator('#fiPreviewCmpCharts .fi-preview-compare-row strong').allTextContents()).toEqual(await page.evaluate(() => ['rev','op','m2','m0','m1','m4'].flatMap(key => {
+      const d=trendDefs.find(x=>x.key===key);
+      return [cmpData.a,cmpData.b].map(row=>cmpFmt(cmpVal(row,d),d));
+    })));
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="valuation"]').click());
+    await page.locator('#valScenario').click();
+    await page.locator('#val_debt').fill('180');
+    await page.locator('#val_nonop').fill('30');
+    await page.locator('#val_claims').fill('0');
+    await page.locator('#valCalc').click();
+    await expect(page.locator('#fiPreviewValCharts svg')).toHaveCount(2);
+    await expect(page.locator('#fiPreviewValCharts dl dd')).toHaveCount(7);
+    const expected=await page.evaluate(()=>[valResult.pv,valResult.tv,valResult.ev,-valResult.p.debt,valResult.p.nonop,-valResult.p.claims,valResult.equity].map(n=>String(n)+' 억원'));
+    const actual=await page.locator('#fiPreviewValCharts dl dd').evaluateAll(els=>els.map(el=>el.title));
+    expect(actual).toEqual(expected);
+    await expect(page.locator('#fiPreviewValCharts dl dd').nth(5)).toHaveText('0 억원');
+    if(process.env.FI_PREVIEW_SCREENSHOTS==='1')await page.screenshot({path:testInfo.outputPath('valuation.png'),fullPage:true});
+    await page.locator('#val_debt').fill('181');
+    await expect(page.locator('#fiPreviewValCharts')).toHaveCount(0);
+    await expect(page.locator('#valOutput')).toBeHidden();
+    await expect(page.locator('#valExport')).toBeDisabled();
+    const initialViewport=page.viewportSize();
+    for(const width of [1920,1440,1024,768,430,390,320]){
+      await page.setViewportSize({width,height:900});
+      for(const target of ['overview','compare','valuation','auditRisk']){
+        await page.evaluate(t=>document.querySelector('.sidebar .nav-item[data-target="'+t+'"]').click(),target);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),width+'px '+target).toBeLessThanOrEqual(2);
+      }
+    }
+    if(initialViewport)await page.setViewportSize(initialViewport);
+    await page.evaluate(()=>document.querySelector('.sidebar .nav-item[data-target="overview"]').click());
+    if(process.env.FI_PREVIEW_SCREENSHOTS==='1')await page.screenshot({path:testInfo.outputPath('overview.png'),fullPage:true});
     expect(errors).toEqual([]);
   } finally {
     child.kill();
