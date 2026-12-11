@@ -46,6 +46,8 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
     }, { fx: v70Fixture, g: v701Golden });
 
     // Type AAPL and press Enter (no manual loadTickerIndex!)
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
 
@@ -84,6 +86,8 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
       sec.configureProxy(null);
       sec.mountPanel();
     });
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecSearchBtn').click();
     await expect(page.locator('#fi70SecError')).toContainText('401');
@@ -148,6 +152,8 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
     }, v70Fixture);
 
     // Search by CIK for Microsoft
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('789019');
     await page.locator('#fi70SecSearchBtn').click();
     await page.locator('.fi70-select-co[data-cik="0000789019"]').click();

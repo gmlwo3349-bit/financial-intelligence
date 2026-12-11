@@ -62,7 +62,7 @@ test.describe('V59.0 Premium Financial Research Terminal UI/UX', () => {
       document.getElementById('val_growth').value = '12.5';
       document.getElementById('valCalc')?.click();
     });
-    await expect(page.locator('#fi59ValWaterfall .fi59-wf-row').first()).toBeVisible();
+    await expect(page.locator('#fiPreviewValCharts [data-fi-preview-bridge] svg')).toBeVisible();
 
     // Verify DCF waterfall & sensitivity heatmap rendered cleanly without altering numeric text
     const valVisuals = await page.evaluate(() => {

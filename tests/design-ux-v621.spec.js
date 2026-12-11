@@ -52,9 +52,9 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     expect(tokens.hairline).not.toBe('');
     expect(tokens.durFast).toBe('170ms');
     expect(tokens.durBase).toBe('210ms');
-    expect(tokens.sidebarBg).toBe('rgb(41, 41, 41)');
+    expect(tokens.sidebarBg).toBe('rgb(24, 24, 27)');
     expect(tokens.activeBg).toBe('rgb(255, 255, 255)');
-    expect(tokens.activeColor).toBe('rgb(42, 42, 42)');
+    expect(tokens.activeColor).toBe('rgb(24, 24, 27)');
 
     // Concise English terminal labels + Korean tooltips preserved
     expect(tokens.kicker).toBe('FI TERMINAL · RESEARCH');

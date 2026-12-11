@@ -52,9 +52,9 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     expect(check.apis).toEqual({ search: true, validate: true, audit: true, perf: true });
     expect(check.navy).toBe('#282828');
     expect(check.bg).toBe('#f0f0f0');
-    expect(check.sidebarBg).toBe('rgb(41, 41, 41)');
+    expect(check.sidebarBg).toBe('rgb(24, 24, 27)');
     expect(check.activeBg).toBe('rgb(255, 255, 255)');
-    expect(check.activeColor).toBe('rgb(42, 42, 42)');
+    expect(check.activeColor).toBe('rgb(24, 24, 27)');
   });
 
   test('2. Active-page lazy refresh skips hidden panels, flushes on navigation & preserves report/export', async ({ page }) => {
@@ -88,7 +88,7 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     // Navigate to valuation -> run DCF -> waterfall & heatmap render
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="valuation"]')?.click());
     await page.evaluate(() => document.getElementById('valCalc')?.click());
-    await page.waitForSelector('#fi59ValWaterfall .fi59-wf-row');
+    await page.waitForSelector('#fiPreviewValCharts [data-fi-preview-bridge] svg');
     const wfRows = await page.locator('#fi59ValWaterfall .fi59-wf-row').count();
     expect(wfRows).toBeGreaterThanOrEqual(3);
 

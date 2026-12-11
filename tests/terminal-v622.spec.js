@@ -48,9 +48,9 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     expect(check.navy950).toBe('#292929');
     expect(check.steel600).toBe('#555555');
     expect(check.radiusCard).toBe('14px');
-    expect(check.sidebarBg).toBe('rgb(41, 41, 41)');
+    expect(check.sidebarBg).toBe('rgb(24, 24, 27)');
     expect(check.activeBg).toBe('rgb(255, 255, 255)');
-    expect(check.activeColor).toBe('rgb(42, 42, 42)');
+    expect(check.activeColor).toBe('rgb(24, 24, 27)');
     expect(check.faviconHref).toContain('fi-icon-v2.svg');
     expect(check.cloudOpen).toBe(false);
     expect(check.hasCmdSearch).toBe(true);

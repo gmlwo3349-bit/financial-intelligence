@@ -1,5 +1,11 @@
 # CHANGELOG.md — 검증 가능한 버전 변경 이력
 
+## V72.2 — Approved UI integration candidate (2026-12-11)
+
+- Integrates the owner-approved PR #42 visual layer: unified domestic/US search, financial structure donut, audit signals, multi-metric comparison, compact FCFF/DCF bridge, sensitivity table and clean feature titles.
+- Financial calculation engines, data/storage schemas, authentication, proxy endpoints and original report/model versions remain unchanged. The local preview server remains isolated and avoids loading the UI layer twice.
+- Final Freeze exception is limited to this UI integration; no new financial features or infrastructure changes. CI, owner merge approval and authenticated live checks remain required. No deployment claimed.
+
 본 문서는 Git 커밋 이력과 저장소 코드에서 **직접 검증 가능한 사실만** 기록합니다.
 확인되지 않은 과거 개발 이력이나 커밋 메시지에 없는 세부 변경 내역은 추정하여 작성하지 않습니다.
 
