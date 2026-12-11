@@ -1,0 +1,81 @@
+/* V72.2 local-only design preview. Presentation only: no state, labels or business logic.
+   Intentionally not loaded by index.html; see scripts/preview-v722.mjs. */
+@media screen {
+  :root {
+    --fi-preview-rail: #18181b;
+    --fi-preview-canvas: #f4f5f7;
+    --fi-preview-line: #e5e7eb;
+    --fi-preview-surface: #ffffff;
+    --fi622-radius-panel: 12px;
+    --fi622-radius-ctrl: 8px;
+    --fi622-radius-pill: 5px;
+  }
+  body { background: var(--fi-preview-canvas); }
+  .sidebar, .sidebar .brand, .sidebar-foot {
+    background: var(--fi-preview-rail);
+    border-color: #303036;
+  }
+  .sidebar .brand strong { color: #fafafa; letter-spacing: .025em; }
+  .sidebar .fi59-group-head { color: #a1a1aa; }
+  .sidebar .nav-item { color: #d4d4d8; gap: 10px; }
+  .sidebar .nav-item:hover:not(:disabled) { background: #27272a; color: #fff; }
+  .sidebar .nav-item[aria-current="page"],
+  .sidebar .nav-item[aria-current="page"]:hover {
+    background: #ffffff !important;
+    color: #18181b !important;
+    border-left-color: #43877c !important;
+  }
+  .sidebar .nav-item[aria-current="page"] svg { color: #18181b !important; }
+  html body .panel, html body #fi13Panel .f13-block, html body .fi62-card,
+  html body .company-context, html body .company-panel, html body .fi-cloud-panel {
+    border-color: var(--fi-preview-line);
+    box-shadow: 0 1px 2px rgb(17 24 39 / .035);
+    background: var(--fi-preview-surface);
+  }
+  html body .company-context { border-top: 1px solid var(--fi-preview-line); }
+  .context-title { color: #111827; font-weight: 700; }
+  .fi59-header-strip { gap: 8px; border-top-color: var(--fi-preview-line); }
+  .company-context .fi59-kpi-box {
+    background: #f8f9fb;
+    border: 1px solid var(--fi-preview-line) !important;
+    border-radius: 8px !important;
+    padding: 8px 10px !important;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 3px;
+    min-width: 0;
+  }
+  .fi59-kpi-box span { white-space: normal; font-size: 11px; color: #4b5563; }
+  .fi59-kpi-val { font-size: clamp(14px, 1.4vw, 19px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; max-width: 100%; }
+  .fi59-pill-confirmed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .fi59-pill-estimated { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+  .fi59-pill-missing { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+  .tablewrap, .f13-scroll { border-color: var(--fi-preview-line); }
+  .tablewrap th, .f13-scroll th { background-color: #f8f9fb; color: #374151; }
+  .tablewrap td, .f13-scroll td { font-variant-numeric: tabular-nums; }
+  .fi63-grid-inputs label, .peer-controls label, .fi65-grid label { min-width: 0; overflow-wrap: break-word; }
+  .fi63-grid-inputs input, .peer-controls input, .peer-controls select, .fi65-grid input { max-width: 100%; min-width: 0; }
+  .notice { border-radius: 8px !important; }
+  .fi622-cmd-search, .fi622-cloud-btn { border-color: var(--fi-preview-line); }
+  @media (min-width: 1151px) {
+    :root { --sidebar: 256px; --fi622-topbar-h: 56px; }
+    .sidebar .brand { min-height: 56px; padding: 0 14px; }
+    .sidebar nav { padding: 12px 10px; }
+    .sidebar .nav-item { min-height: 36px; padding: 7px 10px; }
+    header.topbar { min-height: 56px; padding: 8px 20px; }
+    .fi622-cmd-search { max-width: 420px; }
+    main { padding: 14px 22px 44px; }
+    html body .company-context { padding: 14px 16px; }
+    .context-title { font-size: 20px; }
+    html body .panel { padding: 16px 18px; margin-bottom: 14px; }
+    .ov-two { gap: 14px; }
+  }
+  @media (max-width: 760px) {
+    header.topbar, .fi59-bottom-nav { background: var(--fi-preview-rail); border-color: #303036; }
+    .company-context .fi59-header-strip { gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .company-context .fi59-kpi-box { padding: 6px 8px !important; }
+    .fi59-kpi-val { font-size: 14px; }
+    .context-title { font-size: 16px; }
+  }
+}
