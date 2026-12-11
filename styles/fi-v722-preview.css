@@ -157,3 +157,28 @@
     #companyPanel #fi70SecSearchBtn, #companyPanel #fi70SecQuery, #companyPanel #fi70SecAsOf { min-height: 44px; }
   }
 }
+
+
+/* Read-only analytical chart panels: retain numerical tables and model inputs. */
+@media screen {
+  .fi-preview-analysis-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+  .fi-preview-analysis-card { min-width:0; max-width:100%; padding:12px; background:#fff; border:1px solid #e5e7eb; border-radius:10px; }
+  .fi-preview-analysis-card h3 { margin:0 0 3px; color:#111827; font-size:14px; font-weight:700; }
+  .fi-preview-chart-note { margin:0 0 8px; color:#4b5563; font-size:12px; overflow-wrap:anywhere; }
+  .fi-preview-chart-scroll { overflow-x:auto; max-width:100%; }
+  .fi-preview-chart-scroll svg { display:block; width:100%; min-width:480px; height:auto; }
+  .fi-preview-axis { font-size:10px; fill:#4b5563; }
+  .fi-preview-value { font-size:10px; font-weight:600; fill:#111827; font-variant-numeric:tabular-nums; }
+  #fiPreviewValCharts > section { grid-column:1 / -1; }
+  #fiPreviewCmpCharts { margin:12px 0; }
+  .fi-preview-compare-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.75fr); align-items:center; gap:7px; font-size:12px; margin:9px 0; }
+  .fi-preview-compare-row > span, .fi-preview-compare-row > strong { overflow-wrap:anywhere; min-width:0; }
+  .fi-preview-compare-row > strong { text-align:right; font-variant-numeric:tabular-nums; }
+  .fi-preview-compare-track { position:relative; height:12px; background:#f3f4f6; border-radius:3px; overflow:hidden; }
+  .fi-preview-compare-track::before { content:""; position:absolute; left:50%; height:100%; width:1px; background:#9ca3af; }
+  .fi-preview-compare-track i { position:absolute; top:1px; height:10px; border-radius:2px; }
+  .fi-preview-bar-a { background:#52525b; }
+  .fi-preview-bar-b { background:#0f766e; }
+  #valOutput:has(#fiPreviewValCharts [data-fi-preview-bridge]) #fi59ValWaterfall { display:none; }
+  @media (max-width:760px) { .fi-preview-analysis-grid { grid-template-columns:minmax(0,1fr); } }
+}
