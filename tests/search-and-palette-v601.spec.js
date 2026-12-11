@@ -37,7 +37,7 @@ test.describe('V60.1 V58 Palette Restoration, Optimized Company Search & Transit
     expect(style.durFast).toBe('170ms');
     expect(style.durBase).toBe('210ms');
     expect(style.ease).toContain('cubic-bezier');
-    expect(style.sidebarBg).toBe('rgb(41, 41, 41)');
+    expect(style.sidebarBg).toBe('rgb(24, 24, 27)');
     expect(style.activeBg).toBe('rgb(255, 255, 255)');
     expect(style.groupCount).toBe(7);
     expect(style.navCount).toBe(14);
