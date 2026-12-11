@@ -87,7 +87,11 @@
           {label:'지분가치',from:0,to:r.equity,value:r.equity,color:'#18181b'});
       }
       const card=panel('DCF 누적 가치 브리지',note+' · '+(rows.length===3?'지분가치 브리지 미입력 또는 표시 불가':'차감·가산 항목과 소계'));
-      plot(card,drawSteps(rows,'DCF 누적 가치 브리지, 단위 억원'));container.append(card);
+      card.dataset.fiPreviewBridge='true';
+      plot(card,drawSteps(rows,'DCF 누적 가치 브리지, 단위 억원'));
+      const list=make('dl',null,'fi-preview-bridge-values');
+      for(const row of rows){const dt=make('dt',row.label);const dd=make('dd',fmt(row.value)+' 억원');dd.title=String(row.value)+' 억원';list.append(dt,dd);}
+      card.append(list);container.append(card);
     }
   }
   let lastCmp=null;
