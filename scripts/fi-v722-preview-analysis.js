@@ -32,18 +32,18 @@
     return {y:v=>bottom-(v/factor-lo)/span*(bottom-top),lo:lo*factor,hi:hi*factor};
   }
   function drawSteps(rows,label) {
-    const width=Math.max(480, rows.length*96+64), height=244;
+    const width=Math.max(480, rows.length*88+72), height=200;
     const svg=chart(label,width,height);
-    const range=scale(rows.flatMap(row=>[row.from,row.to]),28,182);
-    const y=range.y, gap=(width-58)/rows.length, bar=Math.min(48,gap*.58);
+    const range=scale(rows.flatMap(row=>[row.from,row.to]),24,154);
+    const y=range.y, gap=(width-76)/rows.length, bar=Math.min(38,gap*.48);
     for(const v of [...new Set([range.lo,0,range.hi])]) {
-      svg.append(svgEl('line',{x1:46,x2:width-8,y1:y(v),y2:y(v),stroke:'#d1d5db','stroke-width':v===0?1.2:.6}));
-      svg.append(svgEl('text',{x:42,y:y(v)+3,'text-anchor':'end',class:'fi-preview-axis'},fmt(v)));
+      svg.append(svgEl('line',{x1:64,x2:width-8,y1:y(v),y2:y(v),stroke:'#d1d5db','stroke-width':v===0?1.2:.6}));
+      svg.append(svgEl('text',{x:60,y:y(v)+3,'text-anchor':'end',class:'fi-preview-axis'},fmt(v)));
     }
     rows.forEach((row,i)=>{
-      const x=48+gap*(i+.5), top=Math.min(y(row.from),y(row.to));
+      const x=66+gap*(i+.5), top=Math.min(y(row.from),y(row.to));
       if(i>0 && row.connect) {
-        const prev=48+gap*(i-.5);
+        const prev=66+gap*(i-.5);
         svg.append(svgEl('line',{x1:prev+bar/2,x2:x-bar/2,y1:y(row.from),y2:y(row.from),stroke:'#9ca3af','stroke-dasharray':'3 3'}));
       }
       if(row.from!==row.to) {
@@ -51,7 +51,7 @@
         rect.append(svgEl('title',{},row.label+': '+String(row.value)+' 억원'));svg.append(rect);
       }
       svg.append(svgEl('text',{x,y:Math.max(12,top-5),'text-anchor':'middle',class:'fi-preview-value'},fmt(row.value)));
-      svg.append(svgEl('text',{x,y:205,'text-anchor':'middle',class:'fi-preview-axis'},row.label));
+      svg.append(svgEl('text',{x,y:178,'text-anchor':'middle',class:'fi-preview-axis'},row.label));
     });
     return svg;
   }
@@ -68,9 +68,12 @@
     lastVal=r;
     const source=byId('valSource')?.textContent||'';
     const meta=byId('valMeta')?.textContent||'';
-    const note='단위: 억원 · 사용자 가정 기반 산출 · '+meta;
+    const note='단위: 억원 · 사용자 가정 기반 산출';
+    const context=make('p',meta+' · '+source.split(' · ')[0],'fi-preview-val-context');
+    container.append(context);
     if(Array.isArray(r.forecast)&&r.forecast.length&&r.forecast.every(f=>finite(f.fcff))) {
-      const card=panel('예측 FCFF',note+' · '+source);
+      const card=panel('예측 FCFF',note);
+      card.dataset.fiPreviewForecast='true';
       const rows=r.forecast.map(f=>({label:f.i+'년 차',from:0,to:f.fcff,value:f.fcff,color:f.fcff<0?'#c2410c':'#0f766e'}));
       plot(card,drawSteps(rows,'예측 FCFF, 단위 억원'));container.append(card);
     }
