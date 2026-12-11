@@ -169,7 +169,43 @@
   .fi-preview-chart-scroll svg { display:block; width:100%; min-width:480px; height:auto; }
   .fi-preview-axis { font-size:10px; fill:#4b5563; }
   .fi-preview-value { font-size:10px; font-weight:600; fill:#111827; font-variant-numeric:tabular-nums; }
-  #fiPreviewValCharts > section { grid-column:1 / -1; }
+  /* Valuation charts: bounded plot size, shared source context, dense amount list. */
+  #fiPreviewValCharts { grid-template-columns:minmax(0,1fr); gap:10px; align-items:start; }
+  #fiPreviewValCharts .fi-preview-val-context {
+    grid-column:1 / -1; margin:0; color:#4b5563; font-size:11.5px;
+    overflow-wrap:anywhere;
+  }
+  #fiPreviewValCharts > section { grid-column:1 / -1; padding:10px 12px; }
+  #fiPreviewValCharts .fi-preview-chart-scroll { overflow-x:auto; }
+  #fiPreviewValCharts svg {
+    width:100%; height:auto; max-height:200px; min-width:440px; max-width:512px;
+    margin:0 auto;
+  }
+  #fiPreviewValCharts [data-fi-preview-bridge] svg { min-width:600px; max-width:688px; }
+  #fiPreviewValCharts .fi-preview-bridge-values {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr) minmax(0,1fr));
+    gap:0 10px; margin:4px 0 0; font-size:11.5px; line-height:1.35;
+    border-top:1px solid #e5e7eb; padding-top:4px; align-items:baseline;
+  }
+  #fiPreviewValCharts .fi-preview-bridge-values dt,
+  #fiPreviewValCharts .fi-preview-bridge-values dd {
+    margin:0; padding:4px 0; min-width:0; overflow-wrap:anywhere;
+    border-bottom:1px solid #f1f2f4;
+  }
+  #fiPreviewValCharts .fi-preview-bridge-values dt { color:#4b5563; }
+  #fiPreviewValCharts .fi-preview-bridge-values dd {
+    font-variant-numeric:tabular-nums; text-align:right; font-weight:600;
+  }
+  @media (min-width:1500px) {
+    #fiPreviewValCharts { grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+    #fiPreviewValCharts > section { grid-column:auto; }
+  }
+  @media (max-width:760px) {
+    #fiPreviewValCharts > section { padding:10px; }
+    #fiPreviewValCharts .fi-preview-bridge-values {
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    }
+  }
   #fiPreviewCmpCharts { margin:12px 0; }
   .fi-preview-compare-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.75fr); align-items:center; gap:7px; font-size:12px; margin:9px 0; }
   .fi-preview-compare-row > span, .fi-preview-compare-row > strong { overflow-wrap:anywhere; min-width:0; }
@@ -212,13 +248,18 @@
     margin: 8px 0 !important; max-width: 100%; min-width: 0;
     overflow-x: auto; box-sizing: border-box;
   }
-  #valSensitivity { width: fit-content; max-width: min(100%, 680px); }
-  #valSensitivity table { width: max-content; min-width: 0; }
-  #valForecast table, #valSensitivity table { font-size: 11.5px; line-height: 1.3; }
-  #valForecast th, #valForecast td, #valSensitivity th, #valSensitivity td {
+  #valSensitivity { width: min(100%, 800px); max-width: 100%; }
+  #valSensitivity table { width: 100%; min-width: 540px; }
+  #valForecast table { font-size: 11.5px; line-height: 1.3; }
+  #valForecast th, #valForecast td {
     padding: 4px 8px !important; font-size: 11.5px !important; white-space: nowrap;
   }
+  #valSensitivity th, #valSensitivity td {
+    padding: 9px 12px !important; font-size: 13px !important;
+    line-height:1.4; white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
   @media (max-width:760px) {
-    #valForecast th, #valForecast td, #valSensitivity th, #valSensitivity td { font-size: 12px !important; }
+    #valForecast th, #valForecast td { font-size: 12px !important; }
+    #valSensitivity th, #valSensitivity td { padding: 8px 10px !important; font-size: 12.5px !important; }
   }
 }
