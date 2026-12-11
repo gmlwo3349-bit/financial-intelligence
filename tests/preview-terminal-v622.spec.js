@@ -31,11 +31,17 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     expect(await page.locator('.sidebar').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(24, 24, 27)');
     await expect(page.locator('#source')).toContainText('가상');
     await expect(page.locator('#fi622CmdSearch')).toBeVisible();
+    await page.locator('#demo').click();
+    await expect(page.locator('#ovStructure .ov-stack')).toHaveAttribute('data-fi-preview-chart', 'donut');
+    await expect(page.locator('#ovCharts svg').first()).toBeVisible();
+    expect(await page.locator('#ovStructure .ov-stack').getAttribute('aria-label')).toMatch(/부채 .*%, 자본 .*%/);
     for (const target of ['overview', 'statements', 'valuation', 'auditRisk', 'research', 'report', 'compare', 'peers']) {
       await page.evaluate(t => document.querySelector('.sidebar .nav-item[data-target="' + t + '"]').click(), target);
       await expect(page.locator('.sidebar .nav-item[data-target="' + target + '"]')).toHaveAttribute('aria-current', 'page');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), target).toBeLessThanOrEqual(2);
     }
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="auditRisk"]').click());
+    await expect(page.locator('#arSummary > [data-fi-preview-audit]')).toHaveCount(3);
     expect(errors).toEqual([]);
   } finally {
     child.kill();
