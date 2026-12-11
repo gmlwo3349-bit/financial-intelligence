@@ -179,6 +179,8 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
       sec.mountPanel();
     }, realisticMultiPeriodSec);
 
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
     await page.locator('.fi70-select-co[data-cik="0000320193"]').click();
@@ -223,6 +225,8 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
         },
       });
     }, realisticMultiPeriodSec);
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
     await page.locator('.fi70-select-co[data-cik="0000320193"]').click();
@@ -354,7 +358,10 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     expect(out.error).toBe('MIXED_FISCAL_END_DATES');
     expect(out.metrics).toBeNull();
 
-    await expect(page.locator('#fi70SecPanel')).toContainText('V70.2.3');
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
+    await expect(page.locator('#fi70SecPanel')).toBeVisible();
+    await expect(page.locator('#fi70SecPanel > div:first-child > div:first-child')).toContainText('(SEC EDGAR)');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(2);
   });
