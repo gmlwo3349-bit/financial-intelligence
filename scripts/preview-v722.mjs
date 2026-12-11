@@ -35,7 +35,7 @@ const server = http.createServer(async (req, res) => {
     if (rel === 'index.html') {
       const html = content.toString('utf8');
       if (!html.includes('</head>')) return send(500, 'text/plain', 'Preview insertion point missing');
-      content = html.replace('</head>', '<link id="fiV722PreviewTheme" rel="stylesheet" href="./styles/fi-v722-preview.css"><script defer src="./scripts/fi-v722-preview-visuals.js"></script><script defer src="./scripts/fi-v722-preview-search.js"></script><script defer src="./scripts/fi-v722-preview-analysis.js"></script></head>');
+      content = html.replace('</head>', '<link id="fiV722PreviewTheme" rel="stylesheet" href="./styles/fi-v722-preview.css"><script defer src="./scripts/fi-v722-preview-visuals.js"></script><script defer src="./scripts/fi-v722-preview-search.js"></script><script defer src="./scripts/fi-v722-preview-analysis.js"></script><script defer src="./scripts/fi-v722-preview-headings.js"></script></head>');
     }
     send(200, mime[path.extname(file)] || 'application/octet-stream', content);
   } catch {
