@@ -1,5 +1,4 @@
-/* V72.2 local-only design preview. Presentation only: no state, labels or business logic.
-   Intentionally not loaded by index.html; see scripts/preview-v722.mjs. */
+/* V72.2 UI theme. Presentation only; loaded by production and the isolated local preview. */
 @media screen {
   :root {
     --fi-preview-rail: #18181b;
@@ -39,11 +38,11 @@
     background: #f8f9fb;
     border: 1px solid var(--fi-preview-line) !important;
     border-radius: 8px !important;
-    padding: 8px 10px !important;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 3px;
+    padding: 4px 8px !important;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
     min-width: 0;
   }
   .fi59-kpi-box span { white-space: normal; font-size: 11px; color: #4b5563; }
@@ -66,7 +65,7 @@
     header.topbar { min-height: 56px; padding: 8px 20px; }
     .fi622-cmd-search { max-width: 420px; }
     main { padding: 14px 22px 44px; }
-    html body .company-context { padding: 14px 16px; }
+    html body .company-context { padding: 7px 12px; }
     .context-title { font-size: 20px; }
     html body .panel { padding: 16px 18px; margin-bottom: 14px; }
     .ov-two { gap: 14px; }
@@ -74,8 +73,9 @@
   @media (max-width: 760px) {
     header.topbar, .fi59-bottom-nav { background: var(--fi-preview-rail); border-color: #303036; }
     .company-context .fi59-header-strip { gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .company-context .fi59-kpi-box { padding: 6px 8px !important; }
-    .fi59-kpi-val { font-size: 14px; }
+    .company-context .fi59-kpi-box { padding: 3px 6px !important; gap:4px; }
+    .company-context .fi59-kpi-box span { font-size:10px; line-height:1.25; }
+    .fi59-kpi-val { font-size: 13px; line-height:1.25; }
     .context-title { font-size: 16px; }
   }
 }
@@ -152,8 +152,10 @@
   #companyPanel > #fi70SecPanel { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0 !important; padding: 4px 0 !important; border: 0; box-shadow: none; background: transparent; }
   #companyPanel #fi70SecQuery, #companyPanel #fi70SecAsOf { box-sizing: border-box; max-width: 100%; }
   @media (max-width: 760px) {
-    .fi-preview-market-options { width: 100%; }
-    .fi-preview-market-options button { flex: 1 1 0; min-height: 44px; }
+    .fi-preview-market-switch { gap:0; padding-bottom:4px; }
+    .fi-preview-market-switch > strong { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    .fi-preview-market-options { width: 100%; padding:0; gap:4px; flex-wrap:nowrap; }
+    .fi-preview-market-options button { flex: 1 1 0; min-height: 44px; padding:0 8px; font-size:12px; }
     #companyPanel #fi70SecSearchBtn, #companyPanel #fi70SecQuery, #companyPanel #fi70SecAsOf { min-height: 44px; }
   }
 }

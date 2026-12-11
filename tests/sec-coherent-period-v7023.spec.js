@@ -279,6 +279,8 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     const refreshed = JSON.parse(await readDownload(page, '#fi72DownloadBtn', testInfo, 'refreshed-'));
     expect(refreshed.payload.estimates.valuation.fcff_per_share).toBeNull();
     await openPage(page, 'overview');
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'국내 · DART',exact:true}).click();
     await page.locator('#demo').click();
     await openPage(page, 'report');
     await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();

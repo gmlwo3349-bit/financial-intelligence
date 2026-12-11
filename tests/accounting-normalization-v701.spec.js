@@ -227,6 +227,8 @@ test.describe('V70.1 Global Accounting Normalization & Connected SEC Proxy Workf
     expect(proxyStats.cacheFetcherCalls).toBe(0);
 
     // Connected UI workflow: type AAPL -> search -> click select button -> normalized metrics render
+    await page.locator('#fi622CmdSearch').click();
+    await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecSearchBtn').click();
     await expect(page.locator('.fi70-select-co[data-cik="0000320193"]')).toBeVisible();
