@@ -13,8 +13,25 @@
     const values = parts.map(el => percent(el.style.width));
     if (values.length !== 2 || values.some(v => !Number.isFinite(v) || v < 0 || v > 100) || Math.abs(values[0]+values[1]-100)>0.001) return;
     stack.style.setProperty('--fi-preview-liabilities', values[0]+'%');
+    const total = root.querySelector('.ov-structure > div[style*="font-size"]')?.textContent?.trim();
+    const unit = root.querySelector('.ov-structure > small')?.textContent?.split(' · ')[1]?.trim();
+    const center = document.createElement('div');
+    center.className = 'fi-preview-donut-center';
+    const append = (tag, text) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      center.append(el);
+    };
+    // Respect the existing currency and display scale; retain the original total for long/missing values.
+    if (total && total !== '—' && unit && unit !== '통화 미확인' && (total + unit).length <= 16) {
+      append('small', '총자산');
+      append('strong', total + ' ' + unit);
+      stack.dataset.fiPreviewCenterTotal = 'true';
+      stack.setAttribute('aria-label', (stack.getAttribute('aria-label') || '') + ' · 총자산 ' + total + ' ' + unit);
+    }
+    append('small', '자본 ' + values[1].toFixed(1) + '%');
+    stack.append(center);
     stack.dataset.fiPreviewChart = 'donut';
-    // Existing aria-label and legend remain the accessible source.
   }
   function audit() {
     const root = document.getElementById('arSummary');
