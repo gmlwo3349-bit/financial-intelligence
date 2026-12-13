@@ -1,5 +1,9 @@
 # CHANGELOG.md — 검증 가능한 버전 변경 이력
 
+## Unreleased
+
+- 합성 SEC·DART 및 FI-PI 해시, 영구현금흐름 가치평가와 보고서 대사 테스트 추가. DART 결측 연도 결함은 예상 실패로 기록.
+
 ## V72.2 — Approved UI integration candidate (2026-12-11)
 
 - Integrates the owner-approved PR #42 visual layer: unified domestic/US search, financial structure donut, audit signals, multi-metric comparison, compact FCFF/DCF bridge, sensitivity table and clean feature titles.
