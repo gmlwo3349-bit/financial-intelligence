@@ -1,5 +1,10 @@
 # CHANGELOG.md — 검증 가능한 버전 변경 이력
 
+## Unreleased
+
+- 합성 SEC·DART 및 FI-PI 해시, 영구현금흐름 가치평가와 보고서 대사 테스트 추가.
+- DART 결측·공백·불리언 연도를 null로 유지하고 연도가 누락된 공시 비교·분기 차감·TTM을 차단. 예상 실패 표시를 제거하고 경계값 회귀 테스트 추가.
+
 ## V72.2 — Approved UI integration candidate (2026-12-11)
 
 - Integrates the owner-approved PR #42 visual layer: unified domestic/US search, financial structure donut, audit signals, multi-metric comparison, compact FCFF/DCF bridge, sensitivity table and clean feature titles.

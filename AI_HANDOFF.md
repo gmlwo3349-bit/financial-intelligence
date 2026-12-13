@@ -218,3 +218,15 @@
 - **다음 재개 지점**:
   1. `feat/v62.1-premium-design` PR 검토, GitHub Actions CI(80건) 통과 확인 및 사용자 승인 후 병합.
   2. 병합 후 `main` 브랜치 보호 설정 및 운영자 Supabase 점검 수행.
+
+### 2026-12-13 | Codex | test/fi-independent-quant
+- **기준 커밋**: 0a195e2 → 독립 검증 PR 작업 브랜치
+- **완료 작업**: tests/independent-quant-final-assurance-v721.spec.js 추가. 금융 엔진과 운영 설정 변경 없음.
+- **검증 결과**: Chromium/WebKit PC·모바일 8건 통과, DART 결측 연도 4건 예상 실패. 실서비스 미검증.
+- **재개 지점**: 승인 후 fi-accounting-v701.js에서 null·공백을 숫자 변환 전에 분리하고 예상 실패 표시 제거. Final Freeze 유지.
+
+### 2026-12-13 | Codex | test/fi-independent-quant | PR #44 후속 수정
+- **기준 커밋**: 4b38bf6 → PR #44 후속 커밋
+- **완료 작업**: 승인된 DART 연도 정규화와 공시 비교·분기·TTM 결측 검사 수정. 예상 실패 제거. 다른 금융 모형 변경 없음.
+- **검증 결과**: independent-quant, accounting-normalization-v701, builtin-tests 로컬 30건 통과. 실서비스 미검증.
+- **재개 지점**: PR #44 최신 CI 확인 후 사용자 병합 승인 대기. Final Freeze 유지.
