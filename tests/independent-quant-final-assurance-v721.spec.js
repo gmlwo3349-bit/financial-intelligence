@@ -65,11 +65,42 @@ test('DART separate statements in thousands and non-BMP bridge keys', async ({pa
   expect(r[3]).toBe('9a3d6fbc26ec34df394709a8de2ef32fee3704d7bca31f80c6018461c755d27f');
 });
 
-test('missing DART year must stay unknown', async ({page}) => {
-  const year = await page.evaluate(({rows,meta}) =>
-    window.fi701Norm.normalizeDartStatement(rows,{...meta,fiscalYear:null}).period.fiscalYear,
-    fixture.samsungDartFy2025);
-  expect([null,0]).toContain(year);
-  test.fail(true, 'Known V70.1 defect: Number(null) becomes fiscal year zero');
-  expect(year).toBeNull();
+test('DART fiscal years reject coercion and preserve numeric years', async ({page}) => {
+  const years = await page.evaluate(({rows,meta}) => {
+    const inputs = [null, undefined, '', ' \t ', false, true, 0, -1, 2025.5, 'invalid', [], [2025],
+      2025, '2025', ' 2025 '];
+    return inputs.map(fiscalYear =>
+      window.fi701Norm.normalizeDartStatement(rows, {...meta, fiscalYear}).period.fiscalYear);
+  }, fixture.samsungDartFy2025);
+  expect(years).toEqual([...Array(12).fill(null), 2025, 2025, 2025]);
+});
+
+test('unknown fiscal years block filing comparison, YTD subtraction and TTM', async ({page}) => {
+  const result = await page.evaluate(({rows,meta}) => {
+    const n = window.fi701Norm;
+    const statement = (fiscalYear, periodKind, fiscalEndDate) => {
+      const s = n.normalizeDartStatement(rows, {...meta, fiscalYear});
+      s.period = {...s.period, periodKind, fiscalEndDate, fiscalStartDate: fiscalEndDate.slice(0,4) + '-01-01'};
+      return s;
+    };
+    const fy = statement(2024, 'FY', '2024-12-31');
+    const prior = statement(2024, 'YTD_Q2', '2024-06-30');
+    const current = statement(2025, 'YTD_Q2', '2025-06-30');
+    const q1 = statement(2025, 'Q', '2025-03-31');
+    const missing = s => ({...s, period:{...s.period, fiscalYear:null}});
+    return {
+      valid: [n.checkCrossFilingConsistency(current, current).comparable,
+        n.computeQuarterlyFromYtd(current, q1).ok, n.computeTtm(fy, current, prior).ok],
+      comparison: n.checkCrossFilingConsistency(current, missing(current)),
+      blocked: [n.computeQuarterlyFromYtd(missing(current), missing(q1)),
+        n.computeTtm(missing(fy), current, prior), n.computeTtm(fy, missing(current), prior),
+        n.computeTtm(fy, current, missing(prior)),
+        n.computeTtm(missing(fy), statement(1, 'YTD_Q2', '2025-06-30'), missing(prior))],
+    };
+  }, fixture.samsungDartFy2025);
+  expect(result.valid).toEqual([true, true, true]);
+  expect(result.comparison).toMatchObject({comparable:false, diffs:['MISSING_FISCAL_YEAR']});
+  for (const blocked of result.blocked) {
+    expect(blocked).toMatchObject({ok:false, metrics:null, reasons:['MISSING_FISCAL_YEAR']});
+  }
 });

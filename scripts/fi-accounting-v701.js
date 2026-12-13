@@ -123,6 +123,8 @@
    */
   function normalizeDartStatement(rows, meta) {
     const m = meta || {};
+    const year = typeof m.fiscalYear === 'string' && /^\d+$/.test(m.fiscalYear.trim())
+      ? Number(m.fiscalYear) : m.fiscalYear;
     const scale = isFiniteNum(m.unitScale) && m.unitScale > 0
       ? m.unitScale
       : (isFiniteNum(m.unitMultiplier) && m.unitMultiplier > 0 ? m.unitMultiplier : 1);
@@ -180,7 +182,7 @@
         ticker: m.ticker || null,
       },
       period: {
-        fiscalYear: Number.isInteger(Number(m.fiscalYear)) ? Number(m.fiscalYear) : null,
+        fiscalYear: validFiscalYear(year) ? year : null,
         fp: m.fp || (periodInfo.kind === 'FY' ? 'FY' : null),
         periodKind: m.periodKind || periodInfo.kind,
         durationDays: periodInfo.days,
@@ -425,6 +427,10 @@
     };
   }
 
+  function validFiscalYear(year) {
+    return Number.isSafeInteger(year) && year > 0;
+  }
+
   function checkFlowBasisPair(a, b, label) {
     const reasons = [];
     if (!a || !b || !a.ok || !b.ok) return ['INVALID_STATEMENT'];
@@ -455,7 +461,9 @@
     if (!validAlignment) {
       reasons.push(`INVALID_Q_YTD_ALIGNMENT(${curKind || 'NONE'} - ${prevKind || 'NONE'})`);
     }
-    if (ytdCurrent.period.fiscalYear !== priorPeriod.period.fiscalYear) {
+    if (![ytdCurrent, priorPeriod].every(s => validFiscalYear(s.period.fiscalYear))) {
+      reasons.push('MISSING_FISCAL_YEAR');
+    } else if (ytdCurrent.period.fiscalYear !== priorPeriod.period.fiscalYear) {
       reasons.push('FISCAL_YEAR_MISMATCH');
     }
     if (ytdCurrent.period.fiscalStartDate && priorPeriod.period.fiscalStartDate &&
@@ -506,8 +514,12 @@
     if (!validYtdKinds.has(ytdCurrent.period.periodKind) || ytdCurrent.period.periodKind !== ytdPrior.period.periodKind) {
       reasons.push('YTD_PERIOD_KIND_MISMATCH');
     }
-    if (ytdCurrent.period.fiscalYear !== fyPrior.period.fiscalYear + 1) reasons.push('NON_CONSECUTIVE_FISCAL_YEAR');
-    if (ytdPrior.period.fiscalYear !== fyPrior.period.fiscalYear) reasons.push('YTD_PRIOR_FISCAL_YEAR_MISMATCH');
+    if (![fyPrior, ytdCurrent, ytdPrior].every(s => validFiscalYear(s.period.fiscalYear))) {
+      reasons.push('MISSING_FISCAL_YEAR');
+    } else {
+      if (ytdCurrent.period.fiscalYear !== fyPrior.period.fiscalYear + 1) reasons.push('NON_CONSECUTIVE_FISCAL_YEAR');
+      if (ytdPrior.period.fiscalYear !== fyPrior.period.fiscalYear) reasons.push('YTD_PRIOR_FISCAL_YEAR_MISMATCH');
+    }
     const yoyGap = daysBetween(ytdPrior.period.fiscalEndDate, ytdCurrent.period.fiscalEndDate);
     if (yoyGap === null || yoyGap < 350 || yoyGap > 380) {
       reasons.push('YTD_ALIGNMENT_MISMATCH');
@@ -552,6 +564,9 @@
     const diffs = [];
     if (!normA || !normB || !normA.ok || !normB.ok) {
       return { comparable: false, diffs: ['INVALID_STATEMENT_INPUT'] };
+    }
+    if (![normA, normB].every(s => validFiscalYear(s.period.fiscalYear))) {
+      diffs.push('MISSING_FISCAL_YEAR');
     }
     if (normA.basis.currency !== normB.basis.currency) {
       diffs.push(`CURRENCY_DIFF(${normA.basis.currency || 'NONE'} vs ${normB.basis.currency || 'NONE'})`);
