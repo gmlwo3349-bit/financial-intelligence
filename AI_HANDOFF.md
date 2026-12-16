@@ -230,3 +230,20 @@
 - **완료 작업**: 승인된 DART 연도 정규화와 공시 비교·분기·TTM 결측 검사 수정. 예상 실패 제거. 다른 금융 모형 변경 없음.
 - **검증 결과**: independent-quant, accounting-normalization-v701, builtin-tests 로컬 30건 통과. 실서비스 미검증.
 - **재개 지점**: PR #44 최신 CI 확인 후 사용자 병합 승인 대기. Final Freeze 유지.
+
+### 2026-12-16 | Antigravity | `feat/v73-ai-disclosure-intelligence`
+- **기준 커밋**: `d25cae3` (`main`, PR #44 병합 후) 기준 분기
+- **완료 작업**:
+  - `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 검토(`app.py`: Python stdlib 비공개 DART 브리지, `Bearer $FI_BRIDGE_TOKEN`, CORS/JWT 없음) 후 어댑터 기반 V73.0 Phase 1 구현.
+  - 서버 참조 프록시([supabase/functions/fi-api/ai-disclosure-proxy.ts](supabase/functions/fi-api/ai-disclosure-proxy.ts), [index.ts](supabase/functions/fi-api/index.ts)): `gemini-3.5-flash-lite` 기본 고정(`3.1-flash-lite` 비교 전용·종료일 `2027-05-07` 명시), 클라이언트 임의 텍스트 차단(`CLIENT_TEXT_FORBIDDEN`), 5차원(금액·단위·부호·기간·연결/별도) Fail-Closed 검증, 인용 일치 vs 의미적 근거 분리, `coverageManifest` 누락 경고, 월 ₩3,000 원자적 예산 예약·동시성·재시도·추론 토큰 정산, 모델/프롬프트/스키마/원문해시/계정 격리 캐시, Prompt Injection 논스 격리.
+  - 클라이언트 모듈([scripts/fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js)), 최소 스타일([styles/fi-theme.css](styles/fi-theme.css)), `index.html` 단일 `<script defer>` 추가(V72.2 타이틀/디자인·기존 금융 엔진·인증·저장소·동기화·PI/CPA 무변경), Audit/FDD/Research 읽기 전용 후보 어댑터.
+  - 합성 Mock API·반례 테스트 스위트([tests/ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js), [tests/fixtures/v73-ai-disclosure-mock.json](tests/fixtures/v73-ai-disclosure-mock.json), [playwright.config.js](playwright.config.js) WebKit 등록) 및 문서([docs/AI_DISCLOSURE_INTELLIGENCE_V73.md](docs/AI_DISCLOSURE_INTELLIGENCE_V73.md)).
+- **검증 결과**:
+  - 전체 Playwright CI (Chromium + WebKit, PC·모바일) 및 정적 보안 스캔(노출 키 0건) 통과(세부 결과 PR 본문 참조).
+  - **합성 Mock 계약 검증(`SYNTHETIC_MOCK_CONTRACT`)에 한정 — 실제 Gemini 호출·Secrets·운영 DB·JYP 실공시 정확도 평가(`UNVERIFIED_PENDING_PHASE_3_APPROVAL`) 미수행.**
+- **미해결 사항 / 리스크**:
+  - `fi-dart-bridge` `list.json`/`document.xml` 확장, `fi-api` 배포, `GEMINI_API_KEY` Secret 설정은 Phase 2 별도 승인 대상.
+  - JYP 등 실제 공개 공시 원문 기준 추출 정확도·누락·환각·비용·지연 실측은 Phase 3 별도 승인 대상.
+- **다음 재개 지점**:
+  1. `feat/v73-ai-disclosure-intelligence` PR 검토 및 GitHub Actions CI 통과 확인 후 사용자 병합 승인 대기.
+  2. 병합 승인 후 Phase 2(서버 브리지·Secret 구성) 및 Phase 3(JYP 골든 벤치마크) 착수 여부 별도 승인 요청.

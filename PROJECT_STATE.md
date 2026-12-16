@@ -9,6 +9,14 @@
 
 ---
 
+## V73.0 AI Disclosure Intelligence — Phase 1 후보 (2026-12-16)
+
+- 소유자 승인: V73.0 Phase 1 착수(제한적 Final Freeze 예외). 실제 Gemini API 호출·Secrets 변경·운영 DB 변경·병합·배포 금지. PI·CPA 불변. V72.2 디자인·금융 엔진·인증·저장소·동기화 보존.
+- 기준 `main`: `d25cae3` (PR #44 병합 완료) → 작업 브랜치 `feat/v73-ai-disclosure-intelligence`.
+- `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 확인: Python stdlib 비공개 백엔드 브리지(`app.py`, `Bearer $FI_BRIDGE_TOKEN`, CORS/JWT 없음) → 브라우저 직접 호출 금지, Phase 2에서 `fi-api` JWT 게이트웨이 → `fi-dart-bridge` 서버 간 연동 권고. Phase 1은 어댑터 기반 Mock 구현.
+- 주요 산출물: [ai-disclosure-proxy.ts](supabase/functions/fi-api/ai-disclosure-proxy.ts)(미배포 참조 소스), [index.ts](supabase/functions/fi-api/index.ts), [fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js), [ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js), [v73-ai-disclosure-mock.json](tests/fixtures/v73-ai-disclosure-mock.json), [AI_DISCLOSURE_INTELLIGENCE_V73.md](docs/AI_DISCLOSURE_INTELLIGENCE_V73.md).
+- 검증 구분: 합성 Mock 계약 검증(`SYNTHETIC_MOCK_CONTRACT`)만 완료; **실제 Gemini 정확도·JYP 공시 벤치마크는 미수행(`UNVERIFIED_PENDING_PHASE_3_APPROVAL`)**.
+
 ## 독립 검증 후보 (2026-12-13)
 
 0a195e2 기준 test/fi-independent-quant ([PR #44](https://github.com/gmlwo3349-bit/financial-intelligence/pull/44)). DART 결측 연도 처리 및 기간 비교 수정 완료. 로컬 30건 통과, 병합 승인 대기. [검증·재개 기록](AI_HANDOFF.md). Final Freeze 유지.

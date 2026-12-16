@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **V73.0 AI Disclosure Intelligence (Phase 1 — Mock/Adapter 기반, 미배포)**:
+  - `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 구조 검토 및 `fi-api` JWT 게이트웨이 기반 서버 참조 프록시([ai-disclosure-proxy.ts](supabase/functions/fi-api/ai-disclosure-proxy.ts))·클라이언트 모듈([fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js)) 구현.
+  - 기본 모델 `gemini-3.5-flash-lite` 고정(`gemini-3.1-flash-lite`는 2027-05-07 종료 예정·비교 평가 전용), Interactions API `v1` `response_format`·`store:false`·`thinking_level:"minimal"` 고정, 구형 모델·클라이언트 임의 텍스트 전송 차단(`CLIENT_TEXT_FORBIDDEN`).
+  - 인용 일치(`EXACT_MATCH`/`NORMALIZED_MATCH`)와 의미적 근거(`UNVERIFIED_REQUIRES_HUMAN_REVIEW`) 분리, 금액·단위·부호(`()`/`△`)·기간·연결/별도 5차원 Fail-Closed 검증, 공시 전체 범위/미분석 청크·누락 경고(`coverageManifest`) 강제, 월 3,000원 원자적 비용 예약·동시성·재시도·추론 토큰 정산, 모델/프롬프트/스키마/원문해시/계정 격리 캐시 및 Audit/FDD/Research 읽기 전용 후보 연계.
+  - 합성 Mock API·반례 테스트 스위트([ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js)) 추가. 실제 Gemini 호출·Secrets·운영 DB·V72.2 디자인·기존 금융 엔진·PI/CPA 무변경.
 - 합성 SEC·DART 및 FI-PI 해시, 영구현금흐름 가치평가와 보고서 대사 테스트 추가.
 - DART 결측·공백·불리언 연도를 null로 유지하고 연도가 누락된 공시 비교·분기 차감·TTM을 차단. 예상 실패 표시를 제거하고 경계값 회귀 테스트 추가.
 

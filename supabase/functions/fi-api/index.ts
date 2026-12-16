@@ -26,8 +26,14 @@ import {
   SecRateLimiter,
   SecTtlCache,
 } from './sec-edgar-proxy.ts';
+import {
+  AI_DISCLOSURE_SPEC,
+  AiDisclosureDeps,
+  AiDisclosureEnv,
+  handleAiDisclosureProxy,
+} from './ai-disclosure-proxy.ts';
 
-export interface FiApiEnv extends SecProxyEnv {
+export interface FiApiEnv extends SecProxyEnv, AiDisclosureEnv {
   DART_API_KEY?: string;
 }
 
@@ -50,6 +56,11 @@ const SEC_ROUTES = new Set([
   '/api/sec/tickers',
   '/api/sec/submissions',
   '/api/sec/companyfacts',
+]);
+
+const AI_DISCLOSURE_ROUTES = new Set([
+  '/api/ai/disclosure-analyze',
+  '/api/ai/disclosure-status',
 ]);
 
 function corsHeaders(origin: string | null, env: FiApiEnv): Record<string, string> {
@@ -115,6 +126,7 @@ export async function handleFiApiRequest(
     legacyDartHandler?: LegacyDartHandler;
     secRuntime?: SecProxyRuntimeOptions;
     secState?: { limiter?: SecRateLimiter; cache?: SecTtlCache };
+    aiDisclosureDeps?: AiDisclosureDeps;
   },
 ): Promise<Response> {
   const origin = req.headers.get('origin');
@@ -164,6 +176,39 @@ export async function handleFiApiRequest(
         headers: req.headers,
       });
       return handleSecEdgarProxy(secReq, env, fetchImpl, deps?.secRuntime, deps?.secState);
+    }
+
+    if (AI_DISCLOSURE_ROUTES.has(routePath)) {
+      if (routePath === '/api/ai/disclosure-status') {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            configured: Boolean((env.GEMINI_API_KEY || '').trim() && deps?.aiDisclosureDeps),
+            defaultModel: AI_DISCLOSURE_SPEC.models.defaultModel,
+            schemaVersion: AI_DISCLOSURE_SPEC.schemaVersion,
+            promptVersion: AI_DISCLOSURE_SPEC.promptVersion,
+            monthlyCapKrw: AI_DISCLOSURE_SPEC.budgetDefaults.monthlyCapKrw,
+            verificationMode: AI_DISCLOSURE_SPEC.verificationMode,
+            liveEvaluationStatus: AI_DISCLOSURE_SPEC.liveEvaluationStatus,
+          }),
+          { status: 200, headers: corsHeaders(origin, env) },
+        );
+      }
+      if (!deps?.aiDisclosureDeps) {
+        return new Response(
+          JSON.stringify({
+            error: 'AI_DISCLOSURE_ADAPTER_UNCONFIGURED',
+            detail: 'Official filing adapter and Gemini handler are not configured in this environment.',
+          }),
+          { status: 503, headers: corsHeaders(origin, env) },
+        );
+      }
+      const aiReq = new Request(req.url, {
+        method: 'POST',
+        headers: req.headers,
+        body: JSON.stringify(body?.params ?? {}),
+      });
+      return handleAiDisclosureProxy(aiReq, env, deps.aiDisclosureDeps);
     }
 
     if (EXISTING_DART_ROUTES.has(routePath)) {
