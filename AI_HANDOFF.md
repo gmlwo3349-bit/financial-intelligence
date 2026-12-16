@@ -230,3 +230,14 @@
 - **완료 작업**: 승인된 DART 연도 정규화와 공시 비교·분기·TTM 결측 검사 수정. 예상 실패 제거. 다른 금융 모형 변경 없음.
 - **검증 결과**: independent-quant, accounting-normalization-v701, builtin-tests 로컬 30건 통과. 실서비스 미검증.
 - **재개 지점**: PR #44 최신 CI 확인 후 사용자 병합 승인 대기. Final Freeze 유지.
+
+### 2026-12-16 | Antigravity | `feat/v73-ai-disclosure-intelligence` (PR #45 최종 병합 후보 + V73.1 정정 · Final Freeze 복귀)
+- **기준 커밋**: `d25cae3` (`main`) → PR #45 (`BUILD_LOCK` 유지, 운영 AI UI 비활성화, V73.1 정정)
+- **완료 작업**:
+  - 운영 AI UI 비활성화: `BUILD_LOCK.liveCallsEnabled=false` 시 `research` 일반 탐색에서 `#fi73DisclosurePanel` 미마운트 및 실행 버튼 `disabled` 강제([fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js), [ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js)).
+  - V73.1 공급자 검토 정정([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 및 영속 원장 미구현 범위 명시([AI_DISCLOSURE_INTELLIGENCE_V73.md](docs/AI_DISCLOSURE_INTELLIGENCE_V73.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 과금 지연 한계), `store: false` vs 안전·남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검(PI 전용 2개 프로젝트만 존재 → 기존 Cloud Run 재사용 불가, `aiplatform.googleapis.com` 미활성, 크레딧/SKU 콘솔 확인 필요).
+- **검증 및 운영 상태**:
+  - GitHub Actions 전체 CI 통과 → PR #45 병합 → GitHub Pages 자동 반영 검증 후 **Final Freeze 복귀**.
+  - 실제 API 호출·신규 충전·결제·Secrets·IAM·신규 인프라·서버 배포 0건. V72.2 엔진/디자인/인증/동기화 및 PI·CPA 불변.
+- **다음 재개 지점**:
+  - 추가 Mock 연구·신규 기능 개발 중단. Vertex AI 경로 최종 타당성 보고서([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 검토 및 소유자 콘솔 크레딧/SKU 확인 결과에 따른 승인 대기.

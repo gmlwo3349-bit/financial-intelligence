@@ -2192,6 +2192,81 @@ button.primary:hover:not(:disabled){background:#555555;border-color:#555555;colo
     }
   }
 
+  /* ==========================================================================
+     V73.0 — AI Disclosure Intelligence (Preserves V72.2 Monochrome Palette)
+     ========================================================================== */
+  .fi73-panel {
+    contain: layout style;
+  }
+  .fi73-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .fi73-section {
+    margin-top: 12px;
+  }
+  .fi73-section h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .fi73-item {
+    border: 1px solid var(--line);
+    border-radius: var(--fi622-radius-ctrl, 4px);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #fcfcfc;
+    overflow-wrap: anywhere;
+  }
+  .fi73-item-fact {
+    border-left: 3px solid #43877c;
+  }
+  .fi73-item-ai {
+    border-left: 3px solid #6b7280;
+  }
+  .fi73-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .fi73-quote {
+    margin: 6px 0;
+    padding: 6px 10px;
+    background: #f5f5f5;
+    border-left: 2px solid #999999;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .fi73-figs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .fi73-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .fi73-preview {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f6f6f6;
+    border: 1px solid var(--line);
+    border-radius: var(--fi622-radius-ctrl, 4px);
+    font-size: 11px;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

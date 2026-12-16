@@ -9,6 +9,13 @@
 
 ---
 
+## V73.0 Phase 1 병합 · V73.1 정정 완료 및 Final Freeze 복귀 (2026-12-16)
+
+- 소유자 승인: PR #45 (`BUILD_LOCK` 유지, 운영 AI UI 비활성화, V72.2 무영향) 병합 및 GitHub Pages 반영 후 **Final Freeze 복귀**.
+- 운영 격리: `window.fi73Disclosure.BUILD_LOCK.liveCallsEnabled = false`, 일반 `research` 탐색 시 AI UI 미마운트, 실행 버튼 `disabled`, 외부 AI 호출 0건. V72.2 금융 엔진·디자인·인증·저장소·동기화 및 PI·CPA 불변.
+- V73.1 최종 타당성 보고서 ([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial AI 플랫폼 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 수 분 과금 지연 한계), `store: false` vs 안전/남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검(PI 전용 2개 프로젝트만 존재 → PI 불변상 기존 Cloud Run 재사용 불가, `aiplatform.googleapis.com` 미활성, 크레딧/SKU 콘솔 직접 확인 필요), 실제 영속 비용 원장 미구현 상태 명시.
+- **현재 상태**: 추가 Mock 연구·신규 기능 개발 중단, **Final Freeze 유지**, Vertex AI 경로 타당성 보고서 승인 대기.
+
 ## 독립 검증 후보 (2026-12-13)
 
 0a195e2 기준 test/fi-independent-quant ([PR #44](https://github.com/gmlwo3349-bit/financial-intelligence/pull/44)). DART 결측 연도 처리 및 기간 비교 수정 완료. 로컬 30건 통과, 병합 승인 대기. [검증·재개 기록](AI_HANDOFF.md). Final Freeze 유지.
