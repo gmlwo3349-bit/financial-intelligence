@@ -9,13 +9,12 @@
 
 ---
 
-## V73.0 AI Disclosure Intelligence — Phase 1 최종 보완 및 V73.1 타당성 검토 (2026-12-16)
+## V73.0 Phase 1 병합 · V73.1 정정 완료 및 Final Freeze 복귀 (2026-12-16)
 
-- 소유자 승인: V73.0 Phase 1 최종 보완 및 V73.1 읽기 전용 공급자·과금 타당성 검토(제한적 Final Freeze 예외). 실제 API 호출·결제·Secrets·운영 DB·서버 배포·병합 금지. PI·CPA 불변. V72.2 디자인·금융 엔진·인증·저장소·동기화 보존.
-- 기준 `main`: `d25cae3` (PR #44 병합 완료) → PR #45 (`feat/v73-ai-disclosure-intelligence`, 병합 승인 대기).
-- 보완 완료 사항: `PersistentBudgetStore` 다중 인스턴스 CAS 원자적 예약·정산 계약(`liveMode` 비영속 메모리 원장 차단), 전 재시도 사전 예약 및 비청구 확인(`nonBilledConfirmed`) 없는 자동 재시도 금지, 사용량 누락·모호한 사고 토큰·타임아웃·상한 초과 시 미확정 예약(`UNSETTLED_LOCKED`) 보존 및 실행 동결(`BUDGET_LEDGER_FROZEN`), 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리, `BUILD_LOCK` 기본 비활성화(운영 브라우저 외부 AI 호출 0건) + `ApprovalProof` 증빙, `main` 병합 시 GitHub Pages 자동 배포(`legacy`, `main:/`) 운영 영향 검증, 서버 단위·동시성·실패 반례 스위트([ai-disclosure-server-unit-v73.spec.js](tests/ai-disclosure-server-unit-v73.spec.js)).
-- V73.1 타당성 검토 ([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Gemini Developer API vs Vertex AI 비교 완료. $300 GCP Free Trial은 2026-03부터 Gemini API 제외, Developer API Prepay는 적격 Cloud/구독 크레딧 적용 전 최소 $5 선결제 필수, 양 공급자 모두 실시간 0원 오차 하드 스톱 미제공(~10분 지연 / Vertex 네이티브 중단 없음). 소유자 결제 콘솔 실확인 전까지 **연구 동결** 기준 명시.
-- 검증 구분: 합성 Mock 계약 검증(`SYNTHETIC_MOCK_CONTRACT`)만 완료; **실제 Gemini 정확도·JYP 공시 벤치마크는 미수행(`UNVERIFIED_PENDING_PHASE_3_APPROVAL`)**.
+- 소유자 승인: PR #45 (`BUILD_LOCK` 유지, 운영 AI UI 비활성화, V72.2 무영향) 병합 및 GitHub Pages 반영 후 **Final Freeze 복귀**.
+- 운영 격리: `window.fi73Disclosure.BUILD_LOCK.liveCallsEnabled = false`, 일반 `research` 탐색 시 AI UI 미마운트, 실행 버튼 `disabled`, 외부 AI 호출 0건. V72.2 금융 엔진·디자인·인증·저장소·동기화 및 PI·CPA 불변.
+- V73.1 최종 타당성 보고서 ([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial AI 플랫폼 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 수 분 과금 지연 한계), `store: false` vs 안전/남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검(PI 전용 2개 프로젝트만 존재 → PI 불변상 기존 Cloud Run 재사용 불가, `aiplatform.googleapis.com` 미활성, 크레딧/SKU 콘솔 직접 확인 필요), 실제 영속 비용 원장 미구현 상태 명시.
+- **현재 상태**: 추가 Mock 연구·신규 기능 개발 중단, **Final Freeze 유지**, Vertex AI 경로 타당성 보고서 승인 대기.
 
 ## 독립 검증 후보 (2026-12-13)
 

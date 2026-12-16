@@ -36,7 +36,9 @@
 
 단일 인스턴스 메모리 원장은 서버리스(Supabase Edge Function / Cloud Run) 다중 복제본 환경에서 동시 과금 경합을 막을 수 없습니다. 따라서 `ai-disclosure-proxy.ts`는 **`PersistentBudgetStore` 인터페이스**를 강제하며, `liveMode: true`에서 비영속 메모리 원장이 주입되면 즉시 **`503 PERSISTENT_BUDGET_STORE_REQUIRED`**로 차단합니다.
 
-### 3.1 Phase 2 영속 PostgreSQL 원자적 예약·정산·동결 참조 계약 (미적용 참조 SQL)
+> **구현 범위 명시**: 실제 영속 비용 원장(PostgreSQL 테이블·`SELECT ... FOR UPDATE` RPC)은 현재 **미구현**이며, Phase 1에서는 인프로세스 다중 인스턴스 시뮬레이터(`TransactionalCasBudgetStore`) 기반의 로컬 CAS 동시성·동결 검증만 완료했습니다.
+
+### 3.1 Phase 2 영속 PostgreSQL 원자적 예약·정산·동결 참조 계약 (미구현 · 미적용 참조 SQL)
 ```sql
 -- REFERENCE DESIGN ONLY (Phase 2 별도 승인 전 운영 DB 미적용)
 -- 1) 월별 원장 행 잠금 (SELECT ... FOR UPDATE)으로 다중 인스턴스 직렬화:
@@ -62,7 +64,9 @@
 
 ### 4.1 운영 환경 기본 비활성화 (`BUILD_LOCK` + `ApprovalProof`)
 - **서버 참조 프록시**: 기본 `AI_DISCLOSURE_BUILD_LOCK = 'LOCKED_PHASE_1_MOCK_ONLY'`. 환경변수 해제값(`UNLOCKED_WITH_OWNER_APPROVAL`)과 유효한 `ApprovalProof`(승인 ID, 승인자, ISO 시각, 허용 범위, `budgetCapKrw <= 3000`, 64자리 SHA-256) 둘 다 충족하지 않으면 공식 공시 조회·Gemini 호출 전에 **`503 AI_DISCLOSURE_BUILD_LOCKED`** 반환.
-- **클라이언트 모듈**: `window.fi73Disclosure.BUILD_LOCK.liveCallsEnabled === false`. 테스트용 Mock `fetcher`가 명시 주입되지 않으면 운영 브라우저에서 **외부 네트워크 요청 0건**으로 즉시 `503 AI_DISCLOSURE_LOCKED_DEFAULT_DISABLED` 반환.
+- **클라이언트 모듈**: `window.fi73Disclosure.BUILD_LOCK.liveCallsEnabled === false`.
+  - 운영 브라우저의 `research` 탭 일반 탐색 시 AI 패널(`#fi73DisclosurePanel`)을 **자동 마운트하지 않아** V72.2 운영 UI와 100% 동일하게 유지.
+  - Mock CI에서 `mountPanel()`을 명시 호출하더라도 `#fi73RunBtn`은 기본 `disabled` 유지, 테스트 Mock `fetcher` 미주입 시 외부 네트워크 요청 **0건**(`503 AI_DISCLOSURE_LOCKED_DEFAULT_DISABLED`).
 
 ### 4.2 SHA-256 무결성 검사 vs 인증된 서버 응답 신뢰 경계
 - `responseSha256`은 **비키(unkeyed) SHA-256**이며 **로컬 저장소(`localStorage`) 변조 및 전송 손상 탐지 전용**입니다(`provesServerAuthenticity: false`, `serverAuthenticityVerifiedByHash: false`).

@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-- **V73.0 AI Disclosure Intelligence Phase 1 최종 보완 및 V73.1 타당성 검토 (PR #45, 미배포)**:
-  - `PersistentBudgetStore` 다중 인스턴스 CAS 원자적 예약·정산·`UNSETTLED_LOCKED` 보존·실행 동결(`BUDGET_LEDGER_FROZEN`)·운영자 승인 증빙(`ApprovalProof`) 해제 및 `BUILD_LOCK` 기본 비활성화(운영 환경 AI 호출 0건) 보강.
-  - 전 재시도 사전 예약, 비청구 확인(`nonBilledConfirmed`) 없는 자동 재시도 금지, 실제 입력·출력·사고 토큰 과금 상한 검증, 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리.
-  - 서버 참조 코드 단위·동시성·실패 반례 테스트([ai-disclosure-server-unit-v73.spec.js](tests/ai-disclosure-server-unit-v73.spec.js)) 및 V73.1 공급자·과금 타당성 문서([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 추가.
-  - `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 구조 검토, 기본 모델 `gemini-3.5-flash-lite` 고정(`3.1-flash-lite` 비교 전용·종료일 `2027-05-07`), 5차원 회계 Fail-Closed 검증, `coverageManifest` 누락 경고, 계정 격리 캐시 및 Audit/FDD/Research 읽기 전용 후보 연계 유지. 실제 API 호출·결제·Secrets·운영 DB·V72.2 디자인·금융 엔진·PI/CPA 무변경.
+- **V73.0 AI Disclosure Intelligence Phase 1 완료(운영 AI UI 비활성화 · `BUILD_LOCK` 유지) 및 V73.1 Vertex AI 타당성 정정 (PR #45)**:
+  - 운영 브라우저 `research` 탐색 시 AI UI 미마운트·실행 버튼 `disabled`·외부 AI 호출 0건(`BUILD_LOCK` + `ApprovalProof`), `PersistentBudgetStore` 로컬 CAS 시뮬레이터 검증(실제 PostgreSQL 영속 원장 미구현 명시), 전 재시도 사전 예약·비청구 확인 없는 자동 재시도 금지·미확정 예약(`UNSETTLED_LOCKED`) 보존 및 원장 동결, 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리.
+  - V73.1 정정([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial AI 플랫폼 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 과금 지연 한계), `store: false` vs 안전·남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검 결과 반영.
+  - 실제 API 호출·결제·Secrets·IAM·신규 인프라·서버 배포 0건. V72.2 디자인·금융 엔진·인증·동기화 및 PI·CPA 불변. PR #45 병합 및 Pages 검증 후 Final Freeze 복귀.
 - 합성 SEC·DART 및 FI-PI 해시, 영구현금흐름 가치평가와 보고서 대사 테스트 추가.
 - DART 결측·공백·불리언 연도를 null로 유지하고 연도가 누락된 공시 비교·분기 차감·TTM을 차단. 예상 실패 표시를 제거하고 경계값 회귀 테스트 추가.
 

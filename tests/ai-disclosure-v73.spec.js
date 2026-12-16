@@ -514,7 +514,11 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
     expect(contractRes.legacyUnchanged).toBe(true);
     expect(contractRes.hasLeakedKey).toBe(false);
 
-    // Mount UI panel on research page, render signed envelope + XSS check, and verify zero horizontal overflow & demo parity
+    // Verify production BUILD_LOCK keeps AI UI unmounted on normal `research` navigation (V72.2 UI untouched)
+    await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="research"]')?.click());
+    await expect(page.locator('#fi73DisclosurePanel')).toHaveCount(0);
+
+    // Explicitly mount UI panel in Mock CI, confirm run button stays disabled under BUILD_LOCK, verify XSS & zero overflow
     await page.evaluate(async ({ envelope, reqParams }) => {
       window.fi73Disclosure.mountPanel();
       const verified = await window.fi73Disclosure.verifyResponse(envelope, reqParams);
@@ -528,10 +532,12 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
 
     const uiAudit = await page.evaluate(() => {
       const panel = document.getElementById('fi73DisclosurePanel');
+      const runBtn = document.getElementById('fi73RunBtn');
       const scriptsInResult = document.querySelectorAll('#fi73Result script').length;
       const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
       return {
         panelExists: Boolean(panel),
+        runBtnDisabledUnderLock: Boolean(runBtn && runBtn.disabled),
         hasCoverageBanner: Boolean(document.querySelector('[data-fi73-coverage]')),
         hasSemanticNotice: document.getElementById('fi73Result')?.textContent?.includes('의미적 근거: 인간 검토 필요'),
         hasMockDistinction: document.getElementById('fi73Result')?.textContent?.includes('합성 Mock 계약 검증'),
@@ -542,6 +548,7 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
     });
 
     expect(uiAudit.panelExists).toBe(true);
+    expect(uiAudit.runBtnDisabledUnderLock).toBe(true);
     expect(uiAudit.hasCoverageBanner).toBe(true);
     expect(uiAudit.hasSemanticNotice).toBe(true);
     expect(uiAudit.hasMockDistinction).toBe(true);

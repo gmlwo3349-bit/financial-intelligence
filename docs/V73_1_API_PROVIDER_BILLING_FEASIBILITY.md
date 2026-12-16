@@ -1,52 +1,62 @@
-# V73.1 — API Provider & Billing Feasibility (Read-Only Review)
+# V73.1 — API Provider & Billing Feasibility (Vertex AI 경로 정정·최종 타당성 보고서)
 
-본 문서는 `FINANCIAL INTELLIGENCE · V73.0`의 실제 API 도입 가능성을 판단하기 위한 **읽기 전용(Read-Only) 공급자·과금·크레딧·약관·인프라 비용 타당성 검토**입니다. 본 검토에서는 실제 API 호출, 결제, Secret 변경, 서버 배포를 수행하지 않습니다.
+본 문서는 `FINANCIAL INTELLIGENCE · V73.0`의 실제 API 공급자(Gemini Developer API vs Vertex AI) 도입 가능성을 공식 문서 및 로컬 `gcloud` 읽기 전용 점검 기준으로 정정한 **최종 타당성 검토 보고서**입니다.
 
-> **결론 요약 (Decision Gate)**: 소유자 계정의 실제 결제/크레딧 자격(Prepay 전환 여부, Google AI Pro/Ultra 프로모션 크레딧 적용 가능 여부, 초기 $5 선결제 수용 여부)이 직접 확인되기 전까지는 **실제 유료 API 착수 불가 → 연구 동결(Research Freeze) 유지**를 권고합니다.
+- 본 검토에서는 **실제 API 호출, 신규 충전, 결제 변경, Secrets/IAM 변경, 신규 인프라 생성, 서버 배포를 수행하지 않았습니다.**
+- 공개 저장소 보안 기준([SECURITY.md](../SECURITY.md))에 따라 실제 GCP 결제 계정 ID, 프로젝트 ID, 계정 이메일은 본 문서에 기재하지 않습니다.
 
 ---
 
-## 1. Gemini Developer API (Google AI Studio) vs Vertex AI 비교
+## 1. Gemini Developer API vs Vertex AI 비교 (2026-12-16 공식 기준 정정)
 
-*(공식 Gemini API 문서 `billing.md`, `pricing.md`, `deprecations.md`, `interactions-overview.md` 2026-12-16 검증 기준; 소유자 계정 상태 항목은 `미검증`으로 분리)*
-
-| 비교 항목 | Gemini Developer API (AI Studio) | Vertex AI (Google Cloud) |
+| 비교 항목 | Gemini Developer API (AI Studio) | Vertex AI (Google Cloud / Gemini Platform) |
 | --- | --- | --- |
-| **기본 대상 모델** | `gemini-3.5-flash-lite` (종료 미발표, Active)<br>`gemini-3.1-flash-lite` (비교용, **2027-05-07 종료 예정**) | 동일 계열 지원 (리전별 가용성 및 모델 ID 매핑은 Phase 2 착수 시 GCP 콘솔 실확인 필요) |
-| **토큰 단가 (Standard, 1M당 USD)** | `3.5-flash-lite`: **$0.30 입력 / $2.50 출력**(thinking 포함)<br>`3.1-flash-lite`: $0.25 입력 / $1.50 출력<br>Batch/Flex 50% 할인 | 동일 토큰 단가 체계(무약정 종량제). 단, 리전·배치·추가 GCP 인프라 비용 별도 |
-| **기존 Google 구독 크레딧 적용 자격** | **주의 (공식 문서 확인)**:<br>1) **$300 GCP Free Trial**: **2026년 3월부터 Gemini Developer API 제외**<br>2) **Google AI Pro($10/월)·Ultra($40–$100/월) 프로모션 크레딧**: AI Studio에 청구 계정 연결 후 사용 가능하나, **Prepay 계정에서는 최소 $5 선결제 크레딧을 먼저 구매해 잔액 > $0을 유지해야** 적격 Cloud 크레딧이 먼저 차감됨(Prepay 잔액이 $0이 되면 Cloud 크레딧도 차감 중단).<br>3) 일반 소비자 구독(크레딧 미연동) 단독으로는 API 과금 불가. | GCP Cloud Billing 계정 연결 기반. 신규 GCP 계정의 $300 Free Trial(90일) 및 Cloud Billing 크레딧 적용 가능(단, Google AI Pro/Ultra 프로모션 크레딧의 Vertex AI 적용 여부는 프로모션 약관별 상이 — **소유자 Billing 콘솔 미검증**). |
-| **신규 충전(현금 결제) 필요 여부** | **Paid Tier(Prepay) 기준 최소 $5(약 ₩7,250) 선결제 필수** (12개월 만료, Postpay 전환 외 환불 불가). Free Tier는 $0이나 제품 개선 학습 사용(`Yes`) 및 엄격한 RPM 제한. | 결제 수단(신용카드) 등록 필수. 적격 크레딧 없으면 사용량 즉시 후불 청구(Postpay). |
-| **약관 · 데이터 보관 · 학습 여부** | - **Paid Tier**: 제품 개선 학습 **미사용(`No`)**.<br>- **Free Tier**: 제품 개선 학습 **사용(`Yes`)** (공개 공시 전용이나 비학습 보장 없음).<br>- Interactions API 기본 보관: Paid 55일 / Free 1일 → **`store: false` 설정으로 저장 옵트아웃 가능**. | 엔터프라이즈 데이터 거버넌스(고객 데이터 학습 미사용, VPC-SC, 리전 데이터 레지던시, SLA). |
-| **과금 상한 (Hard Cap) 실효성** | - **Prepay 잔액 $0 도달 시 `HTTP 402` 중단** + AI Studio **Project Spend Cap**(실험 기능) 제공.<br>- **핵심 한계**: 공식 문서 명시상 **약 10분 과금 파이프라인 지연**으로 단기 초과 과금 발생 가능.<br>- Tier 1 계정 상한은 $250/월(₩3,000 대비 과대). | - **네이티브 하드 중단(Hard Stop) 없음**.<br>- Cloud Billing Budget은 알림(이메일/Pub-Sub) 전용.<br>- 강제 중단을 위해서는 Pub/Sub → Cloud Function → Billing 비활성화 킬스위치 직접 구축 필요(지연 오차 존재). |
-| **인증 구조** | 서버 측 단일 Secret(`GEMINI_API_KEY`) → Supabase Edge Function 또는 `fi-dart-bridge`에서 호출 가능(구현 단순). | GCP IAM Service Account / OAuth2 토큰 발급 또는 Workload Identity Federation 필요(Supabase Edge Function에서 직접 호출 시 OAuth2 JWT 서명·토큰 교환 추가 구현 필요). |
-| **추가 인프라 비용** | **₩0** (기존 Supabase Edge Function `fi-api` + 기존 `fi-dart-bridge` 재사용 시 신규 GCP 유료 인프라 불필요). | GCP 신규 인프라 구축 시 부대 비용 발생:<br>• **Secret Manager**: 활성 시크릿 버전당 $0.06/월 + 접근 과금<br>• **Artifact Registry**: 0.5 GB 초과 시 $0.10/GB/월<br>• **Cloud Run**: 무료 할당량 내 $0이나 트래픽/빌드/로그 초과 시 종량 과금<br>• **Pub/Sub + 킬스위치 Cloud Function + Cloud Logging**: 소액이나 관리·오과금 표면 증가. |
+| **기본 모델·종료 일정** | `gemini-3.5-flash-lite` (종료 미발표, `$0.30 / $2.50` per 1M)<br>`gemini-3.1-flash-lite` (비교용, **2027-05-07 종료 예정**, `$0.25 / $1.50`) | 동일 계열 토큰 단가 체계(리전별 모델 가용성은 프로젝트 생성·API 활성화 승인 시 실확인 필요) |
+| **Google Developer Program 구독 크레딧 적용 근거** | Google AI Pro($10/월)·Ultra($40–$100/월) 크레딧을 AI Studio 청구 계정에 연결 가능. 단, **Prepay 계정에서는 최소 $5(약 ₩7,250) 선결제 크레딧을 먼저 구매해 잔액 > $0을 유지해야** 적격 Cloud 크레딧이 우선 차감됨($0 도달 시 Cloud 크레딧 차감 중단). | **공식 근거 확인 (`developers.google.com/program/my-benefits`)**: Google Developer Program 유료 혜택(Google One AI Pro/Ultra 연계 월간 Google Cloud/GenAI 개발자 크레딧)은 **Vertex AI 및 Google Cloud 워크로드에 적용 가능**. Cloud Billing 계정으로 직접 차감되므로 Developer API Prepay의 $5 선결제 관문을 회피할 수 있음(단, **실제 소유자 계정의 적격 SKU 매칭은 콘솔 실확인 필요**). |
+| **$300 Free Trial 제한 (정정 반영)** | 2026년 3월부터 Gemini Developer API 제외. | **2026-11-16 이후 신규 가입 또는 유료 전환 계정은 $300 Free Trial 크레딧을 Gemini 플랫폼(Vertex AI) 및 AI Studio 결제에 사용 불가**(공식 Google Cloud Free Program 정책). |
+| **인증 구조 및 키 관리** | 서버 측 정적 API 키 Secret(`GEMINI_API_KEY`) 필요. | **Cloud Run Service Account + ADC 무키 인증 가능**: 전용 최소권한 Service Account(`roles/aiplatform.user`)를 Cloud Run 서비스에 부착하면 `@google/genai` / `google-genai`(`vertexai=True`)가 메타데이터 서버 ADC로 자동 인증 → **정적 API 키·JSON 키 파일·Gemini 키용 Secret Manager 불필요**. |
+| **과금 상한 (Google Cloud Spend Cap) 및 지연 한계 (정정 반영)** | Prepay `$0 → HTTP 402` + AI Studio Project Spend Cap 지원(**약 10분 과금 지연**으로 단기 초과 과금 발생 가능). | **Google Cloud Spend Cap 공식 지원**: 프로젝트 내 단일 서비스(Vertex AI, Cloud Run 등)별 월 Spend Cap 설정 가능. 추정 사용량 100% 초과 시 신규 요청 자동 중지(리소스 미삭제). **한계**: 추정 사용량 기반 **수 분(minutes)의 과금·차단 지연** 존재하며 지연 중 발생한 초과분은 정상 과금됨 → 절대 예산보다 낮게 설정하고 **서버 영속 비용 원장과 이중 방어 필수**. |
+| **약관 · `store: false` vs 안전·보안 목적 보관 정책 구분 (정정 반영)** | Paid Tier 제품 개선 학습 미사용(`No`), Free Tier 학습 사용(`Yes`). `store: false`는 Interactions 상태 보관(Paid 55일 / Free 1일) 옵트아웃. **단, `store: false`와 별개로 남용/안전 모니터링 목적의 단기 로깅은 약관상 별도 정책**으로 적용됨. | Google Cloud Service Terms / CDPA 기준 고객 데이터 학습 **미사용**. **안전·보안 목적 보관 구분**: 기본 전면 로깅은 하지 않으나, 자동 안전 분류기가 Prohibited/Acceptable Use Policy 위반 의심을 탐지할 경우 조사 목적으로 **최대 90일 안전/남용 모니터링 로그 보관 가능**하며, 서빙 데이터센터의 암묵적 컨텍스트 캐싱(최대 24시간)도 프로젝트별 별도 비활성화 대상임 → **`store: false` 여부와 무관하게 외부 전송은 100% 공개 공시 원문으로만 한정 필수**. |
+| **추가 인프라 비용** | 기존 Supabase Edge Function + 기존 `fi-dart-bridge` 재사용 시 신규 GCP 비용 ₩0(단, Prepay $5 선결제 장벽 존재). | Cloud Run은 무료 할당량(요청/vCPU-초/GiB-초) 및 scale-to-zero 내 $0 가능하나, 신규 컨테이너 배포 시 **Artifact Registry**(0.5 GB 초과 시 $0.10/GB/월), **Cloud Logging/Monitoring** 초과분, **별도 영속 DB 원장** 유지 검토 필요. |
 
 ---
 
-## 2. 월 3,000원(≈ $2.07) 초기 예산 기준 경제성 및 리스크 평가
+## 2. 실제 결제 계정 · 기존 Cloud Run 인프라 · API 활성화 상태 (읽기 전용 `gcloud` 확인)
 
-1. **초기 현금 지출 장벽 (Gemini Developer API Prepay)**:
-   - 월 ₩3,000 예산 목표 대비, Developer API Paid Tier(Prepay)는 **최소 1회 $5(약 ₩7,250) 선결제**가 필요합니다(단, 12개월 유효하므로 ₩3,000/월 × 2.4개월 치 선충전으로 해석 가능하며, 적격 프로모션 크레딧이 있다면 $5 잔액을 유지한 채 크레딧이 우선 차감됨).
-   - 만약 **신규 현금 충전 ₩0**이 절대 조건이라면:
-     - Free Tier(`gemini-3.5-flash-lite`)는 무료이나 Google 제품 개선 활용(`Yes`) + 변동적 RPM 제한이 있어 운영 신뢰성 한계가 존재함(공개 공시 전용 학습 테스트 용도로만 제한 검토 가능).
-2. **Vertex AI의 구조적 부적합성 (월 ₩3,000 규모)**:
-   - Vertex AI는 네이티브 하드 스톱이 없고 IAM/OAuth2 + Secret Manager + Artifact Registry + 킬스위치 인프라 유지 부담이 월 ₩3,000 예산 대비 과도합니다.
-   - 단, 소유자가 이미 활성화된 GCP Cloud Billing 크레딧과 기존 Cloud Run(`fi-dart-bridge` 호스팅 등)을 보유한 경우에만 예외적으로 재검토 가치가 있습니다(**현재 소유자 GCP 콘솔 미검증**).
-3. **공급자 하드 스톱 지연(~10분) 보완 필수**:
-   - 두 공급자 모두 실시간 0원 오차 하드 스톱을 보장하지 않으므로, V73.0 서버 프록시에 구현한 **영속 다중 인스턴스 원자적 예산 예약 + 사전 재시도 예약 + 미확정 예약 보존 및 실행 동결(`MonthlyBudgetLedger` + `PersistentBudgetStore`)**이 반드시 선행되어야 합니다.
+로컬 `gcloud` CLI로 **읽기 전용(`--quiet`, 변경 0건)** 확인한 실제 환경 현황:
+
+| 점검 항목 | 확인 결과 | 비고 / 제약 |
+| --- | :---: | --- |
+| 활성 GCP 결제 계정 | **확인됨 (`open: true`)** | 결제 계정 1개 활성, 연결 프로젝트 2건 모두 `billingEnabled: true` |
+| 기존 GCP 프로젝트 구성 | **PI 전용 2개만 존재 (FI 프로젝트 없음)** | 확인된 2개 프로젝트는 모두 **Portfolio Intelligence(PI)** 운영·스테이징 프로젝트이며, FI 전용 프로젝트는 미생성 |
+| 기존 Cloud Run 인프라 재사용 가능성 | **재사용 불가 (PI 불변 원칙)** | `run.googleapis.com`·`secretmanager.googleapis.com`·`artifactregistry.googleapis.com`은 **PI 스테이징 프로젝트에만 활성화**되어 있으며 PI 운영 프로젝트에는 `run.googleapis.com` 미활성. **`PI·CPA 불변` 원칙상 PI 프로젝트·Cloud Run을 FI에 공유/변경 불가.** 또한 `fi-dart-bridge`의 실제 호스팅 위치는 본 `gcloud` 계정에서 미확인(**미검증**) |
+| Vertex AI API (`aiplatform.googleapis.com`) | **미활성화 (양쪽 프로젝트 모두 미활성)** | PI 운영 프로젝트에는 `generativelanguage.googleapis.com`만 활성 상태 |
+| 크레딧 잔액 · 적용 가능 SKU · Billing Budgets | **미검증 (CLI 읽기 한계)** | `gcloud` CLI로 크레딧 잔액·적용 가능 SKU 조회 불가; `billingbudgets.googleapis.com`은 `SERVICE_DISABLED` / quota project 미설정으로 조회 불가 → **소유자 GCP Billing 콘솔(`Credits`, `Budgets`) 및 `developers.google.com/program/my-benefits` 직접 확인 필수** |
 
 ---
 
-## 3. V73.1 권고 판단 및 동결 기준 (Go / Freeze Gate)
+## 3. 실제 영속 비용 원장 구현 현황 vs 로컬 CAS 검증 범위
 
-| 조건 | 권고 결정 |
-| --- | --- |
-| **Case 1**: 소유자가 AI Studio Billing 콘솔에서 기존 Postpay 계정 또는 **$5(약 ₩7,250) Prepay + (보유 시) Google AI Pro/Ultra 크레딧 연동**을 확인·승인하고, `Project Spend Cap` + 서버 영속 DB 원장(Phase 2) 병행을 허용 | **Gemini Developer API (AI Studio, Paid Tier, `store: false`)** 채택 → Phase 2/3 별도 승인 절차 진행 |
-| **Case 2**: 소유자 계정에서 신규 충전($5) 없이 크레딧만 적용 불가하거나, 결제 수단 연결·영속 DB 원장 배포를 원치 않음 | **실제 API 도입 중단 및 V73.0 연구 동결(Research Freeze)** — PR #45의 기본 비활성화(`BUILD_LOCK`)·Mock/어댑터 계약 상태만 보존 |
-| **Vertex AI** | 월 ₩3,000 개인/연구 규모에서는 인증·인프라·하드스톱 부재로 **비권고(보류)** |
+| 계층 | 현재 상태 | 검증 범위 및 한계 |
+| --- | :---: | --- |
+| **로컬 CAS 시뮬레이터 (`TransactionalCasBudgetStore`)** | **구현·검증 완료 (Phase 1)** | [ai-disclosure-server-unit-v73.spec.js](../tests/ai-disclosure-server-unit-v73.spec.js)에서 다중 `MonthlyBudgetLedger` 인스턴스 간 동시 예약 경합, 전 재시도 사전 예약, 비청구 확인 없는 재시도 차단, 사용량 누락/타임아웃/상한 초과 시 `UNSETTLED_LOCKED` 보존 및 원장 동결 검증. **단일 프로세스 메모리 시뮬레이터에 한정.** |
+| **실제 영속 비용 원장 (PostgreSQL RPC / DB 테이블)** | **미구현 (Phase 2 별도 승인 대상)** | Supabase/PostgreSQL 실테이블(`ai_budget_monthly`, `ai_budget_reservations`) 및 `SELECT ... FOR UPDATE` RPC는 미생성·미배포. `liveMode: true`에서 비영속 메모리 원장은 `503 PERSISTENT_BUDGET_STORE_REQUIRED`로 Fail-Closed 차단됨. |
 
-### 소유자 직접 확인 체크리스트 (외부 콘솔 · 본 세션 미검증)
-- [ ] Google AI Studio (`https://aistudio.google.com/billing`)에서 현재 계정이 Free / Prepay / Postpay 중 어느 상태인지 확인
-- [ ] Google AI Pro / Ultra 구독 프로모션 크레딧이 해당 Billing 계정에 적격(eligible)으로 표시되는지 확인
-- [ ] `aistudio.google.com/spend`에서 Project Spend Cap 설정 가능 여부 확인
-- [ ] 위 확인 결과에 따라 **Phase 2/3 진행 승인** 또는 **연구 동결** 확정
+---
+
+## 4. Vertex AI 경로 최종 타당성 판단 및 승인 대기 조건
+
+### 종합 판정: **조건부 유망 — 단, 사전 확인 2건 및 신규 FI 인프라 승인 전까지 연구 동결(Freeze) 유지**
+
+1. **Vertex AI + Cloud Run ADC 경로가 유리한 조건**:
+   - 소유자가 **Google Developer Program 구독 크레딧**을 보유하고, 해당 크레딧이 **Vertex AI(Gemini Platform) SKU에 실제 적용 가능**함을 Billing 콘솔에서 확인한 경우:
+     - Developer API Prepay의 **$5 현금 선결제 없이** 크레딧으로 월 ₩3,000 이내 검증 가능.
+     - Cloud Run Service Account + ADC로 **무키 인증**(정적 API 키 0개) + Google Cloud **Vertex AI Spend Cap** + 서버 영속 비용 원장 이중 통제 가능.
+2. **현재 즉시 착수를 막는 3대 미충족 선결 조건**:
+   - **(1) 크레딧·SKU 실확인 미완료(미검증)**: 소유자 Billing 콘솔에서 실제 적용 가능 크레딧 잔액·만료일·Vertex AI SKU 적용 여부 및 계정 가입일(2026-11-16 이후 Free Trial 제한 해당 여부) 미확인.
+   - **(2) FI 전용 GCP 인프라 부재**: 기존 Cloud Run은 PI 스테이징 프로젝트 전용이므로 **PI 불변 원칙**상 재사용 불가 → 별도 **신규 FI 전용 GCP 프로젝트**, `aiplatform.googleapis.com`/`run.googleapis.com` 활성화, 전용 Service Account(IAM), Spend Cap 설정이 필요(별도 승인 대상).
+   - **(3) 실제 영속 비용 원장 미구현**: 다중 인스턴스 실운영을 위해서는 PostgreSQL 영속 원장 구현·검증이 선행되어야 함.
+
+### 소유자 확인 및 승인 대기 선택지 (추가 Mock 연구·신규 기능 개발 중단)
+- **선택 A (연구 동결 유지 — 권장 기본값)**: 소유자 콘솔 확인에서 Vertex AI 적용 가능 구독 크레딧이 없거나 신규 FI GCP 프로젝트·영속 DB 원장 구축을 원치 않는 경우 → **FI Final Freeze 유지**, PR #45의 `BUILD_LOCK` 비활성화 상태만 보존.
+- **선택 B (Phase 2 별도 승인 요청)**: 소유자 Billing 콘솔에서 Vertex AI 적격 구독 크레딧 확인 완료 시, 별도 승인 하에 (1) FI 전용 GCP 프로젝트 + Vertex AI/Cloud Run + ADC + Spend Cap 구성, (2) PostgreSQL 영속 비용 원장 구현, (3) Phase 3 JYP 공개 공시 골든셋 실측(상한 ₩500) 순차 진행.

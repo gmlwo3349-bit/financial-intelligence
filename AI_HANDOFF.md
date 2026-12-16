@@ -231,16 +231,13 @@
 - **검증 결과**: independent-quant, accounting-normalization-v701, builtin-tests 로컬 30건 통과. 실서비스 미검증.
 - **재개 지점**: PR #44 최신 CI 확인 후 사용자 병합 승인 대기. Final Freeze 유지.
 
-### 2026-12-16 | Antigravity | `feat/v73-ai-disclosure-intelligence` (PR #45 최종 보완 + V73.1 검토)
-- **기준 커밋**: `d25cae3` (`main`, PR #44 병합 후) → PR #45 보완 커밋
+### 2026-12-16 | Antigravity | `feat/v73-ai-disclosure-intelligence` (PR #45 최종 병합 후보 + V73.1 정정 · Final Freeze 복귀)
+- **기준 커밋**: `d25cae3` (`main`) → PR #45 (`BUILD_LOCK` 유지, 운영 AI UI 비활성화, V73.1 정정)
 - **완료 작업**:
-  - `PersistentBudgetStore` 다중 인스턴스 CAS 원자적 예약·정산, 전 재시도 사전 예약, 비청구 확인(`nonBilledConfirmed`) 없는 자동 재시도 금지, 사용량 누락·모호한 사고 토큰·타임아웃·상한 초과 시 `UNSETTLED_LOCKED` 보존 및 실행 동결(`BUDGET_LEDGER_FROZEN`) 구현([ai-disclosure-proxy.ts](supabase/functions/fi-api/ai-disclosure-proxy.ts)).
-  - `BUILD_LOCK` 기본 비활성화(운영 환경 AI 호출 0건) + `ApprovalProof` 증빙, 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리([fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js), [index.ts](supabase/functions/fi-api/index.ts)).
-  - 서버 참조 코드 단위·동시성·실패 반례 스위트([ai-disclosure-server-unit-v73.spec.js](tests/ai-disclosure-server-unit-v73.spec.js)) 및 `main` 병합 시 GitHub Pages 자동 배포(`legacy`, `main:/`) 운영 영향 분석([AI_DISCLOSURE_INTELLIGENCE_V73.md](docs/AI_DISCLOSURE_INTELLIGENCE_V73.md)) 추가.
-  - V73.1 읽기 전용 공급자·과금·크레딧·인프라 타당성 검토([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Gemini Developer API vs Vertex AI 비교 및 실제 사용 가능성 미확인 시 연구 동결 기준 수립.
-- **검증 결과**:
-  - 전체 Playwright CI (Desktop/Mobile Chromium + WebKit) 및 정적 보안 스캔 통과(세부 건수 PR #45 본문 기록).
-  - **합성 Mock 계약 검증(`SYNTHETIC_MOCK_CONTRACT`)에 한정 — 실제 API 호출·결제·Secrets·운영 DB·서버 배포·병합 미수행. PI·CPA·V72.2 엔진/디자인/인증/동기화 무변경.**
+  - 운영 AI UI 비활성화: `BUILD_LOCK.liveCallsEnabled=false` 시 `research` 일반 탐색에서 `#fi73DisclosurePanel` 미마운트 및 실행 버튼 `disabled` 강제([fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js), [ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js)).
+  - V73.1 공급자 검토 정정([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 및 영속 원장 미구현 범위 명시([AI_DISCLOSURE_INTELLIGENCE_V73.md](docs/AI_DISCLOSURE_INTELLIGENCE_V73.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 과금 지연 한계), `store: false` vs 안전·남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검(PI 전용 2개 프로젝트만 존재 → 기존 Cloud Run 재사용 불가, `aiplatform.googleapis.com` 미활성, 크레딧/SKU 콘솔 확인 필요).
+- **검증 및 운영 상태**:
+  - GitHub Actions 전체 CI 통과 → PR #45 병합 → GitHub Pages 자동 반영 검증 후 **Final Freeze 복귀**.
+  - 실제 API 호출·신규 충전·결제·Secrets·IAM·신규 인프라·서버 배포 0건. V72.2 엔진/디자인/인증/동기화 및 PI·CPA 불변.
 - **다음 재개 지점**:
-  1. PR #45 GitHub Actions CI 통과 확인 후 사용자 병합 승인 대기.
-  2. V73.1 체크리스트로 소유자 Google AI Studio Billing / 크레딧 상태 확인 후 Phase 2/3 진행 또는 연구 동결 결정.
+  - 추가 Mock 연구·신규 기능 개발 중단. Vertex AI 경로 최종 타당성 보고서([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 검토 및 소유자 콘솔 크레딧/SKU 확인 결과에 따른 승인 대기.

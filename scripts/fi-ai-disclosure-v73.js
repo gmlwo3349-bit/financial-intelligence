@@ -1033,7 +1033,7 @@
       `<label>재무제표 구분<select id="fi73FsDiv"><option value="CFS">CFS (연결)</option><option value="OFS">OFS (별도)</option></select></label>` +
       `</div>` +
       `<div class="fi65-actions">` +
-      `<button type="button" id="fi73RunBtn" class="primary">공식 공시 AI 분석 (인증/Mock)</button>` +
+      `<button type="button" id="fi73RunBtn" class="primary"${BUILD_LOCK.liveCallsEnabled ? '' : ' disabled aria-disabled="true" title="운영 기본 비활성화 (BUILD_LOCK)"'}>공식 공시 AI 분석 (${BUILD_LOCK.liveCallsEnabled ? '인증' : '운영 비활성화 · BUILD_LOCK'})</button>` +
       `<button type="button" id="fi73ExportAuditBtn" disabled>감사위험 후보 JSON 미리보기 (읽기 전용)</button>` +
       `<button type="button" id="fi73ExportFddBtn" disabled>FDD·보고서 근거 JSON 미리보기 (읽기 전용)</button>` +
       `</div>` +
@@ -1086,8 +1086,10 @@
     return true;
   }
 
-  // Lazy mount ONLY when user navigates to `research` (zero initial DCL impact)
+  // Production BUILD_LOCK: Do NOT auto-mount AI UI on live `research` navigation while locked.
+  // Preserves V72.2 production UI 100% unchanged; explicit `mountPanel()` remains available for Mock CI only.
   document.addEventListener('click', (ev) => {
+    if (!BUILD_LOCK.liveCallsEnabled) return;
     const btn = ev.target?.closest?.('.nav-item[data-target="research"], [data-target="research"]');
     if (btn) queueMicrotask(mountPanel);
   });
