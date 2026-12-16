@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import {
+  AI_DISCLOSURE_BUILD_LOCK,
   AI_DISCLOSURE_SPEC,
   AccountScopedDisclosureCache,
   MonthlyBudgetLedger,
+  TransactionalCasBudgetStore,
   handleAiDisclosureProxy,
   parseAccountingNumber,
   verifyDisclosureExtraction,
@@ -19,8 +21,17 @@ const ALLOWED_ORIGIN = 'https://gmlwo3349-bit.github.io';
 const BASE_ENV = {
   ALLOWED_ORIGINS: ALLOWED_ORIGIN,
   GEMINI_API_KEY: 'MOCK_SERVER_ONLY_PLACEHOLDER_NOT_REAL',
+  AI_DISCLOSURE_BUILD_LOCK: AI_DISCLOSURE_BUILD_LOCK.unlockRequiredValue,
   AI_MONTHLY_CAP_KRW: '3000',
   AI_FX_KRW_PER_USD: '1450',
+};
+const TEST_APPROVAL_PROOF = {
+  approvalId: 'TEST-MOCK-APPROVAL-V73-1',
+  approvedBy: 'owner-test-fixture',
+  approvedAt: '2026-12-16T00:00:00Z',
+  scope: 'TEST_MOCK_ONLY',
+  budgetCapKrw: 3000,
+  proofSha256: '1111111111111111111111111111111111111111111111111111111111111111',
 };
 
 function makeReq(body, { origin = ALLOWED_ORIGIN, token = 'valid_jwt_token_user_a', userIdHeader } = {}) {
@@ -66,6 +77,7 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
 
     let geminiCalls = 0;
     const deps = {
+      approvalProof: TEST_APPROVAL_PROOF,
       verifyAuth: makeAuthVerifier(),
       officialFetcher: async () => fixture.syntheticBundle,
       geminiCaller: async () => {
@@ -114,6 +126,7 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
   test('Enforces auth bypass protection, CORS origin allowlist, official identity check & prompt-injection nonce isolation', async () => {
     let capturedGeminiReq = null;
     const deps = {
+      approvalProof: TEST_APPROVAL_PROOF,
       verifyAuth: makeAuthVerifier(),
       officialFetcher: async () => fixture.syntheticBundle,
       geminiCaller: async (req) => {
@@ -228,12 +241,17 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
     const fixedNow = Date.UTC(2026, 11, 16, 1, 0, 0);
 
     // 1) Atomic race for tight budget (cap 30 KRW -> only 1 of 2 concurrent users may pass)
-    const tightLedger = new MonthlyBudgetLedger({ monthlyCapKrw: 30, fxKrwPerUsd: 1450 });
+    const tightLedger = new MonthlyBudgetLedger({
+      monthlyCapKrw: 30,
+      fxKrwPerUsd: 1450,
+      store: new TransactionalCasBudgetStore({ isPersistent: true }),
+    });
     let releaseFirst;
     const firstGate = new Promise((res) => { releaseFirst = res; });
     let callCount = 0;
 
     const raceDeps = {
+      approvalProof: TEST_APPROVAL_PROOF,
       verifyAuth: makeAuthVerifier(),
       officialFetcher: async () => fixture.syntheticBundle,
       budgetLedger: tightLedger,
@@ -252,7 +270,6 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
     };
 
     const p1 = handleAiDisclosureProxy(makeReq(validRequestParams, { token: 'valid_jwt_token_user_a' }), BASE_ENV, raceDeps);
-    // Allow p1 to reach reservation before launching p2
     await new Promise((r) => setTimeout(r, 25));
     const p2 = handleAiDisclosureProxy(makeReq(validRequestParams, { token: 'valid_jwt_token_user_b' }), BASE_ENV, raceDeps);
 
@@ -265,16 +282,21 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
     expect(r1.status).toBe(200);
     expect(callCount).toBe(1);
     const body1 = await r1.json();
-    // Output + thought tokens BOTH billed: 10k*0.30/1M + (1500+500)*2.50/1M = 0.003 + 0.005 = $0.008
     expect(body1.usage.thoughtTokens).toBe(500);
     expect(body1.usage.actualCostUsd).toBeCloseTo(0.008, 6);
-    expect(tightLedger.snapshot(fixedNow).reservedUsd).toBe(0);
+    expect((await tightLedger.snapshot(fixedNow)).reservedUsd).toBe(0);
 
-    // 2) Retry & failure settlement accounting (1st attempt 503 with 0 tokens, 2nd attempt 200)
-    const retryLedger = new MonthlyBudgetLedger({ monthlyCapKrw: 3000, fxKrwPerUsd: 1450 });
+    // 2) Pre-reserved retry ONLY when upstream explicitly confirms nonBilledConfirmed=true (0 tokens)
+    const retryLedger = new MonthlyBudgetLedger({
+      monthlyCapKrw: 3000,
+      fxKrwPerUsd: 1450,
+      store: new TransactionalCasBudgetStore({ isPersistent: true }),
+    });
     const sharedCache = new AccountScopedDisclosureCache();
     let attemptNum = 0;
     const retryDeps = {
+      approvalProof: TEST_APPROVAL_PROOF,
+      maxTransientRetries: 1,
       verifyAuth: makeAuthVerifier(),
       officialFetcher: async () => fixture.syntheticBundle,
       budgetLedger: retryLedger,
@@ -282,7 +304,14 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
       now: () => fixedNow,
       geminiCaller: async () => {
         attemptNum += 1;
-        if (attemptNum === 1) return { status: 503, error: 'TEMPORARY_OVERLOAD', usage: { input_tokens: 200, output_tokens: 0, thought_tokens: 0 } };
+        if (attemptNum === 1) {
+          return {
+            status: 503,
+            nonBilledConfirmed: true,
+            error: 'TEMPORARY_OVERLOAD_PRE_EXECUTION',
+            usage: { input_tokens: 0, output_tokens: 0, thought_tokens: 0 },
+          };
+        }
         return {
           status: 200,
           interaction_status: 'completed',
@@ -295,8 +324,9 @@ test.describe('V73.0 Server Proxy — Model Pinning, Official Fetch, Fail-Closed
     expect(rRetry.status).toBe(200);
     const retryJson = await rRetry.json();
     expect(retryJson.usage.attempts).toBe(2);
-    expect(retryJson.usage.inputTokens).toBe(10200);
-    expect(retryLedger.snapshot(fixedNow).reservedUsd).toBe(0);
+    expect(retryJson.usage.inputTokens).toBe(10000);
+    expect(retryJson.securityTelemetry.preReservedAttempts).toBe(2);
+    expect((await retryLedger.snapshot(fixedNow)).reservedUsd).toBe(0);
 
     // 3) Cache hit for same user, cache MISS for user B (account isolation), cache MISS when document hash changes (정정공시)
     const rHitA = await handleAiDisclosureProxy(makeReq(validRequestParams, { token: 'valid_jwt_token_user_a' }), BASE_ENV, retryDeps);
@@ -330,6 +360,7 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
       makeReq(validRequestParams, { token: 'valid_jwt_token_user_a' }),
       BASE_ENV,
       {
+        approvalProof: TEST_APPROVAL_PROOF,
         verifyAuth: makeAuthVerifier(),
         officialFetcher: async () => fixture.syntheticBundle,
         geminiCaller: async () => ({
@@ -395,7 +426,8 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
       delete noCov.coverageManifest;
       const noCovCheck = await mod.verifyResponse(noCov, reqParams);
 
-      // 6) Graceful degradation on 429 BUDGET_EXCEEDED and unauthenticated 401
+      // 6) Default-disabled production BUILD_LOCK (0 outbound calls), 429 BUDGET_EXCEEDED & 401
+      const prodLockedRes = await mod.analyzeDisclosure(reqParams, { scope: 'uid-a', bypassCache: true });
       const budgetErr = await mod.analyzeDisclosure(reqParams, {
         scope: 'uid-a',
         bypassCache: true,
@@ -406,7 +438,11 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
         }),
       });
       localStorage.removeItem('fi-v8-auth');
-      const unauthErr = await mod.analyzeDisclosure(reqParams, { scope: 'uid-a', bypassCache: true });
+      const unauthErr = await mod.analyzeDisclosure(reqParams, {
+        scope: 'uid-a',
+        bypassCache: true,
+        fetcher: async () => { throw new Error('SHOULD_NOT_FETCH_UNAUTH'); },
+      });
 
       // 7) Read-only candidate adapters (zero mutation to legacy storage keys)
       const beforeLegacyKeys = {
@@ -434,6 +470,10 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
         userBFromL1: userB.fromL1Cache,
         tamperOk: tamperCheck.ok,
         tamperStatus: tamperCheck.tamperStatus,
+        integrityStatus: first.verified.integrityStatus,
+        serverAuthByHash: first.verified.serverAuthenticityVerifiedByHash,
+        prodLockedCode: prodLockedRes.code,
+        prodLockedStatus: prodLockedRes.status,
         noCovOk: noCovCheck.ok,
         budgetErrCode: budgetErr.code,
         budgetDegraded: budgetErr.degradedGracefully,
@@ -457,6 +497,10 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
     expect(contractRes.userBFromL1).toBe(false);
     expect(contractRes.tamperOk).toBe(false);
     expect(contractRes.tamperStatus).toBe('TAMPERED_HASH_MISMATCH');
+    expect(contractRes.integrityStatus).toBe('VERIFIED_UNKEYED_SHA256');
+    expect(contractRes.serverAuthByHash).toBe(false);
+    expect(contractRes.prodLockedStatus).toBe(503);
+    expect(contractRes.prodLockedCode).toBe('AI_DISCLOSURE_LOCKED_DEFAULT_DISABLED');
     expect(contractRes.noCovOk).toBe(false);
     expect(contractRes.budgetErrCode).toBe('MONTHLY_BUDGET_EXCEEDED');
     expect(contractRes.budgetDegraded).toBe(true);

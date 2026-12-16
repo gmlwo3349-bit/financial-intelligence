@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- **V73.0 AI Disclosure Intelligence (Phase 1 — Mock/Adapter 기반, 미배포)**:
-  - `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 구조 검토 및 `fi-api` JWT 게이트웨이 기반 서버 참조 프록시([ai-disclosure-proxy.ts](supabase/functions/fi-api/ai-disclosure-proxy.ts))·클라이언트 모듈([fi-ai-disclosure-v73.js](scripts/fi-ai-disclosure-v73.js)) 구현.
-  - 기본 모델 `gemini-3.5-flash-lite` 고정(`gemini-3.1-flash-lite`는 2027-05-07 종료 예정·비교 평가 전용), Interactions API `v1` `response_format`·`store:false`·`thinking_level:"minimal"` 고정, 구형 모델·클라이언트 임의 텍스트 전송 차단(`CLIENT_TEXT_FORBIDDEN`).
-  - 인용 일치(`EXACT_MATCH`/`NORMALIZED_MATCH`)와 의미적 근거(`UNVERIFIED_REQUIRES_HUMAN_REVIEW`) 분리, 금액·단위·부호(`()`/`△`)·기간·연결/별도 5차원 Fail-Closed 검증, 공시 전체 범위/미분석 청크·누락 경고(`coverageManifest`) 강제, 월 3,000원 원자적 비용 예약·동시성·재시도·추론 토큰 정산, 모델/프롬프트/스키마/원문해시/계정 격리 캐시 및 Audit/FDD/Research 읽기 전용 후보 연계.
-  - 합성 Mock API·반례 테스트 스위트([ai-disclosure-v73.spec.js](tests/ai-disclosure-v73.spec.js)) 추가. 실제 Gemini 호출·Secrets·운영 DB·V72.2 디자인·기존 금융 엔진·PI/CPA 무변경.
+- **V73.0 AI Disclosure Intelligence Phase 1 최종 보완 및 V73.1 타당성 검토 (PR #45, 미배포)**:
+  - `PersistentBudgetStore` 다중 인스턴스 CAS 원자적 예약·정산·`UNSETTLED_LOCKED` 보존·실행 동결(`BUDGET_LEDGER_FROZEN`)·운영자 승인 증빙(`ApprovalProof`) 해제 및 `BUILD_LOCK` 기본 비활성화(운영 환경 AI 호출 0건) 보강.
+  - 전 재시도 사전 예약, 비청구 확인(`nonBilledConfirmed`) 없는 자동 재시도 금지, 실제 입력·출력·사고 토큰 과금 상한 검증, 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리.
+  - 서버 참조 코드 단위·동시성·실패 반례 테스트([ai-disclosure-server-unit-v73.spec.js](tests/ai-disclosure-server-unit-v73.spec.js)) 및 V73.1 공급자·과금 타당성 문서([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)) 추가.
+  - `gmlwo3349-bit/fi-dart-bridge` 읽기 전용 구조 검토, 기본 모델 `gemini-3.5-flash-lite` 고정(`3.1-flash-lite` 비교 전용·종료일 `2027-05-07`), 5차원 회계 Fail-Closed 검증, `coverageManifest` 누락 경고, 계정 격리 캐시 및 Audit/FDD/Research 읽기 전용 후보 연계 유지. 실제 API 호출·결제·Secrets·운영 DB·V72.2 디자인·금융 엔진·PI/CPA 무변경.
 - 합성 SEC·DART 및 FI-PI 해시, 영구현금흐름 가치평가와 보고서 대사 테스트 추가.
 - DART 결측·공백·불리언 연도를 null로 유지하고 연도가 누락된 공시 비교·분기 차감·TTM을 차단. 예상 실패 표시를 제거하고 경계값 회귀 테스트 추가.
 

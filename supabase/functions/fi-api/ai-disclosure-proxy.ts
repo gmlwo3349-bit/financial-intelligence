@@ -1,23 +1,38 @@
 /**
- * FI V73.0 — AI Disclosure Intelligence Server-Side Proxy (Reference Source — Phase 1)
+ * FI V73.0 — AI Disclosure Intelligence Server-Side Proxy (Reference Source — Phase 1 Hardened)
  *
  * IMPORTANT:
  * - REFERENCE SOURCE ONLY — NOT deployed to production Supabase Edge Functions or
  *   `gmlwo3349-bit/fi-dart-bridge` without explicit owner approval (Phase 2).
- * - Zero real Gemini API calls during Phase 1 / CI (uses injectable upstream + official-source adapters).
- * - Enforces server-side official disclosure retrieval ONLY: arbitrary client-supplied text is
- *   strictly rejected (`400 CLIENT_TEXT_FORBIDDEN`).
- * - Architecture (verified read-only against `gmlwo3349-bit/fi-dart-bridge/app.py`):
- *     Browser (Supabase User JWT) -> Supabase Edge Function `fi-api` (JWT/CORS/Budget/Cache/Verify)
- *       -> Server-to-Server `fi-dart-bridge` (`Bearer $FI_BRIDGE_TOKEN`, DART XML/ZIP) OR SEC EDGAR
- *       -> Gemini Interactions API v1 (`gemini-3.5-flash-lite`, Secret Manager `GEMINI_API_KEY`)
+ * - DEFAULT DISABLED (`AI_DISCLOSURE_BUILD_LOCK = 'LOCKED_PHASE_1_MOCK_ONLY'`):
+ *   Zero upstream official-filing fetches and zero Gemini API calls are permitted unless
+ *   explicitly unlocked with a valid owner `ApprovalProof`.
+ * - PERSISTENT MULTI-INSTANCE ATOMIC BUDGETING:
+ *   Uses pluggable `PersistentBudgetStore` (optimistic CAS / PostgreSQL `SELECT FOR UPDATE` contract).
+ *   Live mode strictly fails closed (`503 PERSISTENT_BUDGET_STORE_REQUIRED`) if given a non-persistent store.
+ * - RETRY & FREEZE SAFETY:
+ *   All allowed retry attempts are pre-reserved upfront. Automatic retry is strictly prohibited unless
+ *   upstream explicitly confirms `nonBilledConfirmed === true` with zero tokens. Missing usage,
+ *   ambiguous thought tokens, timeouts, or actual cost exceeding reservation/cap LOCK the unsettled
+ *   reservation (never released) and FREEZE the ledger until explicit operator reconciliation.
+ * - TRUST BOUNDARY:
+ *   `responseSha256` is unkeyed SHA-256 for corruption/local-storage tamper detection ONLY
+ *   (`provesServerAuthenticity: false`). Server authenticity relies strictly on TLS/HTTPS origin
+ *   and authenticated Supabase gateway verification.
  */
 
+export const AI_DISCLOSURE_BUILD_LOCK = Object.freeze({
+  defaultState: 'LOCKED_PHASE_1_MOCK_ONLY',
+  unlockRequiredValue: 'UNLOCKED_WITH_OWNER_APPROVAL',
+  liveCallsEnabledByDefault: false,
+});
+
 export const AI_DISCLOSURE_SPEC = Object.freeze({
-  version: '73.0.0',
-  adapterVersion: '73.0.0',
+  version: '73.0.1',
+  adapterVersion: '73.0.1',
   promptVersion: 'v73.0.0',
   schemaVersion: 'FI_AI_DISCLOSURE_V73_0',
+  buildLockDefault: AI_DISCLOSURE_BUILD_LOCK.defaultState,
   verificationMode: 'SYNTHETIC_MOCK_CONTRACT',
   liveEvaluationStatus: 'UNVERIFIED_PENDING_PHASE_3_APPROVAL',
   apiSurface: Object.freeze({
@@ -30,6 +45,12 @@ export const AI_DISCLOSURE_SPEC = Object.freeze({
     store: false,
     toolsEnabled: false,
     deprecatedParamsForbidden: Object.freeze(['temperature', 'top_p', 'top_k', 'response_mime_type']),
+  }),
+  integrityTrustBoundary: Object.freeze({
+    algorithm: 'UNKEYED_SHA256',
+    scope: 'CORRUPTION_AND_LOCAL_STORAGE_TAMPER_DETECTION_ONLY',
+    provesServerAuthenticity: false,
+    serverTrustBoundary: 'TLS_HTTPS_ORIGIN_AND_AUTHENTICATED_SUPABASE_GATEWAY_REQUIRED',
   }),
   models: Object.freeze({
     defaultModel: 'gemini-3.5-flash-lite',
@@ -61,16 +82,16 @@ export const AI_DISCLOSURE_SPEC = Object.freeze({
   }),
   budgetDefaults: Object.freeze({
     monthlyCapKrw: 3000,
-    fxKrwPerUsd: 1450, // conservative conversion ceiling
+    fxKrwPerUsd: 1450,
     softWarnRatio: 0.70,
     maxInputTokensPerRequest: 24_000,
     maxOutputTokensPerRequest: 4_096,
     maxThinkingTokensPerRequest: 1_024,
-    maxPerRequestCostUsd: 0.02,
+    maxPerRequestCostUsd: 0.04, // supports up to 2 pre-reserved worst-case attempts (<= ₩58)
     maxConcurrentPerUser: 1,
     maxDailyRequestsPerUser: 15,
-    maxTransientRetries: 1,
-    cacheTtlMs: 30 * 24 * 60 * 60 * 1000, // 30 days for immutable filings
+    maxTransientRetries: 0, // default 0; if >0, ALL retries pre-reserved & strictly non-billed only
+    cacheTtlMs: 30 * 24 * 60 * 60 * 1000,
   }),
   allowedDomains: Object.freeze([
     'ACCOUNTING_POLICY',
@@ -113,6 +134,15 @@ export type DisclosureDomain = (typeof AI_DISCLOSURE_SPEC.allowedDomains)[number
 export type DisclosureSource = 'DART' | 'SEC';
 export type FsDiv = 'CFS' | 'OFS';
 
+export interface ApprovalProof {
+  approvalId: string;
+  approvedBy: string;
+  approvedAt: string;
+  scope: 'TEST_MOCK_ONLY' | 'PHASE_2_LIVE_BRIDGE' | 'PHASE_3_BENCHMARK';
+  budgetCapKrw: number;
+  proofSha256: string;
+}
+
 export interface AiDisclosureEnv {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
@@ -120,15 +150,17 @@ export interface AiDisclosureEnv {
   GEMINI_API_KEY?: string;
   FI_BRIDGE_URL?: string;
   FI_BRIDGE_TOKEN?: string;
+  AI_DISCLOSURE_BUILD_LOCK?: string;
   AI_MONTHLY_CAP_KRW?: string;
   AI_FX_KRW_PER_USD?: string;
+  AI_MAX_TRANSIENT_RETRIES?: string;
 }
 
 export interface OfficialFilingChunk {
   chunkId: string;
   sectionTitle: string;
   noteNumber: string;
-  period: string; // e.g. "2025" or "2025-12-31"
+  period: string;
   fsDiv: FsDiv;
   currency: string;
   declaredUnit: string;
@@ -144,9 +176,9 @@ export interface UnanalyzedChunkInfo {
 
 export interface OfficialFilingBundle {
   source: DisclosureSource;
-  corpId: string; // DART corp_code (8 digits) or SEC CIK (10 digits)
+  corpId: string;
   corpName: string;
-  rceptNo: string; // DART 14 digits or SEC accessionNumber
+  rceptNo: string;
   fiscalYear: string;
   asOfDate: string;
   fsDiv: FsDiv;
@@ -199,6 +231,8 @@ export interface GeminiCallResult {
   status: number;
   output_text?: string;
   interaction_status?: 'completed' | 'incomplete' | 'failed';
+  /** Must be explicitly true ONLY when upstream confirms 0 tokens billed prior to execution. */
+  nonBilledConfirmed?: boolean;
   usage?: {
     input_tokens: number;
     output_tokens: number;
@@ -218,6 +252,9 @@ export interface AiDisclosureDeps {
   verifyAuth?: (req: Request, env: AiDisclosureEnv) => Promise<AuthResult>;
   officialFetcher: (req: DisclosureRequestPayload, env: AiDisclosureEnv) => Promise<OfficialFilingBundle>;
   geminiCaller: (req: GeminiCallInput, env: AiDisclosureEnv) => Promise<GeminiCallResult>;
+  approvalProof?: ApprovalProof | null;
+  liveMode?: boolean;
+  maxTransientRetries?: number;
   budgetLedger?: MonthlyBudgetLedger;
   cache?: AccountScopedDisclosureCache;
   now?: () => number;
@@ -264,6 +301,8 @@ const DART_RCP_RE = /^\d{14}$/;
 const SEC_CIK_RE = /^\d{1,10}$/;
 const SEC_ACCN_RE = /^\d{10}-\d{2}-\d{6}$/;
 const YEAR_RE = /^20\d{2}$/;
+const SHA256_RE = /^[a-f0-9]{64}$/;
+const ISO_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
 const INJECTION_PATTERNS: ReadonlyArray<{ id: string; re: RegExp }> = [
   { id: 'IGNORE_INSTRUCTIONS', re: /ignore\s+(all\s+)?(previous|prior|above)\s+instructions?/i },
@@ -429,6 +468,22 @@ export async function sha256Hex(raw: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export function verifyApprovalProof(proof: ApprovalProof | null | undefined, requireLiveScope = false): { ok: boolean; reason?: string } {
+  if (!proof || typeof proof !== 'object') return { ok: false, reason: 'APPROVAL_PROOF_MISSING' };
+  if (!String(proof.approvalId || '').trim()) return { ok: false, reason: 'APPROVAL_ID_MISSING' };
+  if (!String(proof.approvedBy || '').trim()) return { ok: false, reason: 'APPROVED_BY_MISSING' };
+  if (!ISO_TS_RE.test(String(proof.approvedAt || ''))) return { ok: false, reason: 'APPROVED_AT_INVALID' };
+  const allowedScopes = requireLiveScope
+    ? ['PHASE_2_LIVE_BRIDGE', 'PHASE_3_BENCHMARK']
+    : ['TEST_MOCK_ONLY', 'PHASE_2_LIVE_BRIDGE', 'PHASE_3_BENCHMARK'];
+  if (!allowedScopes.includes(proof.scope)) return { ok: false, reason: 'APPROVAL_SCOPE_INVALID' };
+  if (!Number.isFinite(proof.budgetCapKrw) || proof.budgetCapKrw <= 0 || proof.budgetCapKrw > 3000) {
+    return { ok: false, reason: 'APPROVAL_BUDGET_CAP_INVALID' };
+  }
+  if (!SHA256_RE.test(String(proof.proofSha256 || ''))) return { ok: false, reason: 'APPROVAL_PROOF_HASH_INVALID' };
+  return { ok: true };
+}
+
 export function normalizeWhitespace(s: string): string {
   return String(s ?? '')
     .replace(/\r\n?/g, '\n')
@@ -445,19 +500,12 @@ export function detectPromptInjectionSignals(text: string): string[] {
   return found;
 }
 
-/**
- * Parses an accounting figure string including negative notations:
- * `(12,500)`, `△12,500`, `▲12,500`, `-12,500`, `+12,500`, `12,500.45`.
- */
 export function parseAccountingNumber(rawText: string): { valid: boolean; sign: '+' | '-'; normalizedAbs: string; signedString: string } {
   const s = String(rawText ?? '').trim();
   if (!s) return { valid: false, sign: '+', normalizedAbs: '', signedString: '' };
 
   let sign: '+' | '-' = '+';
-  let body = s;
-
-  // Strip trailing unit tokens if model copied unit inside rawText
-  body = body.replace(/(조원|억원|백만원|천원|원|USD|%|배|주|건)\s*$/i, '').trim();
+  let body = s.replace(/(조원|억원|백만원|천원|원|USD|%|배|주|건)\s*$/i, '').trim();
 
   if (/^\(.+\)$/.test(body)) {
     sign = '-';
@@ -475,7 +523,6 @@ export function parseAccountingNumber(rawText: string): { valid: boolean; sign: 
     return { valid: false, sign: '+', normalizedAbs: '', signedString: '' };
   }
 
-  // Normalize leading/trailing insignificant zeros cleanly without float precision loss
   const [intRaw, decRaw = ''] = body.split('.');
   const intNorm = intRaw.replace(/^0+(?=\d)/, '');
   const decNorm = decRaw.replace(/0+$/, '');
@@ -509,7 +556,6 @@ export function validateDisclosureRequest(rawBody: unknown): { ok: true; payload
   }
   const obj = rawBody as Record<string, unknown>;
 
-  // Strictly block arbitrary client-supplied text, memos, CSVs, prompts, or API keys
   for (const key of Object.keys(obj)) {
     if (FORBIDDEN_CLIENT_FIELDS.has(key)) {
       return {
@@ -577,7 +623,6 @@ export function validateDisclosureRequest(rawBody: unknown): { ok: true; payload
     }
   }
 
-  // Model pinning: default gemini-3.5-flash-lite; 3.1-flash-lite only with explicit allowBenchmarkModel
   const requestedModel = String(obj.modelId || AI_DISCLOSURE_SPEC.models.defaultModel).trim();
   const allowBenchmarkModel = obj.allowBenchmarkModel === true;
   if (requestedModel !== AI_DISCLOSURE_SPEC.models.defaultModel) {
@@ -617,41 +662,378 @@ export function validateDisclosureRequest(rawBody: unknown): { ok: true; payload
   };
 }
 
+// ---------------------------------------------------------------------------
+// Persistent Multi-Instance Atomic Budget Store & Fail-Closed Freeze Controller
+// ---------------------------------------------------------------------------
 export interface BudgetReservation {
   reservationId: string;
   monthKey: string;
   userId: string;
   reservedUsd: number;
-  settled: boolean;
+  preReservedAttempts: number;
+  status: 'RESERVED' | 'SETTLED' | 'UNSETTLED_LOCKED';
+  freezeReason?: string;
+}
+
+export interface BudgetSnapshot {
+  storeKind: string;
+  isPersistent: boolean;
+  casVersion: number;
+  monthKey: string;
+  monthlyCapKrw: number;
+  monthlyCapUsd: number;
+  spentUsd: number;
+  spentKrw: number;
+  reservedUsd: number;
+  unsettledLockedUsd: number;
+  unsettledLockedIds: string[];
+  remainingKrw: number;
+  softWarnReached: boolean;
+  frozen: boolean;
+  freezeReason: string | null;
+  auditEventCount: number;
+}
+
+export interface PersistentBudgetStore {
+  readonly storeKind: string;
+  readonly isPersistent: boolean;
+  tryReserveAtomic(params: {
+    monthKey: string;
+    dayKey: string;
+    userId: string;
+    reserveUsd: number;
+    preReservedAttempts: number;
+    monthlyCapUsd: number;
+    monthlyCapKrw: number;
+    maxConcurrentPerUser: number;
+    maxDailyRequestsPerUser: number;
+    nowMs: number;
+  }): Promise<{ ok: true; reservation: BudgetReservation } | { ok: false; status: number; code: string; detail: string }>;
+  settleAtomic(params: {
+    reservationId: string;
+    actualUsd: number;
+    monthlyCapUsd: number;
+    outcome: 'SUCCESS' | 'FAILED_BILLED' | 'FAILED_UNBILLED';
+    nowMs: number;
+  }): Promise<{ ok: boolean; frozen?: boolean; freezeReason?: string }>;
+  freezeAndLockUnsettledAtomic(params: {
+    reservationId: string;
+    reason: string;
+    partialBilledUsd?: number;
+    nowMs: number;
+  }): Promise<void>;
+  reconcileAndUnfreezeAtomic(params: {
+    reservationId: string;
+    verifiedActualUsd: number;
+    approvalProof: ApprovalProof;
+    nowMs: number;
+  }): Promise<{ ok: boolean; code?: string; stillFrozen?: boolean }>;
+  snapshot(monthKey: string, monthlyCapKrw: number, fxKrwPerUsd: number): Promise<BudgetSnapshot>;
 }
 
 /**
- * Atomic Monthly Budget Reservation, Concurrency & Retry-Aware Settlement Ledger.
- * Prevents concurrent race conditions from exceeding the KRW 3,000 monthly ceiling.
+ * Reference multi-instance transactional CAS store.
+ * Multiple `MonthlyBudgetLedger` instances (simulating independent Edge Function / Cloud Run
+ * replicas) share one `TransactionalCasBudgetStore` with monotonic `casVersion` and atomic
+ * reserve / settle / unsettled-lock / freeze semantics.
+ *
+ * NOTE: In Phase 2 live deployment, replace with a PostgreSQL RPC (`SELECT ... FOR UPDATE`)
+ * implementing this exact `PersistentBudgetStore` interface.
  */
+export class TransactionalCasBudgetStore implements PersistentBudgetStore {
+  readonly storeKind: string;
+  readonly isPersistent: boolean;
+  private casVersion = 0;
+  private seq = 0;
+  private spentByMonth = new Map<string, number>();
+  private reservedByMonth = new Map<string, number>();
+  private unsettledLockedByMonth = new Map<string, number>();
+  private activePerUser = new Map<string, number>();
+  private dailyCountPerUser = new Map<string, number>();
+  private reservations = new Map<string, BudgetReservation>();
+  private frozenByMonth = new Map<string, string>();
+  private auditEvents: Array<Record<string, unknown>> = [];
+
+  constructor(opts?: { isPersistent?: boolean; storeKind?: string }) {
+    this.isPersistent = opts?.isPersistent ?? false;
+    this.storeKind = opts?.storeKind ?? (this.isPersistent ? 'SHARED_TRANSACTIONAL_CAS_SIMULATOR' : 'SINGLE_ISOLATE_EPHEMERAL_MEMORY');
+  }
+
+  async tryReserveAtomic(params: {
+    monthKey: string;
+    dayKey: string;
+    userId: string;
+    reserveUsd: number;
+    preReservedAttempts: number;
+    monthlyCapUsd: number;
+    monthlyCapKrw: number;
+    maxConcurrentPerUser: number;
+    maxDailyRequestsPerUser: number;
+    nowMs: number;
+  }): Promise<{ ok: true; reservation: BudgetReservation } | { ok: false; status: number; code: string; detail: string }> {
+    const freezeReason = this.frozenByMonth.get(params.monthKey);
+    if (freezeReason) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'BUDGET_LEDGER_FROZEN',
+        detail: `Execution frozen due to unsettled/over-cap event (${freezeReason}). Operator reconciliation required.`,
+      };
+    }
+
+    const active = this.activePerUser.get(params.userId) || 0;
+    if (active >= params.maxConcurrentPerUser) {
+      return {
+        ok: false,
+        status: 429,
+        code: 'CONCURRENT_REQUEST_LIMIT',
+        detail: `Max ${params.maxConcurrentPerUser} concurrent AI disclosure request(s) per user.`,
+      };
+    }
+
+    const daily = this.dailyCountPerUser.get(params.dayKey) || 0;
+    if (daily >= params.maxDailyRequestsPerUser) {
+      return {
+        ok: false,
+        status: 429,
+        code: 'DAILY_USER_QUOTA_EXCEEDED',
+        detail: `Daily quota (${params.maxDailyRequestsPerUser}/day) exceeded.`,
+      };
+    }
+
+    const spent = this.spentByMonth.get(params.monthKey) || 0;
+    const reserved = this.reservedByMonth.get(params.monthKey) || 0;
+    const unsettled = this.unsettledLockedByMonth.get(params.monthKey) || 0;
+    const totalCommitted = spent + reserved + unsettled + params.reserveUsd;
+    if (totalCommitted > params.monthlyCapUsd + 1e-12) {
+      return {
+        ok: false,
+        status: 429,
+        code: 'MONTHLY_BUDGET_EXCEEDED',
+        detail: `Monthly budget ceiling (KRW ${params.monthlyCapKrw}) reached across committed spend/reservations.`,
+      };
+    }
+
+    this.casVersion += 1;
+    const reservationId = `res_${++this.seq}_${params.nowMs}`;
+    const reservation: BudgetReservation = {
+      reservationId,
+      monthKey: params.monthKey,
+      userId: params.userId,
+      reservedUsd: params.reserveUsd,
+      preReservedAttempts: params.preReservedAttempts,
+      status: 'RESERVED',
+    };
+    this.reservedByMonth.set(params.monthKey, reserved + params.reserveUsd);
+    this.activePerUser.set(params.userId, active + 1);
+    this.dailyCountPerUser.set(params.dayKey, daily + 1);
+    this.reservations.set(reservationId, reservation);
+    this.auditEvents.push({
+      type: 'RESERVE',
+      casVersion: this.casVersion,
+      reservationId,
+      userId: params.userId,
+      monthKey: params.monthKey,
+      reservedUsd: params.reserveUsd,
+      preReservedAttempts: params.preReservedAttempts,
+      at: params.nowMs,
+    });
+    return { ok: true, reservation: { ...reservation } };
+  }
+
+  async settleAtomic(params: {
+    reservationId: string;
+    actualUsd: number;
+    monthlyCapUsd: number;
+    outcome: 'SUCCESS' | 'FAILED_BILLED' | 'FAILED_UNBILLED';
+    nowMs: number;
+  }): Promise<{ ok: boolean; frozen?: boolean; freezeReason?: string }> {
+    const res = this.reservations.get(params.reservationId);
+    if (!res || res.status !== 'RESERVED') return { ok: true };
+
+    const billed = Number.isFinite(params.actualUsd) && params.actualUsd >= 0 ? params.actualUsd : 0;
+    const currentSpent = this.spentByMonth.get(res.monthKey) || 0;
+    const currentUnsettled = this.unsettledLockedByMonth.get(res.monthKey) || 0;
+    const currentReserved = this.reservedByMonth.get(res.monthKey) || 0;
+    const otherReserved = Math.max(0, currentReserved - res.reservedUsd);
+
+    // If actual billed cost exceeded reservation OR breached monthly cap:
+    // Lock as UNSETTLED_LOCKED with max(reservedUsd, actualUsd) and FREEZE the month!
+    if (billed > res.reservedUsd + 1e-12 || currentSpent + otherReserved + currentUnsettled + billed > params.monthlyCapUsd + 1e-12) {
+      const reason = billed > res.reservedUsd + 1e-12 ? 'ACTUAL_COST_EXCEEDED_RESERVATION' : 'ACTUAL_COST_EXCEEDED_MONTHLY_CAP';
+      const lockedAmount = Math.max(res.reservedUsd, billed);
+      this.casVersion += 1;
+      res.status = 'UNSETTLED_LOCKED';
+      res.reservedUsd = lockedAmount;
+      res.freezeReason = reason;
+      this.reservedByMonth.set(res.monthKey, otherReserved);
+      this.unsettledLockedByMonth.set(res.monthKey, currentUnsettled + lockedAmount);
+      this.frozenByMonth.set(res.monthKey, reason);
+      const active = this.activePerUser.get(res.userId) || 0;
+      this.activePerUser.set(res.userId, Math.max(0, active - 1));
+      this.auditEvents.push({
+        type: 'FREEZE_ON_CAP_BREACH',
+        casVersion: this.casVersion,
+        reservationId: res.reservationId,
+        actualUsd: billed,
+        lockedAmount,
+        reason,
+        at: params.nowMs,
+      });
+      return { ok: false, frozen: true, freezeReason: reason };
+    }
+
+    this.casVersion += 1;
+    res.status = 'SETTLED';
+    this.reservedByMonth.set(res.monthKey, otherReserved);
+    this.spentByMonth.set(res.monthKey, currentSpent + billed);
+    const active = this.activePerUser.get(res.userId) || 0;
+    this.activePerUser.set(res.userId, Math.max(0, active - 1));
+    this.auditEvents.push({
+      type: 'SETTLE',
+      casVersion: this.casVersion,
+      reservationId: res.reservationId,
+      reservedUsd: res.reservedUsd,
+      actualUsd: billed,
+      outcome: params.outcome,
+      at: params.nowMs,
+    });
+    return { ok: true, frozen: false };
+  }
+
+  async freezeAndLockUnsettledAtomic(params: {
+    reservationId: string;
+    reason: string;
+    partialBilledUsd?: number;
+    nowMs: number;
+  }): Promise<void> {
+    const res = this.reservations.get(params.reservationId);
+    if (!res || res.status !== 'RESERVED') return;
+
+    this.casVersion += 1;
+    const currentReserved = this.reservedByMonth.get(res.monthKey) || 0;
+    const currentUnsettled = this.unsettledLockedByMonth.get(res.monthKey) || 0;
+    const lockUsd = Math.max(res.reservedUsd, params.partialBilledUsd || 0);
+
+    res.status = 'UNSETTLED_LOCKED';
+    res.reservedUsd = lockUsd;
+    res.freezeReason = params.reason;
+
+    // Move from active reservation into UNSETTLED_LOCKED — NEVER released back to available budget!
+    this.reservedByMonth.set(res.monthKey, Math.max(0, currentReserved - res.reservedUsd));
+    this.unsettledLockedByMonth.set(res.monthKey, currentUnsettled + lockUsd);
+    this.frozenByMonth.set(res.monthKey, params.reason);
+
+    const active = this.activePerUser.get(res.userId) || 0;
+    this.activePerUser.set(res.userId, Math.max(0, active - 1));
+
+    this.auditEvents.push({
+      type: 'FREEZE_UNSETTLED_LOCKED',
+      casVersion: this.casVersion,
+      reservationId: res.reservationId,
+      lockedUsd: lockUsd,
+      reason: params.reason,
+      at: params.nowMs,
+    });
+  }
+
+  async reconcileAndUnfreezeAtomic(params: {
+    reservationId: string;
+    verifiedActualUsd: number;
+    approvalProof: ApprovalProof;
+    nowMs: number;
+  }): Promise<{ ok: boolean; code?: string; stillFrozen?: boolean }> {
+    const proofCheck = verifyApprovalProof(params.approvalProof);
+    if (!proofCheck.ok) return { ok: false, code: proofCheck.reason || 'INVALID_APPROVAL_PROOF' };
+
+    const res = this.reservations.get(params.reservationId);
+    if (!res || res.status !== 'UNSETTLED_LOCKED') {
+      return { ok: false, code: 'UNSETTLED_RESERVATION_NOT_FOUND' };
+    }
+    if (!Number.isFinite(params.verifiedActualUsd) || params.verifiedActualUsd < 0) {
+      return { ok: false, code: 'INVALID_VERIFIED_ACTUAL_USD' };
+    }
+
+    this.casVersion += 1;
+    const currentUnsettled = this.unsettledLockedByMonth.get(res.monthKey) || 0;
+    const currentSpent = this.spentByMonth.get(res.monthKey) || 0;
+    this.unsettledLockedByMonth.set(res.monthKey, Math.max(0, currentUnsettled - res.reservedUsd));
+    this.spentByMonth.set(res.monthKey, currentSpent + params.verifiedActualUsd);
+    res.status = 'SETTLED';
+
+    const remainingUnsettled = [...this.reservations.values()].some(
+      (r) => r.monthKey === res.monthKey && r.status === 'UNSETTLED_LOCKED',
+    );
+    if (!remainingUnsettled) {
+      this.frozenByMonth.delete(res.monthKey);
+    }
+
+    this.auditEvents.push({
+      type: 'RECONCILE_UNFREEZE',
+      casVersion: this.casVersion,
+      reservationId: res.reservationId,
+      verifiedActualUsd: params.verifiedActualUsd,
+      approvalId: params.approvalProof.approvalId,
+      stillFrozen: remainingUnsettled,
+      at: params.nowMs,
+    });
+    return { ok: true, stillFrozen: remainingUnsettled };
+  }
+
+  async snapshot(monthKey: string, monthlyCapKrw: number, fxKrwPerUsd: number): Promise<BudgetSnapshot> {
+    const monthlyCapUsd = monthlyCapKrw / fxKrwPerUsd;
+    const spentUsd = this.spentByMonth.get(monthKey) || 0;
+    const reservedUsd = this.reservedByMonth.get(monthKey) || 0;
+    const unsettledLockedUsd = this.unsettledLockedByMonth.get(monthKey) || 0;
+    const unsettledLockedIds = [...this.reservations.values()]
+      .filter((r) => r.monthKey === monthKey && r.status === 'UNSETTLED_LOCKED')
+      .map((r) => r.reservationId);
+    const committedUsd = spentUsd + reservedUsd + unsettledLockedUsd;
+    const freezeReason = this.frozenByMonth.get(monthKey) || null;
+    return {
+      storeKind: this.storeKind,
+      isPersistent: this.isPersistent,
+      casVersion: this.casVersion,
+      monthKey,
+      monthlyCapKrw,
+      monthlyCapUsd: Number(monthlyCapUsd.toFixed(6)),
+      spentUsd: Number(spentUsd.toFixed(6)),
+      spentKrw: Number((spentUsd * fxKrwPerUsd).toFixed(2)),
+      reservedUsd: Number(reservedUsd.toFixed(6)),
+      unsettledLockedUsd: Number(unsettledLockedUsd.toFixed(6)),
+      unsettledLockedIds,
+      remainingKrw: Number(Math.max(0, monthlyCapKrw - committedUsd * fxKrwPerUsd).toFixed(2)),
+      softWarnReached: committedUsd / monthlyCapUsd >= AI_DISCLOSURE_SPEC.budgetDefaults.softWarnRatio,
+      frozen: Boolean(freezeReason),
+      freezeReason,
+      auditEventCount: this.auditEvents.length,
+    };
+  }
+}
+
 export class MonthlyBudgetLedger {
   private monthlyCapKrw: number;
   private fxKrwPerUsd: number;
   private maxConcurrentPerUser: number;
   private maxDailyRequestsPerUser: number;
-  private spentByMonth = new Map<string, number>();
-  private reservedByMonth = new Map<string, number>();
-  private activePerUser = new Map<string, number>();
-  private dailyCountPerUser = new Map<string, number>();
-  private reservations = new Map<string, BudgetReservation>();
-  private auditEvents: Array<Record<string, unknown>> = [];
-  private seq = 0;
+  private store: PersistentBudgetStore;
 
   constructor(opts?: {
     monthlyCapKrw?: number;
     fxKrwPerUsd?: number;
     maxConcurrentPerUser?: number;
     maxDailyRequestsPerUser?: number;
+    store?: PersistentBudgetStore;
   }) {
     this.monthlyCapKrw = opts?.monthlyCapKrw ?? AI_DISCLOSURE_SPEC.budgetDefaults.monthlyCapKrw;
     this.fxKrwPerUsd = opts?.fxKrwPerUsd ?? AI_DISCLOSURE_SPEC.budgetDefaults.fxKrwPerUsd;
     this.maxConcurrentPerUser = opts?.maxConcurrentPerUser ?? AI_DISCLOSURE_SPEC.budgetDefaults.maxConcurrentPerUser;
     this.maxDailyRequestsPerUser = opts?.maxDailyRequestsPerUser ?? AI_DISCLOSURE_SPEC.budgetDefaults.maxDailyRequestsPerUser;
+    this.store = opts?.store ?? new TransactionalCasBudgetStore({ isPersistent: false });
+  }
+
+  get isPersistent(): boolean {
+    return this.store.isPersistent;
   }
 
   get monthlyCapUsd(): number {
@@ -659,28 +1041,42 @@ export class MonthlyBudgetLedger {
   }
 
   private monthKey(nowMs: number): string {
-    return new Date(nowMs).toISOString().slice(0, 7); // YYYY-MM
+    return new Date(nowMs).toISOString().slice(0, 7);
   }
 
   private dayKey(userId: string, nowMs: number): string {
     return `${userId}:${new Date(nowMs).toISOString().slice(0, 10)}`;
   }
 
-  estimateWorstCaseUsd(modelId: string, estimatedInputTokens: number, maxOutputTokens: number, maxThinkingTokens: number): number {
+  estimateWorstCaseUsd(
+    modelId: string,
+    estimatedInputTokens: number,
+    maxOutputTokens: number,
+    maxThinkingTokens: number,
+    maxAttempts = 1,
+  ): number {
     const spec = AI_DISCLOSURE_SPEC.models.specs[modelId as keyof typeof AI_DISCLOSURE_SPEC.models.specs];
     if (!spec) throw new Error(`Unknown model spec: ${modelId}`);
     const billedOut = maxOutputTokens + maxThinkingTokens;
-    return (estimatedInputTokens / 1_000_000) * spec.pricePer1MInputUsd + (billedOut / 1_000_000) * spec.pricePer1MOutputUsd;
+    const singleAttemptUsd =
+      (estimatedInputTokens / 1_000_000) * spec.pricePer1MInputUsd +
+      (billedOut / 1_000_000) * spec.pricePer1MOutputUsd;
+    return singleAttemptUsd * Math.max(1, Math.floor(maxAttempts));
   }
 
-  calculateActualUsd(modelId: string, inputTokens: number, outputTokens: number, thoughtTokens = 0): number {
+  calculateActualUsd(modelId: string, inputTokens: number, outputTokens: number, thoughtTokens: number): number {
     const spec = AI_DISCLOSURE_SPEC.models.specs[modelId as keyof typeof AI_DISCLOSURE_SPEC.models.specs];
     if (!spec) throw new Error(`Unknown model spec: ${modelId}`);
     const billedOut = Math.max(0, outputTokens) + Math.max(0, thoughtTokens);
     return (Math.max(0, inputTokens) / 1_000_000) * spec.pricePer1MInputUsd + (billedOut / 1_000_000) * spec.pricePer1MOutputUsd;
   }
 
-  reserve(userId: string, reserveUsd: number, nowMs: number): { ok: true; reservation: BudgetReservation } | { ok: false; status: number; code: string; detail: string } {
+  async reserve(
+    userId: string,
+    reserveUsd: number,
+    nowMs: number,
+    preReservedAttempts = 1,
+  ): Promise<{ ok: true; reservation: BudgetReservation } | { ok: false; status: number; code: string; detail: string }> {
     if (!(reserveUsd > 0) || !Number.isFinite(reserveUsd)) {
       return { ok: false, status: 400, code: 'INVALID_COST_ESTIMATE', detail: 'Invalid cost estimate.' };
     }
@@ -689,115 +1085,110 @@ export class MonthlyBudgetLedger {
         ok: false,
         status: 413,
         code: 'PER_REQUEST_COST_CAP_EXCEEDED',
-        detail: `Estimated request cost $${reserveUsd.toFixed(5)} exceeds per-request cap $${AI_DISCLOSURE_SPEC.budgetDefaults.maxPerRequestCostUsd}.`,
+        detail: `Pre-reserved worst-case cost $${reserveUsd.toFixed(5)} (${preReservedAttempts} attempt(s)) exceeds per-request cap $${AI_DISCLOSURE_SPEC.budgetDefaults.maxPerRequestCostUsd}.`,
       };
     }
-
-    const active = this.activePerUser.get(userId) || 0;
-    if (active >= this.maxConcurrentPerUser) {
-      return {
-        ok: false,
-        status: 429,
-        code: 'CONCURRENT_REQUEST_LIMIT',
-        detail: `Max ${this.maxConcurrentPerUser} concurrent AI disclosure request(s) per user.`,
-      };
-    }
-
-    const dKey = this.dayKey(userId, nowMs);
-    const daily = this.dailyCountPerUser.get(dKey) || 0;
-    if (daily >= this.maxDailyRequestsPerUser) {
-      return {
-        ok: false,
-        status: 429,
-        code: 'DAILY_USER_QUOTA_EXCEEDED',
-        detail: `Daily quota (${this.maxDailyRequestsPerUser}/day) exceeded.`,
-      };
-    }
-
-    const mKey = this.monthKey(nowMs);
-    const spent = this.spentByMonth.get(mKey) || 0;
-    const reserved = this.reservedByMonth.get(mKey) || 0;
-    if (spent + reserved + reserveUsd > this.monthlyCapUsd) {
-      return {
-        ok: false,
-        status: 429,
-        code: 'MONTHLY_BUDGET_EXCEEDED',
-        detail: `Monthly budget ceiling (KRW ${this.monthlyCapKrw}) reached. Existing FI features remain unaffected.`,
-      };
-    }
-
-    // Atomic state update (single-turn synchronous JS/Deno isolate critical section)
-    const reservationId = `res_${++this.seq}_${nowMs}`;
-    const reservation: BudgetReservation = {
-      reservationId,
-      monthKey: mKey,
+    return this.store.tryReserveAtomic({
+      monthKey: this.monthKey(nowMs),
+      dayKey: this.dayKey(userId, nowMs),
       userId,
-      reservedUsd: reserveUsd,
-      settled: false,
-    };
-    this.reservedByMonth.set(mKey, reserved + reserveUsd);
-    this.activePerUser.set(userId, active + 1);
-    this.dailyCountPerUser.set(dKey, daily + 1);
-    this.reservations.set(reservationId, reservation);
-    this.auditEvents.push({ type: 'RESERVE', reservationId, userId, monthKey: mKey, reservedUsd: reserveUsd, at: nowMs });
-    return { ok: true, reservation };
-  }
-
-  settle(reservationId: string, actualUsd: number, outcome: 'SUCCESS' | 'FAILED_BILLED' | 'FAILED_UNBILLED', nowMs: number): void {
-    const res = this.reservations.get(reservationId);
-    if (!res || res.settled) return;
-    res.settled = true;
-
-    const currentReserved = this.reservedByMonth.get(res.monthKey) || 0;
-    this.reservedByMonth.set(res.monthKey, Math.max(0, currentReserved - res.reservedUsd));
-
-    const billed = Number.isFinite(actualUsd) && actualUsd >= 0 ? actualUsd : 0;
-    const currentSpent = this.spentByMonth.get(res.monthKey) || 0;
-    this.spentByMonth.set(res.monthKey, currentSpent + billed);
-
-    const active = this.activePerUser.get(res.userId) || 0;
-    this.activePerUser.set(res.userId, Math.max(0, active - 1));
-
-    this.auditEvents.push({
-      type: 'SETTLE',
-      reservationId,
-      userId: res.userId,
-      monthKey: res.monthKey,
-      reservedUsd: res.reservedUsd,
-      actualUsd: billed,
-      outcome,
-      at: nowMs,
+      reserveUsd,
+      preReservedAttempts,
+      monthlyCapUsd: this.monthlyCapUsd,
+      monthlyCapKrw: this.monthlyCapKrw,
+      maxConcurrentPerUser: this.maxConcurrentPerUser,
+      maxDailyRequestsPerUser: this.maxDailyRequestsPerUser,
+      nowMs,
     });
   }
 
-  snapshot(nowMs: number): {
-    monthKey: string;
-    monthlyCapKrw: number;
-    monthlyCapUsd: number;
-    spentUsd: number;
-    spentKrw: number;
-    reservedUsd: number;
-    remainingKrw: number;
-    softWarnReached: boolean;
-    auditEventCount: number;
-  } {
-    const mKey = this.monthKey(nowMs);
-    const spentUsd = this.spentByMonth.get(mKey) || 0;
-    const reservedUsd = this.reservedByMonth.get(mKey) || 0;
-    const spentKrw = spentUsd * this.fxKrwPerUsd;
-    const remainingKrw = Math.max(0, this.monthlyCapKrw - (spentUsd + reservedUsd) * this.fxKrwPerUsd);
-    return {
-      monthKey: mKey,
-      monthlyCapKrw: this.monthlyCapKrw,
-      monthlyCapUsd: Number(this.monthlyCapUsd.toFixed(6)),
-      spentUsd: Number(spentUsd.toFixed(6)),
-      spentKrw: Number(spentKrw.toFixed(2)),
-      reservedUsd: Number(reservedUsd.toFixed(6)),
-      remainingKrw: Number(remainingKrw.toFixed(2)),
-      softWarnReached: (spentUsd + reservedUsd) / this.monthlyCapUsd >= AI_DISCLOSURE_SPEC.budgetDefaults.softWarnRatio,
-      auditEventCount: this.auditEvents.length,
-    };
+  async settle(
+    reservationId: string,
+    actualUsd: number,
+    outcome: 'SUCCESS' | 'FAILED_BILLED' | 'FAILED_UNBILLED',
+    nowMs: number,
+  ): Promise<{ ok: boolean; frozen?: boolean; freezeReason?: string }> {
+    return this.store.settleAtomic({
+      reservationId,
+      actualUsd,
+      monthlyCapUsd: this.monthlyCapUsd,
+      outcome,
+      nowMs,
+    });
   }
+
+  async freezeAndLockUnsettled(reservationId: string, reason: string, nowMs: number, partialBilledUsd = 0): Promise<void> {
+    return this.store.freezeAndLockUnsettledAtomic({
+      reservationId,
+      reason,
+      partialBilledUsd,
+      nowMs,
+    });
+  }
+
+  async reconcileAndUnfreeze(
+    reservationId: string,
+    verifiedActualUsd: number,
+    approvalProof: ApprovalProof,
+    nowMs: number,
+  ): Promise<{ ok: boolean; code?: string; stillFrozen?: boolean }> {
+    return this.store.reconcileAndUnfreezeAtomic({
+      reservationId,
+      verifiedActualUsd,
+      approvalProof,
+      nowMs,
+    });
+  }
+
+  async snapshot(nowMs: number): Promise<BudgetSnapshot> {
+    return this.store.snapshot(this.monthKey(nowMs), this.monthlyCapKrw, this.fxKrwPerUsd);
+  }
+}
+
+/**
+ * Strictly extracts and validates actual input, output, and thinking tokens.
+ * Rejects missing usage or inconsistent totals so unaccounted thinking tokens can never slip through.
+ */
+export function extractVerifiedUsage(usage: GeminiCallResult['usage']): {
+  ok: true;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+} | { ok: false; reason: string } {
+  if (!usage || typeof usage !== 'object') {
+    return { ok: false, reason: 'USAGE_MISSING' };
+  }
+  const inTok = usage.input_tokens;
+  const outTok = usage.output_tokens;
+  if (!Number.isInteger(inTok) || inTok < 0 || !Number.isInteger(outTok) || outTok < 0) {
+    return { ok: false, reason: 'USAGE_TOKENS_INVALID' };
+  }
+
+  let thoughtTokens: number;
+  if (usage.thought_tokens !== undefined) {
+    if (!Number.isInteger(usage.thought_tokens) || usage.thought_tokens < 0) {
+      return { ok: false, reason: 'USAGE_THOUGHT_TOKENS_INVALID' };
+    }
+    thoughtTokens = usage.thought_tokens;
+    if (usage.total_tokens !== undefined) {
+      if (!Number.isInteger(usage.total_tokens) || usage.total_tokens < inTok + outTok + thoughtTokens) {
+        return { ok: false, reason: 'USAGE_TOTAL_INCONSISTENT' };
+      }
+      // If total_tokens still exceeds reported sum, treat excess as unaccounted thought/output tokens
+      const excess = usage.total_tokens - (inTok + outTok + thoughtTokens);
+      if (excess > 0) thoughtTokens += excess;
+    }
+  } else if (usage.total_tokens !== undefined) {
+    if (!Number.isInteger(usage.total_tokens) || usage.total_tokens < inTok + outTok) {
+      return { ok: false, reason: 'USAGE_TOTAL_INCONSISTENT' };
+    }
+    thoughtTokens = usage.total_tokens - (inTok + outTok);
+  } else {
+    // Neither explicit thought_tokens nor total_tokens provided -> ambiguous thinking token billing!
+    return { ok: false, reason: 'USAGE_THOUGHT_TOKENS_MISSING' };
+  }
+
+  return { ok: true, inputTokens: inTok, outputTokens: outTok, thoughtTokens };
 }
 
 export class AccountScopedDisclosureCache {
@@ -898,12 +1289,6 @@ export interface VerificationResult {
   };
 }
 
-/**
- * Dual-Layer Fail-Closed Verifier:
- * 1) Separates verbatim/normalized quote match from semantic support (never claims entailment).
- * 2) Verifies all 5 accounting dimensions: amount, unit, sign (incl. `()`/`△`), period, CFS/OFS.
- * 3) Quarantines any hallucinated figure, unanchored quote, mismatched metadata, or zero-citation claim.
- */
 export function verifyDisclosureExtraction(
   rawJsonText: string,
   bundle: OfficialFilingBundle,
@@ -939,7 +1324,6 @@ export function verifyDisclosureExtraction(
     };
   }
 
-  // Top-level schema & echo-lock verification
   const envCodes: string[] = [];
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) envCodes.push('INVALID_ROOT_OBJECT');
   if (parsed.schemaVersion !== AI_DISCLOSURE_SPEC.schemaVersion) envCodes.push('SCHEMA_VERSION_MISMATCH');
@@ -998,9 +1382,7 @@ export function verifyDisclosureExtraction(
 
     if (!allowedDomains.has(String(f.category || ''))) reasons.push('INVALID_CATEGORY');
     const chunk = chunkMap.get(String(f.chunkId || ''));
-    if (!chunk) {
-      reasons.push('UNKNOWN_CHUNK_ID');
-    }
+    if (!chunk) reasons.push('UNKNOWN_CHUNK_ID');
 
     const exactQuote = String(f.exactQuote || '').trim();
     let quoteMatch: 'EXACT_MATCH' | 'NORMALIZED_MATCH' | 'MISMATCH' = 'MISMATCH';
@@ -1016,22 +1398,14 @@ export function verifyDisclosureExtraction(
       }
     }
 
-    // Period & CFS/OFS & Currency checks
     const factPeriod = String(f.period || '').trim();
     if (chunk && factPeriod !== chunk.period && factPeriod !== bundle.fiscalYear && factPeriod !== bundle.asOfDate) {
       reasons.push('PERIOD_MISMATCH');
     }
-    if (chunk && f.fsDiv !== chunk.fsDiv) {
-      reasons.push('FS_DIV_MISMATCH');
-    }
-    if (f.fsDiv !== bundle.fsDiv) {
-      reasons.push('BUNDLE_FS_DIV_MISMATCH');
-    }
-    if (chunk && f.currency !== chunk.currency) {
-      reasons.push('CURRENCY_MISMATCH');
-    }
+    if (chunk && f.fsDiv !== chunk.fsDiv) reasons.push('FS_DIV_MISMATCH');
+    if (f.fsDiv !== bundle.fsDiv) reasons.push('BUNDLE_FS_DIV_MISMATCH');
+    if (chunk && f.currency !== chunk.currency) reasons.push('CURRENCY_MISMATCH');
 
-    // 5-Dimension Figure Verification (Amount, Unit, Sign, Period, Currency)
     const rawFigures = Array.isArray(f.figures) ? f.figures : [];
     const verifiedFigures: VerifiedFact['figures'] = [];
     for (const figRaw of rawFigures) {
@@ -1069,7 +1443,6 @@ export function verifyDisclosureExtraction(
         reasons.push('INVALID_UNIT');
         continue;
       }
-      // Unit must match either quote text or the official chunk's declared table unit
       const quoteHasUnit = exactQuote.includes(unit);
       const chunkUnitMatches = chunk ? chunk.declaredUnit === unit : false;
       if (!quoteHasUnit && !chunkUnitMatches) {
@@ -1124,7 +1497,6 @@ export function verifyDisclosureExtraction(
     });
   }
 
-  // Interpretations & Audit Risk Candidates: MUST reference >= 1 verified fact
   const rawInterps = Array.isArray(parsed.interpretations) ? parsed.interpretations : [];
   const verifiedInterpretations: Array<Record<string, unknown>> = [];
   for (const item of rawInterps) {
@@ -1174,7 +1546,6 @@ export function verifyDisclosureExtraction(
     });
   }
 
-  // YoY Changes Verification
   const rawYoy = Array.isArray(parsed.yoyChanges) ? parsed.yoyChanges : [];
   const verifiedYoyChanges: Array<Record<string, unknown>> = [];
   for (const [idx, item] of rawYoy.entries()) {
@@ -1183,9 +1554,7 @@ export function verifyDisclosureExtraction(
     const changeType = String(y.changeType || '');
     const reasons: string[] = [];
 
-    if (!bundle.priorFiling && changeType !== 'UNAVAILABLE_PRIOR_PERIOD') {
-      reasons.push('PRIOR_FILING_NOT_PROVIDED');
-    }
+    if (!bundle.priorFiling && changeType !== 'UNAVAILABLE_PRIOR_PERIOD') reasons.push('PRIOR_FILING_NOT_PROVIDED');
     if (bundle.priorFiling && (bundle.priorFiling.fsDiv !== bundle.fsDiv || bundle.priorFiling.currency !== bundle.currency)) {
       reasons.push('PRIOR_FILING_BASIS_MISMATCH');
     }
@@ -1193,14 +1562,10 @@ export function verifyDisclosureExtraction(
     const linked = Array.isArray(y.linkedFactIds)
       ? y.linkedFactIds.map((x) => String(x)).filter((id) => verifiedFactIds.has(id))
       : [];
-    if (changeType !== 'UNAVAILABLE_PRIOR_PERIOD' && linked.length === 0) {
-      reasons.push('YOY_NO_VERIFIED_CITATION');
-    }
+    if (changeType !== 'UNAVAILABLE_PRIOR_PERIOD' && linked.length === 0) reasons.push('YOY_NO_VERIFIED_CITATION');
     if (bundle.priorFiling && typeof y.priorQuote === 'string' && y.priorQuote.trim()) {
       const nPrior = normalizeWhitespace(y.priorQuote);
-      if (!priorChunkTexts.some((t) => t.includes(nPrior))) {
-        reasons.push('PRIOR_QUOTE_NOT_IN_OFFICIAL_SOURCE');
-      }
+      if (!priorChunkTexts.some((t) => t.includes(nPrior))) reasons.push('PRIOR_QUOTE_NOT_IN_OFFICIAL_SOURCE');
     }
 
     if (reasons.length > 0) {
@@ -1231,7 +1596,6 @@ export function verifyDisclosureExtraction(
       }))
     : [];
 
-  // Ensure every requested target section without verified facts is explicitly noted as missing/unverified
   const coveredCats = new Set(verifiedFacts.map((f) => f.category));
   const notedMissing = new Set(unverifiedOrMissing.map((u) => String(u.category || '')));
   for (const reqCat of expectedReq.targetSections) {
@@ -1244,8 +1608,6 @@ export function verifyDisclosureExtraction(
       });
     }
   }
-
-  const quoteGroundingRatePct = verifiedFacts.length > 0 ? 100 : 0;
 
   return {
     passedEnvelope: true,
@@ -1260,8 +1622,8 @@ export function verifyDisclosureExtraction(
       quarantinedFacts: quarantinedItems.filter((q) => q.itemType === 'FACT').length,
       verifiedInterpretations: verifiedInterpretations.length,
       quarantinedInterpretations: quarantinedItems.filter((q) => q.itemType === 'INTERPRETATION').length,
-      quoteGroundingRatePct,
-      numericPassThroughErrorCount: 0, // Fail-Closed guarantee: 0 unverified numbers pass
+      quoteGroundingRatePct: verifiedFacts.length > 0 ? 100 : 0,
+      numericPassThroughErrorCount: 0,
     },
   };
 }
@@ -1326,14 +1688,10 @@ export function buildPromptWithNonce(bundle: OfficialFilingBundle, req: Disclosu
     endTag,
   ].join('\n\n');
 
-  // Conservative token estimator (Korean/mixed financial text ~ 1.5 chars/token worst case)
   const estimatedInputTokens = Math.ceil((systemInstruction.length + userInput.length) / 1.5);
   return { systemInstruction, userInput, estimatedInputTokens, injectionSignals };
 }
 
-/**
- * Default Supabase JWT verification against auth/v1/user (used in live Edge Function).
- */
 export async function defaultVerifySupabaseJwt(req: Request, env: AiDisclosureEnv): Promise<AuthResult> {
   const auth = req.headers.get('authorization') || '';
   if (!auth.startsWith('Bearer ')) return { ok: false, error: 'MISSING_BEARER_TOKEN' };
@@ -1398,6 +1756,32 @@ export async function handleAiDisclosureProxy(
     return new Response(JSON.stringify({ error: 'METHOD_NOT_ALLOWED' }), { status: 405, headers });
   }
 
+  // 0) DEFAULT-DISABLED BUILD_LOCK + OWNER APPROVAL PROOF GATE (Before auth/fetch/Gemini)
+  const buildLockVal = (env.AI_DISCLOSURE_BUILD_LOCK || AI_DISCLOSURE_BUILD_LOCK.defaultState).trim();
+  const proofCheck = verifyApprovalProof(deps.approvalProof, Boolean(deps.liveMode));
+  if (buildLockVal !== AI_DISCLOSURE_BUILD_LOCK.unlockRequiredValue || !proofCheck.ok) {
+    return new Response(
+      JSON.stringify({
+        error: 'AI_DISCLOSURE_BUILD_LOCKED',
+        buildLockState: buildLockVal,
+        proofReason: proofCheck.ok ? 'BUILD_LOCK_NOT_UNLOCKED' : proofCheck.reason,
+        detail: 'AI Disclosure Intelligence is disabled by default (BUILD_LOCK). Owner approval proof required.',
+      }),
+      { status: 503, headers },
+    );
+  }
+
+  // Live mode strictly requires a persistent cross-instance budget store
+  if (deps.liveMode && !budgetLedger.isPersistent) {
+    return new Response(
+      JSON.stringify({
+        error: 'PERSISTENT_BUDGET_STORE_REQUIRED',
+        detail: 'Live execution requires a persistent multi-instance atomic budget store (ephemeral memory store rejected).',
+      }),
+      { status: 503, headers },
+    );
+  }
+
   // 1) Strict Authentication
   const verifyAuth = deps.verifyAuth || defaultVerifySupabaseJwt;
   const auth = await verifyAuth(req, env);
@@ -1416,7 +1800,7 @@ export async function handleAiDisclosureProxy(
     });
   }
 
-  // 2) Validate Request (strictly blocking client-supplied text & unsupported/deprecated models)
+  // 2) Validate Request (blocking client text & deprecated models)
   const rawBody = await req.json().catch(() => null);
   const bodyParams = rawBody && typeof rawBody === 'object' && 'params' in rawBody && (rawBody as Record<string, unknown>).path === '/api/ai/disclosure-analyze'
     ? (rawBody as Record<string, unknown>).params
@@ -1454,14 +1838,13 @@ export async function handleAiDisclosureProxy(
     );
   }
 
-  // Recompute official document hash over chunks if missing or verify provided hash
   const computedSourceHash = await sha256Hex(
     canonicalJson(bundle.analyzedChunks.map((c) => ({ id: c.chunkId, period: c.period, fsDiv: c.fsDiv, text: c.text }))),
   );
   const sourceDocumentSha256 = bundle.sourceDocumentSha256 || computedSourceHash;
   const priorDocumentSha256 = bundle.priorFiling?.sourceDocumentSha256 || null;
 
-  // 4) Account-Isolated Cache Key (invalidates on model / prompt / schema / docHash / priorHash / userId)
+  // 4) Account-Isolated Cache Key
   const cacheKey = await sha256Hex(
     canonicalJson({
       userId: auth.userId,
@@ -1482,18 +1865,17 @@ export async function handleAiDisclosureProxy(
 
   const cached = cache.get(cacheKey, now());
   if (cached) {
-    return new Response(JSON.stringify({ ...cached, cacheStatus: 'HIT', budget: budgetLedger.snapshot(now()) }), {
+    return new Response(JSON.stringify({ ...cached, cacheStatus: 'HIT', budget: await budgetLedger.snapshot(now()) }), {
       status: 200,
       headers,
     });
   }
 
-  // Coalesce concurrent identical in-flight requests for the same account+cacheKey
   const existingFlight = cache.getInFlight(cacheKey);
   if (existingFlight) {
     try {
       const shared = await existingFlight;
-      return new Response(JSON.stringify({ ...shared, cacheStatus: 'COALESCED_HIT', budget: budgetLedger.snapshot(now()) }), {
+      return new Response(JSON.stringify({ ...shared, cacheStatus: 'COALESCED_HIT', budget: await budgetLedger.snapshot(now()) }), {
         status: 200,
         headers,
       });
@@ -1518,18 +1900,26 @@ export async function handleAiDisclosureProxy(
     );
   }
 
-  // 6) Atomic Two-Phase Cost Reservation BEFORE Upstream Gemini Call
+  // 6) Atomic Pre-Reservation Covering ALL Allowed Attempts (1 + maxTransientRetries)
   const maxOut = AI_DISCLOSURE_SPEC.budgetDefaults.maxOutputTokensPerRequest;
   const maxThink = AI_DISCLOSURE_SPEC.budgetDefaults.maxThinkingTokensPerRequest;
-  const maxAttempts = 1 + AI_DISCLOSURE_SPEC.budgetDefaults.maxTransientRetries;
-  // Reserve worst-case single call (retries reuse or settle conservatively within cap)
-  const reserveUsd = budgetLedger.estimateWorstCaseUsd(modelId, promptPack.estimatedInputTokens, maxOut, maxThink);
-  const resAttempt = budgetLedger.reserve(auth.userId, reserveUsd, now());
+  const maxRetries = Math.max(
+    0,
+    Math.min(
+      1,
+      deps.maxTransientRetries ??
+        (env.AI_MAX_TRANSIENT_RETRIES !== undefined ? Number(env.AI_MAX_TRANSIENT_RETRIES) : AI_DISCLOSURE_SPEC.budgetDefaults.maxTransientRetries),
+    ),
+  );
+  const maxAttempts = 1 + maxRetries;
+  const reserveUsd = budgetLedger.estimateWorstCaseUsd(modelId, promptPack.estimatedInputTokens, maxOut, maxThink, maxAttempts);
+
+  const resAttempt = await budgetLedger.reserve(auth.userId, reserveUsd, now(), maxAttempts);
   if (!resAttempt.ok) {
-    return new Response(JSON.stringify({ error: resAttempt.code, detail: resAttempt.detail, budget: budgetLedger.snapshot(now()) }), {
-      status: resAttempt.status,
-      headers,
-    });
+    return new Response(
+      JSON.stringify({ error: resAttempt.code, detail: resAttempt.detail, budget: await budgetLedger.snapshot(now()) }),
+      { status: resAttempt.status, headers },
+    );
   }
 
   const reservation = resAttempt.reservation;
@@ -1541,6 +1931,7 @@ export async function handleAiDisclosureProxy(
     let totalThoughtTokens = 0;
     let attempts = 0;
     let lastResult: GeminiCallResult | null = null;
+    let finalized = false;
 
     const geminiReq: GeminiCallInput = {
       model: modelId,
@@ -1561,43 +1952,104 @@ export async function handleAiDisclosureProxy(
     try {
       for (let i = 0; i < maxAttempts; i++) {
         attempts += 1;
-        const r = await deps.geminiCaller(geminiReq, env);
+        let r: GeminiCallResult;
+        try {
+          r = await deps.geminiCaller(geminiReq, env);
+        } catch (transportErr) {
+          // Timeout or transport error -> billing state UNKNOWN -> NO RETRY, LOCK UNSETTLED & FREEZE!
+          await budgetLedger.freezeAndLockUnsettled(reservation.reservationId, 'UPSTREAM_TIMEOUT_OR_UNKNOWN_BILLING', now(), totalActualUsd);
+          finalized = true;
+          const err = new Error(transportErr instanceof Error ? transportErr.message : String(transportErr));
+          (err as Error & { httpStatus?: number; code?: string }).httpStatus = 504;
+          (err as Error & { httpStatus?: number; code?: string }).code = 'UPSTREAM_TIMEOUT_FROZEN';
+          throw err;
+        }
         lastResult = r;
-        const inTok = r.usage?.input_tokens || 0;
-        const outTok = r.usage?.output_tokens || 0;
-        const thinkTok = r.usage?.thought_tokens || 0;
-        totalInputTokens += inTok;
-        totalOutputTokens += outTok;
-        totalThoughtTokens += thinkTok;
-        totalActualUsd += budgetLedger.calculateActualUsd(modelId, inTok, outTok, thinkTok);
 
-        if (r.status === 200 && r.output_text) break;
+        if (r.status === 200 && r.output_text) {
+          const parsedUsage = extractVerifiedUsage(r.usage);
+          if (!parsedUsage.ok) {
+            // Missing or ambiguous token usage on billed response -> LOCK UNSETTLED & FREEZE!
+            await budgetLedger.freezeAndLockUnsettled(reservation.reservationId, parsedUsage.reason, now(), totalActualUsd);
+            finalized = true;
+            const err = new Error(`Billing safety freeze: ${parsedUsage.reason}`);
+            (err as Error & { httpStatus?: number; code?: string }).httpStatus = 503;
+            (err as Error & { httpStatus?: number; code?: string }).code = 'BUDGET_USAGE_MISSING_FROZEN';
+            throw err;
+          }
+          totalInputTokens += parsedUsage.inputTokens;
+          totalOutputTokens += parsedUsage.outputTokens;
+          totalThoughtTokens += parsedUsage.thoughtTokens;
+          totalActualUsd += budgetLedger.calculateActualUsd(
+            modelId,
+            parsedUsage.inputTokens,
+            parsedUsage.outputTokens,
+            parsedUsage.thoughtTokens,
+          );
+          break;
+        }
+
+        // Non-200 error path: ONLY allow automatic retry if upstream EXPLICITLY confirms non-billed (0 tokens)!
+        const confirmedZeroBilled =
+          r.nonBilledConfirmed === true &&
+          (r.usage === undefined ||
+            (r.usage.input_tokens === 0 && r.usage.output_tokens === 0 && (r.usage.thought_tokens || 0) === 0));
         const isTransient = r.status === 429 || r.status === 503;
-        if (!isTransient || i + 1 >= maxAttempts) break;
+
+        if (isTransient && confirmedZeroBilled && i + 1 < maxAttempts) {
+          continue;
+        }
+
+        if (confirmedZeroBilled) {
+          // Confirmed 0-cost failure -> safe to settle at totalActualUsd (0)
+          await budgetLedger.settle(reservation.reservationId, totalActualUsd, 'FAILED_UNBILLED', now());
+          finalized = true;
+          const err = new Error(r.error || `UPSTREAM_HTTP_${r.status}`);
+          (err as Error & { httpStatus?: number; code?: string }).httpStatus = r.status === 429 ? 429 : 503;
+          (err as Error & { httpStatus?: number; code?: string }).code = 'AI_SERVICE_UNAVAILABLE';
+          throw err;
+        }
+
+        // Non-confirmed billing on error -> NEVER auto-retry; lock unsettled reservation & FREEZE!
+        await budgetLedger.freezeAndLockUnsettled(reservation.reservationId, 'UNCONFIRMED_ERROR_BILLING', now(), totalActualUsd);
+        finalized = true;
+        const err = new Error(r.error || `UPSTREAM_HTTP_${r.status}_BILLING_UNCONFIRMED`);
+        (err as Error & { httpStatus?: number; code?: string }).httpStatus = 503;
+        (err as Error & { httpStatus?: number; code?: string }).code = 'UNCONFIRMED_BILLING_FROZEN';
+        throw err;
       }
 
       if (!lastResult || lastResult.status !== 200 || !lastResult.output_text) {
-        const outcome = totalActualUsd > 0 ? 'FAILED_BILLED' : 'FAILED_UNBILLED';
-        budgetLedger.settle(reservation.reservationId, totalActualUsd, outcome, now());
-        const err = new Error(lastResult?.error || `UPSTREAM_HTTP_${lastResult?.status || 502}`);
-        (err as Error & { httpStatus?: number; code?: string }).httpStatus = lastResult?.status === 429 ? 429 : 502;
-        (err as Error & { httpStatus?: number; code?: string }).code =
-          lastResult?.status === 503 ? 'AI_SERVICE_UNAVAILABLE' : 'UPSTREAM_GEMINI_ERROR';
+        await budgetLedger.freezeAndLockUnsettled(reservation.reservationId, 'EMPTY_UPSTREAM_RESPONSE', now(), totalActualUsd);
+        finalized = true;
+        const err = new Error('Upstream returned empty response.');
+        (err as Error & { httpStatus?: number; code?: string }).httpStatus = 502;
+        (err as Error & { httpStatus?: number; code?: string }).code = 'UPSTREAM_GEMINI_ERROR';
         throw err;
       }
 
       if (lastResult.interaction_status === 'incomplete') {
-        budgetLedger.settle(reservation.reservationId, totalActualUsd, 'FAILED_BILLED', now());
+        const settleRes = await budgetLedger.settle(reservation.reservationId, totalActualUsd, 'FAILED_BILLED', now());
+        finalized = true;
         const err = new Error('Model response truncated (incomplete) within max_output_tokens.');
-        (err as Error & { httpStatus?: number; code?: string }).httpStatus = 422;
-        (err as Error & { httpStatus?: number; code?: string }).code = 'TRUNCATED_OUTPUT_INCOMPLETE';
+        (err as Error & { httpStatus?: number; code?: string }).httpStatus = settleRes.frozen ? 503 : 422;
+        (err as Error & { httpStatus?: number; code?: string }).code = settleRes.frozen
+          ? 'BUDGET_CAP_BREACH_FROZEN'
+          : 'TRUNCATED_OUTPUT_INCOMPLETE';
         throw err;
       }
 
-      // 7) Deterministic Dual-Layer Fail-Closed Verification
-      const verification = verifyDisclosureExtraction(lastResult.output_text, bundle, payload);
-      budgetLedger.settle(reservation.reservationId, totalActualUsd, 'SUCCESS', now());
+      // Settle actual input + output + thought tokens and check for cap/reservation breach!
+      const settleRes = await budgetLedger.settle(reservation.reservationId, totalActualUsd, 'SUCCESS', now());
+      finalized = true;
+      if (!settleRes.ok || settleRes.frozen) {
+        const err = new Error(`Actual billed cost breached limit (${settleRes.freezeReason}); ledger frozen.`);
+        (err as Error & { httpStatus?: number; code?: string }).httpStatus = 503;
+        (err as Error & { httpStatus?: number; code?: string }).code = 'BUDGET_CAP_BREACH_FROZEN';
+        throw err;
+      }
 
+      const verification = verifyDisclosureExtraction(lastResult.output_text, bundle, payload);
       const coverageManifest = buildCoverageManifest(bundle);
       const officialSourceExcerpts = bundle.analyzedChunks.map((c) => ({
         chunkId: c.chunkId,
@@ -1615,6 +2067,7 @@ export async function handleAiDisclosureProxy(
         version: AI_DISCLOSURE_SPEC.version,
         verificationMode: AI_DISCLOSURE_SPEC.verificationMode,
         liveEvaluationStatus: AI_DISCLOSURE_SPEC.liveEvaluationStatus,
+        integrityMetadata: AI_DISCLOSURE_SPEC.integrityTrustBoundary,
         cacheKey,
         modelId,
         promptVersion: AI_DISCLOSURE_SPEC.promptVersion,
@@ -1641,6 +2094,7 @@ export async function handleAiDisclosureProxy(
           promptInjectionSignals: promptPack.injectionSignals,
           toolsDisabled: true,
           storeDisabled: true,
+          preReservedAttempts: maxAttempts,
         },
         usage: {
           attempts,
@@ -1660,7 +2114,9 @@ export async function handleAiDisclosureProxy(
       }
       return finalEnvelope;
     } catch (err) {
-      budgetLedger.settle(reservation.reservationId, totalActualUsd, totalActualUsd > 0 ? 'FAILED_BILLED' : 'FAILED_UNBILLED', now());
+      if (!finalized) {
+        await budgetLedger.freezeAndLockUnsettled(reservation.reservationId, 'UNHANDLED_EXECUTION_ERROR', now(), totalActualUsd);
+      }
       throw err;
     } finally {
       cache.clearInFlight(cacheKey);
@@ -1671,7 +2127,7 @@ export async function handleAiDisclosureProxy(
 
   try {
     const out = await flightPromise;
-    return new Response(JSON.stringify({ ...out, cacheStatus: 'MISS', budget: budgetLedger.snapshot(now()) }), {
+    return new Response(JSON.stringify({ ...out, cacheStatus: 'MISS', budget: await budgetLedger.snapshot(now()) }), {
       status: 200,
       headers,
     });
@@ -1681,7 +2137,7 @@ export async function handleAiDisclosureProxy(
       JSON.stringify({
         error: err.code || 'AI_DISCLOSURE_ERROR',
         detail: err.message,
-        budget: budgetLedger.snapshot(now()),
+        budget: await budgetLedger.snapshot(now()),
       }),
       { status: err.httpStatus || 502, headers },
     );

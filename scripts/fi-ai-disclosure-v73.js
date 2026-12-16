@@ -14,18 +14,31 @@
 (() => {
   'use strict';
 
-  const VERSION = '73.0.0';
-  const ADAPTER_VERSION = '73.0.0';
+  const VERSION = '73.0.1';
+  const ADAPTER_VERSION = '73.0.1';
   const PROMPT_VERSION = 'v73.0.0';
   const SCHEMA_VERSION = 'FI_AI_DISCLOSURE_V73_0';
   const MAX_CACHE_ENTRIES = 20;
   const MAX_CACHE_BYTES = 1_500_000;
+
+  const BUILD_LOCK = Object.freeze({
+    state: 'LOCKED_PHASE_1_MOCK_ONLY',
+    liveCallsEnabled: false,
+    reason: 'Phase 1 default-disabled production lock. Real Gemini / live bridge calls require Phase 2/3 owner approval.',
+  });
 
   const SPEC = Object.freeze({
     version: VERSION,
     adapterVersion: ADAPTER_VERSION,
     promptVersion: PROMPT_VERSION,
     schemaVersion: SCHEMA_VERSION,
+    buildLock: BUILD_LOCK,
+    integrityTrustBoundary: Object.freeze({
+      algorithm: 'UNKEYED_SHA256',
+      scope: 'CORRUPTION_AND_LOCAL_STORAGE_TAMPER_DETECTION_ONLY',
+      provesServerAuthenticity: false,
+      serverTrustBoundary: 'TLS_HTTPS_ORIGIN_AND_AUTHENTICATED_SUPABASE_GATEWAY_REQUIRED',
+    }),
     verificationMode: 'SYNTHETIC_MOCK_CONTRACT',
     liveEvaluationStatus: 'UNVERIFIED_PENDING_PHASE_3_APPROVAL',
     defaultModel: 'gemini-3.5-flash-lite',
@@ -374,8 +387,8 @@
       };
     }
 
-    // 1) SHA-256 Tamper Detection over Core Payload
-    let tamperStatus = 'UNVERIFIED_NO_SUBTLE';
+    // 1) Unkeyed SHA-256 Integrity Check (Corruption / Local-Storage Tamper Detection ONLY — NOT Server Authentication!)
+    let integrityStatus = 'UNVERIFIED_NO_SUBTLE';
     if (globalThis.crypto?.subtle) {
       const coreCopy = { ...envelope };
       const claimedHash = coreCopy.responseSha256;
@@ -385,11 +398,14 @@
       delete coreCopy.clientVerification;
       const computedHash = await sha256Hex(canonicalJson(coreCopy));
       if (!claimedHash || computedHash !== claimedHash) {
-        tamperStatus = 'TAMPERED_HASH_MISMATCH';
-        rejections.push({ itemType: 'ENVELOPE', id: 'responseSha256', codes: ['RESPONSE_TAMPERED'] });
+        integrityStatus = 'INTEGRITY_HASH_MISMATCH';
+        rejections.push({ itemType: 'ENVELOPE', id: 'responseSha256', codes: ['RESPONSE_INTEGRITY_MISMATCH'] });
         return {
           ok: false,
-          tamperStatus,
+          integrityStatus,
+          tamperStatus: 'TAMPERED_HASH_MISMATCH',
+          serverAuthenticityVerifiedByHash: false,
+          trustBoundary: SPEC.integrityTrustBoundary,
           rejections,
           verifiedFacts: [],
           verifiedInterpretations: [],
@@ -398,7 +414,7 @@
           coverageManifest: null,
         };
       }
-      tamperStatus = 'VERIFIED_SHA256';
+      integrityStatus = 'VERIFIED_UNKEYED_SHA256';
     }
 
     // 2) Mandatory Coverage Manifest Verification
@@ -415,7 +431,10 @@
       rejections.push({ itemType: 'ENVELOPE', id: 'coverageManifest', codes: ['COVERAGE_MANIFEST_MISSING'] });
       return {
         ok: false,
-        tamperStatus,
+        integrityStatus,
+        tamperStatus: integrityStatus === 'VERIFIED_UNKEYED_SHA256' ? 'VERIFIED_SHA256' : integrityStatus,
+        serverAuthenticityVerifiedByHash: false,
+        trustBoundary: SPEC.integrityTrustBoundary,
         rejections,
         verifiedFacts: [],
         verifiedInterpretations: [],
@@ -440,7 +459,10 @@
       rejections.push({ itemType: 'ENVELOPE', id: 'filingIdentity', codes: echoCodes });
       return {
         ok: false,
-        tamperStatus,
+        integrityStatus,
+        tamperStatus: integrityStatus === 'VERIFIED_UNKEYED_SHA256' ? 'VERIFIED_SHA256' : integrityStatus,
+        serverAuthenticityVerifiedByHash: false,
+        trustBoundary: SPEC.integrityTrustBoundary,
         rejections,
         verifiedFacts: [],
         verifiedInterpretations: [],
@@ -566,7 +588,10 @@
 
     return {
       ok: serverVer.passedEnvelope !== false,
-      tamperStatus,
+      integrityStatus,
+      tamperStatus: integrityStatus === 'VERIFIED_UNKEYED_SHA256' ? 'VERIFIED_SHA256' : integrityStatus,
+      serverAuthenticityVerifiedByHash: false,
+      trustBoundary: SPEC.integrityTrustBoundary,
       rejections: [...serverQuarantined, ...rejections],
       verifiedFacts,
       verifiedInterpretations,
@@ -621,6 +646,19 @@
   }
 
   async function analyzeDisclosure(input, options = {}) {
+    // 0) DEFAULT-DISABLED PRODUCTION BUILD_LOCK: Zero live network calls permitted in production
+    //    unless an explicit test mock `fetcher` is injected.
+    if (!BUILD_LOCK.liveCallsEnabled && typeof options.fetcher !== 'function') {
+      return {
+        ok: false,
+        status: 503,
+        code: 'AI_DISCLOSURE_LOCKED_DEFAULT_DISABLED',
+        buildLockState: BUILD_LOCK.state,
+        detail: '운영 환경 기본 비활성화(BUILD_LOCK): Phase 2/3 승인 전 외부 AI 호출이 차단되어 있습니다. 기존 FI 기능은 정상 작동합니다.',
+        degradedGracefully: true,
+      };
+    }
+
     let payload;
     try {
       payload = buildRequestPayload(input);
@@ -955,7 +993,7 @@
       `<span class="fi65-pill">실제 AI 정확도 평가: 미수행(Phase 3 대기)</span>` +
       `<span class="fi65-pill">모델: ${esc(result.envelope?.modelId || SPEC.defaultModel)}</span>` +
       `<span class="fi65-pill">캐시: ${esc(v.cacheStatus)}</span>` +
-      `<span class="fi65-pill">무결성: ${esc(v.tamperStatus)}</span>` +
+      `<span class="fi65-pill">무결성(비키 해시): ${esc(v.integrityStatus || v.tamperStatus)} · 서버 인증은 TLS/JWT 경계</span>` +
       `</div>` +
       `<div class="notice warn" data-fi73-coverage>` +
       `<strong>공시 분석 범위 (${esc(cov.analyzedChunkCount)}/${esc(cov.totalDocumentChunks)} 청크 · ${esc(cov.coverageRatioPct)}%)</strong> — ${esc(cov.omissionWarning)}` +
@@ -983,7 +1021,7 @@
       `<small class="muted">공식 공시 원문 서버 취득 전용 · 클라이언트 임의 텍스트 차단 · 월 3,000원 예산 상한 · 읽기 전용 후보 연계</small></div>` +
       `<div class="fi65-badges">` +
       `<span class="fi65-pill">기본 모델: ${esc(SPEC.defaultModel)}</span>` +
-      `<span class="fi65-pill fi65-pill-warn">실제 Gemini 호출 미활성</span>` +
+      `<span class="fi65-pill fi65-pill-warn">운영 기본 비활성화 (BUILD_LOCK · 외부 AI 호출 차단)</span>` +
       `</div>` +
       `</div>` +
       `<div class="fi65-grid fi73-form">` +
@@ -1056,6 +1094,7 @@
 
   window.fi73Disclosure = Object.freeze({
     SPEC,
+    BUILD_LOCK,
     buildRequestPayload,
     computeCacheKey,
     parseAccountingNumber,

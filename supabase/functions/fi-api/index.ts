@@ -27,6 +27,7 @@ import {
   SecTtlCache,
 } from './sec-edgar-proxy.ts';
 import {
+  AI_DISCLOSURE_BUILD_LOCK,
   AI_DISCLOSURE_SPEC,
   AiDisclosureDeps,
   AiDisclosureEnv,
@@ -179,11 +180,16 @@ export async function handleFiApiRequest(
     }
 
     if (AI_DISCLOSURE_ROUTES.has(routePath)) {
+      const buildLockState = (env.AI_DISCLOSURE_BUILD_LOCK || AI_DISCLOSURE_BUILD_LOCK.defaultState).trim();
+      const unlocked = buildLockState === AI_DISCLOSURE_BUILD_LOCK.unlockRequiredValue;
       if (routePath === '/api/ai/disclosure-status') {
         return new Response(
           JSON.stringify({
             ok: true,
-            configured: Boolean((env.GEMINI_API_KEY || '').trim() && deps?.aiDisclosureDeps),
+            enabled: false,
+            buildLockState,
+            liveCallsBlocked: !unlocked,
+            configured: Boolean(unlocked && (env.GEMINI_API_KEY || '').trim() && deps?.aiDisclosureDeps),
             defaultModel: AI_DISCLOSURE_SPEC.models.defaultModel,
             schemaVersion: AI_DISCLOSURE_SPEC.schemaVersion,
             promptVersion: AI_DISCLOSURE_SPEC.promptVersion,
@@ -194,11 +200,12 @@ export async function handleFiApiRequest(
           { status: 200, headers: corsHeaders(origin, env) },
         );
       }
-      if (!deps?.aiDisclosureDeps) {
+      if (!unlocked || !deps?.aiDisclosureDeps) {
         return new Response(
           JSON.stringify({
-            error: 'AI_DISCLOSURE_ADAPTER_UNCONFIGURED',
-            detail: 'Official filing adapter and Gemini handler are not configured in this environment.',
+            error: !unlocked ? 'AI_DISCLOSURE_BUILD_LOCKED' : 'AI_DISCLOSURE_ADAPTER_UNCONFIGURED',
+            buildLockState,
+            detail: 'AI Disclosure Intelligence is disabled by default until Phase 2/3 owner approval.',
           }),
           { status: 503, headers: corsHeaders(origin, env) },
         );
