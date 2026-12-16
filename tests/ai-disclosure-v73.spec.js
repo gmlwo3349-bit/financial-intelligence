@@ -556,7 +556,12 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
     expect(uiAudit.xssTriggered).toBe(false);
     expect(uiAudit.overflowPx).toBe(0);
 
-    // Verify existing FI core demo still works cleanly even after AI module load & error states
+    // Navigate back to overview & verify existing FI core demo still works cleanly even after AI module load & error states
+    await page.evaluate(() => {
+      document.querySelector('.sidebar .nav-item[data-target="overview"]')?.click();
+      const cp = document.getElementById('companyPanel');
+      if (cp) cp.hidden = false;
+    });
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     expect(errors).toEqual([]);
