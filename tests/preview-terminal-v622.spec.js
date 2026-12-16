@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
@@ -36,6 +37,7 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     const kr = page.getByRole('button', {name:'국내 · DART',exact:true});
     const us = page.getByRole('button', {name:'미국 · SEC',exact:true});
     await expect(kr).toHaveAttribute('aria-pressed','true');
+    await openCompanyLookup(page);
     await expect(page.locator('#query')).toBeVisible();
     await expect(page.locator('#fi70SecQuery')).toBeHidden();
     await us.click();
@@ -45,10 +47,12 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     await page.keyboard.press('Control+k');
     await expect(page.locator('#fi70SecQuery')).toBeFocused();
     await kr.click();
+    await openCompanyLookup(page);
     await expect(page.locator('#query')).toBeVisible();
     await us.click();
     await expect(page.locator('#fi70SecQuery')).toHaveValue('AAPL');
     await kr.click();
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .ov-stack')).toHaveAttribute('data-fi-preview-chart', 'donut');
     await expect(page.locator('#ovCharts svg').first()).toBeVisible();
@@ -79,6 +83,7 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     });
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('123,456 USD');
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).not.toContainText('억원');
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     for (const target of ['overview', 'statements', 'common', 'trend', 'quarter', 'compare', 'peers', 'deep', 'auditRisk', 'market', 'valuation', 'research', 'report', 'library']) {

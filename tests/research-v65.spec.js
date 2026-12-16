@@ -12,7 +12,7 @@ async function openApp(page) {
   await page.route('**/*.supabase.co/**', (route) => route.abort());
   await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
   await page.goto('/index.html', { waitUntil: 'load' });
-  await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+  await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 }
 
 function samsungPrimaryRows() {

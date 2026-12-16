@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 // All 214 static button IDs tracked in FI_V74_AGY.md Appendix B
@@ -97,9 +98,10 @@ const RESEARCH_TABS_25 = [
 
 test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company Overview', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/*.supabase.co/**', (route) => route.abort());
-    await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
-    await page.route('**/fonts.googleapis.com/**', (route) => route.abort());
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+    });
   });
 
   test('1. Ink Ledger Light/Dark tokens, zero external font/API requests, zero new storage keys & all 14 routes / 25 research tabs / 214 static buttons preserved', async ({ page }) => {
@@ -148,9 +150,9 @@ test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company O
     }, { ids: STATIC_BUTTON_IDS_214, rTabs: RESEARCH_TABS_25 });
 
     expect(lightCheck.theme).toBe('light');
-    expect(lightCheck.bg).toBe('#F5F7FB');
+    expect(lightCheck.bg).toBe('#F4F7FC');
     expect(lightCheck.surface).toBe('#FFFFFF');
-    expect(lightCheck.ink).toBe('#10182B');
+    expect(lightCheck.ink).toBe('#101B34');
     expect(lightCheck.accent).toBe('#2448CC');
     expect(lightCheck.accentSoft).toBe('#EAF0FF');
     expect(lightCheck.sidebarBg).toBe('rgb(255, 255, 255)');
@@ -179,9 +181,9 @@ test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company O
       };
     });
     expect(darkCheck.theme).toBe('dark');
-    expect(darkCheck.bg).toBe('#0D1424');
-    expect(darkCheck.surface).toBe('#121B2F');
-    expect(darkCheck.ink).toBe('#F2F5FC');
+    expect(darkCheck.bg).toBe('#0C1426');
+    expect(darkCheck.surface).toBe('#111D32');
+    expect(darkCheck.ink).toBe('#F3F6FF');
     expect(darkCheck.pressed).toBe('true');
     expect(darkCheck.storageKeys).toEqual([]);
 
@@ -274,6 +276,7 @@ test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company O
 
     // Session cache, chart reuse & partial updates telemetry
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="overview"]')?.click());
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.waitForTimeout(60);
     const telemetry = await page.evaluate(() => ({
@@ -343,5 +346,120 @@ test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company O
     expect(perf.clickP75).toBeLessThanOrEqual(100);
     expect(perf.tabP75).toBeLessThanOrEqual(150);
     expect(errors).toEqual([]);
+  });
+  test("handoff: same filing labels do not reuse stale amounts, exact raw row, gap and unit", async ({ page }) => {
+    await page.goto("/index.html");
+    const file = page.locator("#file");
+    const row = (name, id, value, prior, detail = "-") => ({ sj_div: "IS", account_nm: name, account_id: id, account_detail: detail, thstrm_amount: value, frmtrm_amount: prior, currency: "USD", bsns_year: "2025", reprt_code: "11011", fs_div: "CFS" });
+    const input = (op, prior) => ({ name: "검증용 기업", list: [row("매출액", "ifrs-full_Revenue", "100", "80"), row("영업이익", "wrong_Id", "999", "1", "세부"), row("영업이익", "dart_OperatingIncomeLoss", op, prior)] });
+    const upload = (v, prev) => file.setInputFiles({name:"fixture.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(input(v,prev)))});
+    await upload("20", "10");
+    await expect(page.locator("[data-fi74-kpi-row=op] .fi74-ledger-curr-val")).toHaveText("20");
+    await upload("30", "0");
+    await expect(page.locator("[data-fi74-kpi-row=op] .fi74-ledger-curr-val")).toHaveText("30");
+    await expect(page.locator("[data-fi74-kpi-row=op] .fi74-ledger-prev")).toHaveText("0");
+    await expect(page.locator("[data-fi74-kpi-row=net] svg path")).toHaveAttribute("d","");
+    await expect(page.locator("#fi74EvSub")).toContainText("USD");
+    const rawBtn = (page.viewportSize().width <= 760) ? "#fi74MobEvRawBtn" : "#fi74EvidencePrimaryBtn";
+    await page.locator(rawBtn).click();
+    await expect(page.locator("#raw .fi74-raw-highlight td").nth(1)).toHaveText("30");
+    await page.locator("#fi74ReturnBtn").click();
+    await expect(page.locator("[data-fi74-kpi-btn=op]")).toBeFocused();
+    await upload("", "0");
+    await expect(page.locator("[data-fi74-kpi-row=op] .fi74-ledger-curr-val")).toHaveText("—");
+    await expect(page.locator("[data-fi74-kpi-row=op] svg path")).toHaveAttribute("d","");
+  });
+
+  test("handoff: system theme cycles without writes and modal owns focus", async ({ page }) => {
+    await page.emulateMedia({colorScheme:"dark",reducedMotion:"reduce"});
+    await page.setViewportSize({width:1024,height:800});
+    await page.goto("/index.html");
+    await expect(page.locator("html")).toHaveAttribute("data-fi-theme","dark");
+    const theme=page.locator("#fi74ThemeToggle");
+    await theme.click(); await expect(page.locator("html")).toHaveAttribute("data-fi-theme","light");
+    await theme.click(); await expect(page.locator("html")).toHaveAttribute("data-fi-theme","dark");
+    await theme.click(); await page.emulateMedia({colorScheme:"light"});
+    await expect(page.locator("html")).toHaveAttribute("data-fi-theme","light");
+    const op=page.locator("[data-fi74-kpi-btn=op]"); await op.click();
+    await expect(page.getByRole("dialog",{name:"계정 근거"})).toBeVisible();
+    await expect(page.locator("#fi74EvClose")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator("#fi74EvLinks button").last()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(op).toBeFocused();
+    await expect(page.getByRole("dialog",{name:"계정 근거"})).toHaveCount(0);
+  });
+  test('handoff: ratios retain percent and source cells; duplicate accounts offer mapping, not a guessed row', async ({ page }) => {
+    await page.goto('/index.html');
+    const row = page.locator('#ovRatios tr[data-fi74-evidence-row="ratio:7"]');
+    await row.locator('xpath=ancestor::details').locator('summary').click();
+    await row.getByRole('button', { name: '영업현금흐름률' }).press('Enter');
+    await expect(row.locator('td').nth(2)).toHaveText('13.33%');
+    await expect(page.locator('#fi74EvAmount')).toHaveText('13.33%');
+    await expect(page.locator('#fi74EvFacts')).toContainText('영업활동현금흐름 ÷ 매출액');
+    await expect(row.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+    const r={sj_div:'IS',account_id:'dart_OperatingIncomeLoss',account_nm:'영업이익',thstrm_amount:'20',frmtrm_amount:'10',currency:'KRW',bsns_year:'2025',reprt_code:'11011',fs_div:'CFS'};
+    await page.locator('#file').setInputFiles({name:'duplicate.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([r,{...r}]))});
+    await expect(page.locator('#fi74EvFacts')).toContainText('동일 금액 중복');
+    const mobile=(page.viewportSize().width<=760);
+    const btn=page.locator(mobile?'#fi74MobEvRawBtn':'#fi74EvidencePrimaryBtn');
+    await expect(btn).toHaveText('계정 매핑 확인');
+    await btn.click();
+    await expect(page.locator('#fi74ReturnBar')).toBeVisible();
+    await expect(page.locator('#raw .fi74-raw-highlight')).toHaveCount(0);
+  });
+
+  test('final: 390×844 opens on four amounts, no duplicated KPI, and all lookup actions fit', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/index.html');
+    await expect(page.locator('#companyPanel')).toBeHidden();
+    await expect(page.locator('#companyToggle')).toHaveAttribute('aria-expanded','false');
+    await expect(page.locator('#fi59HeaderKpis')).toBeHidden();
+    await expect(page.locator('#fi74OvLedgerBody tr')).toHaveCount(4);
+    for(const theme of ['light','dark']){
+      await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
+      await expect(page.locator('html')).toHaveAttribute('data-fi-theme',theme);
+      const boxes=await page.locator('#fi74OvLedgerBody tr').evaluateAll(rows=>rows.map(r=>{
+        const {top,bottom}=r.getBoundingClientRect();
+        return {top,bottom};
+      }));
+      const navTop=(await page.locator('#fi59BottomNav').boundingBox()).y;
+      for(const r of boxes){ expect(r.top).toBeGreaterThan(0);expect(r.bottom).toBeLessThanOrEqual(navTop); }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+    }
+    await page.locator('#fi622CmdSearch').click();
+    await expect(page.locator('#query')).toBeFocused();
+    for(const width of [390,320]){
+      await page.setViewportSize({width,height:844});
+      const layout=await page.locator('#companyPanel').evaluate(panel=>{
+       const p=panel.getBoundingClientRect();
+       return ['demo','importBtn','exportBtn','libFavorite'].map(id=>{
+        const r=document.getElementById(id).getBoundingClientRect();return {left:r.left-p.left,right:p.right-r.right,height:r.height};
+       });
+      });
+      for(const r of layout){expect(r.left).toBeGreaterThanOrEqual(0);expect(r.right).toBeGreaterThanOrEqual(0);expect(r.height).toBeGreaterThanOrEqual(44);}
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fi622CmdSearch')).toBeFocused();
+    await expect(page.locator('#companyPanel')).toBeHidden();
+  });
+  test('final: account transition purges prior loaded evidence until its own input arrives', async ({ page }) => {
+    await page.goto('/index.html');
+    const imported = op => [{sj_div:'IS',account_id:'dart_OperatingIncomeLoss',account_nm:'영업이익',
+      thstrm_amount:String(op),frmtrm_amount:'10',currency:'USD',bsns_year:'2025',reprt_code:'11011',fs_div:'CFS'}];
+    const load = (op) => page.locator('#file').setInputFiles({name:'scope-test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported(op)))});
+    const switchScope = (id) => page.evaluate(scope => {
+      window.fi13Account=()=>scope;
+      document.getElementById('fiCloudAccount').textContent=scope;
+    }, id);
+    await switchScope('fixture-A');
+    await load(20);
+    await expect(page.locator('#fi74EvAmount')).toHaveText('20');
+    await switchScope('fixture-B');
+    await expect(page.locator('#fi74OverviewWorkspace')).toBeHidden();
+    expect(await page.evaluate(()=>window.fi74Shell.evidence.current())).toBeNull();
+    await load(30);
+    await expect(page.locator('#fi74OverviewWorkspace')).toBeVisible();
+    await expect(page.locator('#fi74EvAmount')).toHaveText('30');
   });
 });

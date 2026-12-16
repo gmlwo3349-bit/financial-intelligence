@@ -15,7 +15,7 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     });
 
     await page.goto('/index.html', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const headMeta = await page.evaluate(() => {
       const q = (sel, attr) => document.querySelector(sel)?.getAttribute(attr) || '';
@@ -115,7 +115,7 @@ test.describe('V62.2.1 Hotfix — iOS Home-Screen PWA Icons, Manifest & Mobile N
     });
 
     await page.goto('/index.html', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     for (const width of [430, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });

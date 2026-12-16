@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -276,6 +277,7 @@ test.describe('V62.3 Operational Assurance — Security, Isolated Integration, D
     });
     await page.goto(env.url);
     await expect(page.locator('#conn')).toHaveText('클라우드 · DART 연결');
+    await openCompanyLookup(page);
     await page.locator('#query').fill('삼성전자');
     await page.locator('#searchBtn').click();
     await page.locator('#results button').first().click();
@@ -437,6 +439,7 @@ test.describe('V62.3 Operational Assurance — Security, Isolated Integration, D
     await expect(page.locator('#conn')).toHaveText('클라우드 · DART 연결');
 
     // Valid DART search + financial load through /functions/v1/fi-api
+    await openCompanyLookup(page);
     await page.fill('#query', '삼성전자');
     await page.click('#searchBtn');
     await page.waitForSelector('#results button');
@@ -545,7 +548,7 @@ test.describe('V62.3 Operational Assurance — Security, Isolated Integration, D
     await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
 
     await page.goto('/index.html', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const perf = await page.evaluate(async () => {
       const navEntry = performance.getEntriesByType('navigation')[0];

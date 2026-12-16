@@ -7,21 +7,22 @@
 /* 1. Design Tokens — Light (Default) & Dark + Motion System */
 :root {
   /* Ink Ledger Light Tokens (FI_V74_Ink_Ledger.pdf + FI_V74_AGY.md §4) */
-  --fi74-bg: #F5F7FB;
+  --fi74-bg: #F4F7FC;
   --fi74-surface: #FFFFFF;
-  --fi74-surface-subtle: #F8FAFD;
+  --fi74-surface-subtle: #F6F8FD;
   --fi74-surface-hover: #F0F4FA;
-  --fi74-ink: #10182B;
-  --fi74-ink-muted: #4B5870;
+  --fi74-ink: #101B34;
+  --fi74-ink-muted: #4B5D7B;
   --fi74-ink-subtle: #64728A;
   --fi74-accent: #2448CC;
   --fi74-accent-hover: #1C3BB0;
   --fi74-accent-soft: #EAF0FF;
   --fi74-accent-text: #2448CC;
   --fi74-accent-fg: #FFFFFF;
-  --fi74-line: #CED6E3;
+  --fi74-line: #DCE3F0;
   --fi74-line-subtle: #E3E8F1;
   --fi74-focus: #2448CC;
+  --fi74-input-line: #7988A3;
 
   /* Semantic Status Tokens (WCAG AA 4.5:1+ contrast) */
   --fi74-warn: #8A4800;
@@ -39,7 +40,7 @@
 
   /* Chart & Visualization Tokens */
   --fi74-chart-primary: #2448CC;
-  --fi74-chart-secondary: #839BE5;
+  --fi74-chart-secondary: #6783C5;
   --fi74-chart-track: #E6ECF7;
   --fi74-chart-grid: #E3E8F1;
   --fi74-chart-axis: #5B6880;
@@ -59,7 +60,7 @@
   --fi74-sp-12: 48px;
   --fi74-radius: 8px;
   --fi74-radius-sm: 6px;
-  --fi74-radius-lg: 10px;
+  --fi74-radius-lg: 12px;
   --fi74-row-h: 44px;
   --fi74-topbar-h: 60px;
   --fi74-sidebar-w: 208px;
@@ -76,21 +77,22 @@
 
 html[data-fi-theme="dark"] {
   color-scheme: dark;
-  --fi74-bg: #0D1424;
-  --fi74-surface: #121B2F;
-  --fi74-surface-subtle: #17223B;
+  --fi74-bg: #0C1426;
+  --fi74-surface: #111D32;
+  --fi74-surface-subtle: #172742;
   --fi74-surface-hover: #1D2B4A;
-  --fi74-ink: #F2F5FC;
-  --fi74-ink-muted: #A4B5D1;
+  --fi74-ink: #F3F6FF;
+  --fi74-ink-muted: #AFBDDA;
   --fi74-ink-subtle: #7E92B5;
-  --fi74-accent: #3D63F2;
+  --fi74-accent: #315BDB;
   --fi74-accent-hover: #4F73FA;
-  --fi74-accent-soft: #1B2D58;
-  --fi74-accent-text: #8EB2FF;
+  --fi74-accent-soft: #1D3464;
+  --fi74-accent-text: #95B4FF;
   --fi74-accent-fg: #FFFFFF;
-  --fi74-line: #283859;
+  --fi74-line: #2C3D5B;
   --fi74-line-subtle: #1E2C47;
-  --fi74-focus: #8EB2FF;
+  --fi74-focus: #95B4FF;
+  --fi74-input-line: #8093B6;
 
   --fi74-warn: #FFD080;
   --fi74-warn-bg: rgba(255, 208, 128, 0.12);
@@ -106,7 +108,7 @@ html[data-fi-theme="dark"] {
   --fi74-sample-line: #2E4785;
 
   --fi74-chart-primary: #4E75FF;
-  --fi74-chart-secondary: #7E9BE8;
+  --fi74-chart-secondary: #6988D1;
   --fi74-chart-track: #1E2D4C;
   --fi74-chart-grid: #223252;
   --fi74-chart-axis: #99ACCB;
@@ -2106,5 +2108,65 @@ html[data-fi-theme="dark"] {
   .fi74-mobile-evidence,
   .fi74-sidebar-account {
     display: none !important;
+  }
+}
+
+/* Final Ink Ledger tokens and evidence accessibility; print remains untouched. */
+@media screen {
+  html[data-fi-theme="light"] { color-scheme: light; }
+  body input:not([type="checkbox"]):not([type="radio"]), body select, body textarea {
+    border-color: var(--fi74-input-line) !important;
+  }
+  #fi74EvidencePanel[hidden], #fi74MobileEvidenceInline[hidden] { display: none !important; }
+  #fi74OverviewWorkspace:not(.fi74-evidence-docked) { grid-template-columns: minmax(0, 1fr); }
+  #fi74EvidencePanel .fi74-ev-close { display: inline-flex !important; min-width: 44px; min-height: 44px; }
+  #fi74EvidencePanel[aria-modal="true"] { transition: transform 160ms var(--fi74-ease); }
+  .fi74-account-select {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    text-align: left;
+    color: var(--fi74-ink);
+    font: inherit;
+  }
+  .fi74-account-select[aria-pressed="true"] { color: var(--fi74-accent-text); background: var(--fi74-accent-soft); }
+  .fi74-account-select:focus-visible, #fi74EvidencePanel button:focus-visible {
+    outline: 2px solid var(--fi74-focus);
+    outline-offset: 2px;
+  }
+}
+@media screen and (min-width: 1280px) {
+  body[data-fi74-page="overview"] { --fi74-topbar-h: 70px; }
+  body[data-fi74-page="overview"] main { padding-inline: 32px !important; }
+  body.fi74-ev-drawer-open #fi74EvidencePanel {
+    position: fixed; top: 0; bottom: 0; right: 0; z-index: 60;
+    width: min(420px, 92vw); overflow-y: auto;
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  #fi74EvidencePanel[aria-modal="true"] { transition: none !important; }
+}
+
+@media screen {
+  /* The overview ledger and ratio table are the visible, accessible source of these values. */
+  body[data-fi74-page="overview"] #fi59HeaderKpis { display: none !important; }
+}
+@media screen and (max-width: 760px) {
+  #companyPanel[hidden] { display: none !important; }
+  #companyPanel .secondary-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible !important;
+  }
+  #companyPanel .secondary-actions > button {
+    min-height: 44px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
   }
 }

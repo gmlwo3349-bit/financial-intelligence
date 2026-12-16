@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -562,6 +563,7 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
       const cp = document.getElementById('companyPanel');
       if (cp) cp.hidden = false;
     });
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     expect(errors).toEqual([]);

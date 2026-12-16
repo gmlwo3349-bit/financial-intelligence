@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -47,6 +48,7 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
 
     // Type AAPL and press Enter (no manual loadTickerIndex!)
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
@@ -87,6 +89,7 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
       sec.mountPanel();
     });
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecSearchBtn').click();
@@ -153,6 +156,7 @@ test.describe('V70.2.2 SEC Search UI Fix — Auto Ticker Fetch, Enter Key, Loadi
 
     // Search by CIK for Microsoft
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('789019');
     await page.locator('#fi70SecSearchBtn').click();

@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Accessibility', () => {
@@ -11,7 +12,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const tokens = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
@@ -74,6 +75,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
         { code: '00164779', stock: '000660', name: 'SK하이닉스' },
       ]);
     });
+    await openCompanyLookup(page);
     await page.fill('#query', '삼성');
     await page.waitForSelector('#results button');
 
@@ -86,6 +88,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     expect(await page.locator('#results button').count()).toBe(0);
 
     // Escape closes open results; Ctrl+K focuses #query even after collapsing company panel
+    await openCompanyLookup(page);
     await page.fill('#query', 'SK');
     await page.waitForSelector('#results button');
     await page.press('#query', 'Escape');
@@ -104,7 +107,8 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.waitForTimeout(80);
 

@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observer Lifecycle & Report Integrity', () => {
@@ -17,7 +18,7 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     });
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     expect(failedAssets).toEqual([]);
     expect(jsErrors).toEqual([]);
@@ -62,9 +63,10 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     // Load synthetic company on overview page -> hidden panels (research, valuation, auditRisk) should be skipped
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.waitForTimeout(80);
 
@@ -117,7 +119,7 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     // Before entering research: research tab groups & WP selects are lazily deferred, activePageTargets is 0 on overview
     const beforeResearch = await page.evaluate(() => ({

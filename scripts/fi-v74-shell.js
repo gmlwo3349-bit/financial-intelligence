@@ -8,6 +8,15 @@
   'use strict';
 
   const byId = (id) => document.getElementById(id);
+  const setText = (el, value) => {
+    if (el && el.textContent !== value) el.textContent = value;
+  };
+  const setAttr = (el, key, value) => {
+    if (el && el.getAttribute(key) !== value) el.setAttribute(key, value);
+  };
+  const setHidden = (el, value) => {
+    if (el && el.hidden !== value) el.hidden = value;
+  };
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const createSvg = (tag, attrs = {}) => {
     const el = document.createElementNS(SVG_NS, tag);
@@ -29,7 +38,10 @@
     lastTabMs: 0,
   };
   const sessionCache = new Map();
-  const MAX_SESSION_CACHE = 24;
+  let cachedView = null;
+  let viewEpoch = 0;
+  const accountScope = () => window.fi13Account?.() ?? null;
+  let visibleScope = accountScope();
 
   function activePage() {
     return document.querySelector('.sidebar .nav-item[aria-current="page"]')?.dataset.target || 'overview';
@@ -89,28 +101,37 @@
   // 2. Light / Dark Theme Manager (In-Memory State — Zero New localStorage Keys)
   // --------------------------------------------------------------------------
   let currentTheme = 'light';
+  let themeMode = 'system';
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const themeBtn = document.createElement('button');
   themeBtn.type = 'button';
   themeBtn.id = 'fi74ThemeToggle';
   themeBtn.className = 'fi74-icon-btn';
+  const themeName = { system: '시스템 테마', dark: '다크 모드', light: '라이트 모드' };
+  const systemMode = () => systemTheme.matches ? 'dark' : 'light';
+  const nextTheme = () => themeMode === 'system' ? (systemTheme.matches ? 'light' : 'dark')
+    : themeMode === systemMode() ? 'system' : systemMode();
 
   function applyTheme(next) {
-    const mode = next === 'dark' ? 'dark' : 'light';
+    themeMode = Object.hasOwn(themeName, next) ? next : 'system';
+    const mode = themeMode === 'system' ? systemMode() : themeMode;
     currentTheme = mode;
     document.documentElement.dataset.fiTheme = mode;
+    document.documentElement.dataset.fiThemeMode = themeMode;
     themeBtn.setAttribute('aria-pressed', String(mode === 'dark'));
-    themeBtn.setAttribute('aria-label', mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환');
-    themeBtn.title = mode === 'dark' ? '라이트 모드' : '다크 모드';
+    const label = `현재 ${themeName[themeMode]} · ${themeName[nextTheme()]}로 전환`;
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
     themeBtn.innerHTML = iconMarkup(mode === 'dark' ? 'sun' : 'moon', 19);
   }
-
   themeBtn.addEventListener('click', () => {
     const t0 = performance.now();
     stats.themeSwitches++;
-    applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    applyTheme(nextTheme());
     stats.lastClickMs = Math.round((performance.now() - t0) * 100) / 100;
   });
-  applyTheme('light');
+  systemTheme.addEventListener('change', () => applyTheme(themeMode));
+  applyTheme('system');
 
   // --------------------------------------------------------------------------
   // 3. Topbar, Sidebar Utilities, Financial DD Shortcut & Mobile Bottom Nav
@@ -357,7 +378,7 @@
     drillOrigin = origin;
     const txt = byId('fi74ReturnText');
     if (txt) {
-      txt.innerHTML = `<strong>${escapeHtml(origin.label)}</strong> 근거 확인 중 · ${escapeHtml(origin.companyName)} (${escapeHtml(origin.metaText)})`;
+      txt.innerHTML = `<strong>${escapeHtml(origin.label)}</strong> 근거 확인 중 · ${escapeHtml(origin.companyName)} (${escapeHtml(origin.metaText)})${origin.noLink ? ' · 원자료 단일 행 미연결: 계정 매핑 및 검산을 확인하세요.' : ''}`;
     }
     returnBar.hidden = false;
   }
@@ -373,6 +394,11 @@
     const orig = drillOrigin;
     stats.returns++;
     clearReturnBar();
+    const filter = byId('filter');
+    if (orig.rawFilter && filter && filter.value === '' && orig.view === fi74OverviewView) {
+      filter.value = orig.rawFilter;
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     clickNav(orig.page || 'overview');
     requestAnimationFrame(() => {
       if (orig.page === 'overview' && orig.key) {
@@ -444,70 +470,118 @@
 
   let evOpener = null;
   let currentEvidence = null;
+  let evidenceDismissed = false;
+  const evidenceDock = matchMedia('(min-width: 1280px)');
+  const background = [];
+  const drawerOn = () => document.body.classList.contains('fi74-ev-drawer-open');
+
+  function syncEvidenceVisibility() {
+    const docked = evidenceDock.matches && activePage() === 'overview';
+    const show = !!currentEvidence && !evidenceDismissed && (docked || drawerOn());
+    setHidden(evPanel, !show);
+    if (evPanel.inert === show) evPanel.inert = !show;
+    byId('fi74OverviewWorkspace')?.classList.toggle('fi74-evidence-docked', show && docked && !drawerOn());
+    const inline = byId('fi74MobileEvidenceInline');
+    setHidden(inline, !currentEvidence || evidenceDismissed);
+  }
 
   function openEvidenceDrawer(opener) {
+    if (!currentEvidence || drawerOn()) return;
     evOpener = opener || document.activeElement;
+    evidenceDismissed = false;
     document.body.classList.add('fi74-ev-drawer-open');
-    evPanel.querySelector('#fi74EvClose')?.focus();
+    evPanel.setAttribute('role', 'dialog');
+    evPanel.setAttribute('aria-modal', 'true');
+    syncEvidenceVisibility();
+    for (let node = evPanel; node && node !== document.body; node = node.parentElement) {
+      for (const sibling of node.parentElement?.children ?? []) {
+        if (sibling === node || sibling === evBackdrop || !(sibling instanceof HTMLElement) || sibling.inert) continue;
+        background.push(sibling);
+        sibling.inert = true;
+      }
+    }
+    byId('fi74EvClose')?.focus();
   }
 
   function closeEvidenceDrawer(restoreFocus = false) {
-    if (!document.body.classList.contains('fi74-ev-drawer-open')) return;
+    if (!drawerOn()) return;
+    const opener = evOpener;
+    evOpener = null;
     document.body.classList.remove('fi74-ev-drawer-open');
-    if (restoreFocus && evOpener && typeof evOpener.focus === 'function') {
-      evOpener.focus();
-      evOpener = null;
-    }
+    evPanel.removeAttribute('role');
+    evPanel.removeAttribute('aria-modal');
+    for (const el of background.splice(0)) el.inert = false;
+    syncEvidenceVisibility();
+    if (restoreFocus && opener?.isConnected) opener.focus();
   }
 
+  function dismissEvidence() {
+    if (drawerOn()) return closeEvidenceDrawer(true);
+    const row = currentEvidence?.focusSelector;
+    evidenceDismissed = true;
+    syncEvidenceVisibility();
+    if (row) document.querySelector(row)?.focus();
+  }
+
+  evidenceDock.addEventListener('change', () => {
+    if (drawerOn()) closeEvidenceDrawer(true);
+    syncEvidenceVisibility();
+  });
+  evPanel.addEventListener('keydown', (e) => {
+    if (!drawerOn() || e.key !== 'Tab') return;
+    const items = [...evPanel.querySelectorAll('button:not([disabled]):not([hidden])')].filter(x => x.getClientRects().length);
+    if (!items.length) return;
+    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items.at(-1).focus(); }
+    if (!e.shiftKey && document.activeElement === items.at(-1)) { e.preventDefault(); items[0].focus(); }
+  });
   evBackdrop.addEventListener('click', () => closeEvidenceDrawer(true));
-  evPanel.querySelector('#fi74EvClose')?.addEventListener('click', () => closeEvidenceDrawer(true));
+  byId('fi74EvClose')?.addEventListener('click', dismissEvidence);
 
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   function drillToRawStatement(ev) {
-    if (!ev) return;
+    if (!ev?.rawRef) return drillToTarget(ev?.key?.startsWith('ratio:') ? 'ratios' : 'audit', ev);
     stats.drillDowns++;
+    const ref = ev.rawRef;
+    const view = fi74OverviewView;
     const origin = {
-      page: activePage(),
-      key: ev.key,
-      label: ev.title,
+      page: activePage(), key: ev.key, label: ev.title,
       companyName: byId('title')?.textContent?.trim() || '',
       metaText: byId('meta')?.textContent?.trim() || '',
-      scrollY: window.scrollY,
-      focusSelector: ev.focusSelector || null,
+      scrollY: window.scrollY, focusSelector: ev.focusSelector || null, view,
     };
     closeEvidenceDrawer(false);
     clickNav('statements');
     requestAnimationFrame(() => {
-      const targetTab = ev.sjDiv || 'IS';
-      const tabBtn = document.querySelector(`#tabs button[data-tab="${targetTab}"]`)
-        || (targetTab === 'IS' ? document.querySelector('#tabs button[data-tab="CIS"]') : null);
-      if (tabBtn) tabBtn.click();
-
-      const filterEl = byId('filter');
-      if (filterEl && filterEl.value) {
-        filterEl.value = '';
-        filterEl.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-
-      // Highlight matching raw account row (partial update, zero mutation of values)
-      let matchedRow = null;
-      const needle = (ev.accountName || ev.title || '').replace(/\s+/g, '');
-      if (needle) {
-        const rows = [...document.querySelectorAll('#raw tbody tr')];
-        matchedRow = rows.find((tr) => {
-          const cell = tr.cells[0]?.textContent?.replace(/\s+/g, '') || '';
-          return cell === needle || cell.includes(needle);
-        });
-        if (matchedRow) {
-          document.querySelectorAll('#raw tr.fi74-raw-highlight').forEach((r) => r.classList.remove('fi74-raw-highlight'));
-          matchedRow.classList.add('fi74-raw-highlight');
-          matchedRow.scrollIntoView({ behavior: 'auto', block: 'center' });
+      // A new filing may arrive before navigation has painted.
+      if (!view || view !== fi74OverviewView || ev.snapshot !== getCachedOverviewSnapshot().sig || activePage() !== 'statements') return;
+      const tabBtn = [...document.querySelectorAll('#tabs button[data-tab]')].find(btn => btn.dataset.tab === ref.div);
+      const candidates = view.data.filter(r => r.sj_div === ref.div);
+      const sameName = x => String(x ?? '').replace(/\s+/g, '') === String(ref.name).replace(/\s+/g, '');
+      const matches = candidates.flatMap((r, index) => {
+        const identity = ref.method.startsWith('표준 계정 ID') ? r.account_id === ref.id && sameName(r.account_nm)
+          : sameName(r.account_nm) && r.account_id === ref.id;
+        return identity && (!r.account_detail || r.account_detail === '-') && r.currency === ref.currency &&
+          num(r.thstrm_amount) === ref.amount ? [index] : [];
+      });
+      if (tabBtn && matches.length === 1) {
+        tabBtn.click();
+        const filter = byId('filter');
+        if (filter?.value) {
+          origin.rawFilter = filter.value;
+          filter.value = '';
+          filter.dispatchEvent(new Event('input', { bubbles: true }));
         }
-      }
+        const uiRows = [...document.querySelectorAll('#raw tbody tr')];
+        const row = uiRows.length === candidates.length ? uiRows[matches[0]] : null;
+        if (row && sameName(row.cells[0]?.textContent)) {
+          row.classList.add('fi74-raw-highlight');
+          row.scrollIntoView({ behavior: 'auto', block: 'center' });
+        } else origin.noLink = true;
+      } else origin.noLink = true;
+      if (origin.noLink) byId('audit')?.scrollIntoView({ block: 'start' });
       showReturnBar(origin);
       byId('fi74ReturnBtn')?.focus();
     });
@@ -525,11 +599,14 @@
       scrollY: window.scrollY,
       focusSelector: ev.focusSelector || null,
     };
+    const revision = fi74OverviewView;
+    const scope = accountScope();
     closeEvidenceDrawer(false);
-    if (kind === 'audit') {
+    if (kind === 'audit' || kind === 'ratios') {
       clickNav('statements');
       requestAnimationFrame(() => {
-        const auditBox = byId('audit');
+        if (revision !== fi74OverviewView || scope !== accountScope()) return;
+        const auditBox = byId(kind === 'ratios' ? 'details' : 'audit');
         auditBox?.scrollIntoView({ behavior: 'auto', block: 'start' });
         showReturnBar(origin);
         byId('fi74ReturnBtn')?.focus();
@@ -537,12 +614,14 @@
     } else if (kind === 'trend') {
       clickNav('trend');
       requestAnimationFrame(() => {
+        if (revision !== fi74OverviewView || scope !== accountScope()) return;
         showReturnBar(origin);
         byId('fi74ReturnBtn')?.focus();
       });
     } else if (kind === 'valuation') {
       clickNav('valuation');
       requestAnimationFrame(() => {
+        if (revision !== fi74OverviewView || scope !== accountScope()) return;
         showReturnBar(origin);
         byId('fi74ReturnBtn')?.focus();
       });
@@ -559,39 +638,43 @@
   function renderEvidencePanel(ev) {
     if (!ev) return;
     currentEvidence = ev;
+    syncEvidenceVisibility();
     stats.partialUpdates++;
 
-    byId('fi74EvKicker').textContent = ev.kicker || '계정 근거';
-    byId('fi74EvTitle').textContent = ev.title || '—';
-    byId('fi74EvSub').textContent = ev.subtitle || '—';
-    byId('fi74EvAmount').textContent = ev.rawAmount || '—';
-    byId('fi74EvSource').textContent = ev.sourceLine || '—';
+    setText(byId('fi74EvKicker'), ev.kicker || '계정 근거');
+    setText(byId('fi74EvTitle'), ev.title || '—');
+    setText(byId('fi74EvSub'), ev.subtitle || '—');
+    setText(byId('fi74EvAmount'), ev.rawAmount || '—');
+    setText(byId('fi74EvSource'), ev.sourceLine || '—');
 
     const factsEl = byId('fi74EvFacts');
-    factsEl.replaceChildren();
-    for (const [dtText, ddText] of (ev.facts || [])) {
-      if (!ddText) continue;
-      const row = document.createElement('div');
-      row.className = 'fi74-ev-fact-row';
-      const dt = document.createElement('dt');
-      dt.textContent = dtText;
-      const dd = document.createElement('dd');
-      dd.textContent = ddText;
-      row.append(dt, dd);
-      factsEl.appendChild(row);
-    }
+    const facts = (ev.facts || []).filter(([, value]) => value);
+    facts.forEach(([label, value], i) => {
+      let row = factsEl.children[i];
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'fi74-ev-fact-row';
+        row.append(document.createElement('dt'), document.createElement('dd'));
+        factsEl.appendChild(row);
+      }
+      setText(row.firstElementChild, label);
+      setText(row.lastElementChild, value);
+    });
+    while (factsEl.children.length > facts.length) factsEl.lastElementChild.remove();
 
     const ctaBtn = byId('fi74EvidencePrimaryBtn');
     if (ctaBtn) {
-      ctaBtn.textContent = ev.primaryLabel || '원자료 보기';
+      setText(ctaBtn, ev.rawRef ? '원자료 보기' : ev.primaryLabel === '계산 근거 보기' ? '계산 근거 보기' : '계정 매핑 확인');
     }
 
     // Mirror to Mobile inline card immediately (partial update)
     const mobTitle = byId('fi74MobEvTitle');
     const mobRaw = byId('fi74MobEvRaw');
-    if (mobTitle) mobTitle.textContent = ev.title || '—';
+    setText(mobTitle, ev.title || '—');
+    const mobBtn = byId('fi74MobEvRawBtn');
+    if (ctaBtn) setText(mobBtn, ctaBtn.textContent);
     if (mobRaw) {
-      mobRaw.textContent = `${ev.statementName || '공시 원자료'} · ${ev.rawAmount || '—'}${ev.currency ? ' ' + ev.currency : ''}`;
+      setText(mobRaw, `${ev.statementName || '공시 원자료'} · ${ev.rawAmount || '—'}${ev.currency ? ' ' + ev.currency : ''}`);
     }
   }
 
@@ -604,34 +687,26 @@
   const BS_KEYS = ['assets', 'liab', 'equity', 'ca', 'cl'];
   const BS_NAMES = { assets: '자산총계', liab: '부채총계', equity: '자본총계', ca: '유동자산', cl: '유동부채' };
 
-  function buildDataSignature() {
-    const title = byId('title')?.textContent?.trim() || '';
-    const meta = byId('meta')?.textContent?.trim() || '';
-    const source = byId('source')?.textContent?.trim() || '';
-    const dLen = typeof data !== 'undefined' && Array.isArray(data) ? data.length : 0;
-    const tLen = typeof trendRows !== 'undefined' && Array.isArray(trendRows) ? trendRows.length : 0;
-    const firstAmt = dLen ? String(data[0]?.thstrm_amount ?? '') : '';
-    return `${title}|${meta}|${source}|${dLen}|${tLen}|${firstAmt}`;
-  }
-
   function getCachedOverviewSnapshot() {
-    const sig = buildDataSignature();
-    if (sessionCache.has(sig)) {
+    const active = typeof fi74OverviewView !== 'undefined' ? fi74OverviewView : null;
+    const view = active?.account === accountScope() || active?.info.source === '가상 데이터' ? active : null;
+    if (view === cachedView && sessionCache.size) {
       stats.cacheHits++;
-      return sessionCache.get(sig);
+      return sessionCache.get('current');
     }
+    sessionCache.clear();
+    cachedView = view;
     stats.cacheMisses++;
-
+    const sig = ++viewEpoch;
     const valid = (v) => typeof v === 'number' && Number.isFinite(v);
     const nf = new Intl.NumberFormat('ko-KR');
-    const rowsData = typeof data !== 'undefined' && Array.isArray(data) ? data : [];
-    const inf = typeof info === 'object' && info ? info : {};
-    const z = typeof analyze === 'function' && rowsData.length ? analyze(rowsData) : null;
+    const inf = view?.info ?? {};
+    const z = view?.z ?? null;
     const cur = inf.currency || '';
     const usable = Boolean(z && !z.mixed && cur);
     const scale = cur === 'KRW' ? 1e8 : 1;
     const unit = cur === 'KRW' ? '억원' : cur || '통화 미확인';
-    const rawUnitLabel = cur === 'KRW' ? '원 단위' : cur ? `${cur} 원단위` : '단위 미확인';
+    const rawUnitLabel = cur === 'KRW' ? '원 단위 (KRW)' : cur || '통화 미확인';
     const yearNum = Number(inf.year);
     const yearOk = Number.isInteger(yearNum) && yearNum >= 1900;
     const currYearLabel = yearOk ? String(yearNum) : '당기';
@@ -643,29 +718,18 @@
     const fmtRaw = (x) => valid(x) ? nf.format(x) : '—';
     const fmtSigned = (v, d = 2) => !valid(v) ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-    // Multi-year trend points (zero imputation — keep null for missing years)
-    const trendOk = typeof ovMatch === 'function' && ovMatch() && Array.isArray(trendRows) && trendRows.length >= 2 && !byId('trendContent')?.hidden;
-    const seriesByKey = {};
-    for (const k of OV_KEYS) {
-      if (trendOk) {
-        seriesByKey[k] = trendRows.map((r) => ({
-          year: r.year,
-          val: usable && r.analysis && !r.analysis.mixed && r.currency === cur ? (r.analysis.a[k]?.v ?? null) : null,
-        }));
-      } else {
-        const prevPick = typeof pickFrom === 'function' ? pickFrom(rowsData, k, 'frmtrm_amount') : { v: null };
-        const currVal = usable ? (z.a[k]?.v ?? null) : null;
-        const prevVal = usable ? prevPick.v : null;
-        seriesByKey[k] = [
-          { year: prevYearLabel, val: prevVal },
-          { year: currYearLabel, val: currVal },
-        ];
-      }
-    }
+    // The parent view already validated currency, filing scope and periods.
+    const seriesByKey = Object.fromEntries(OV_KEYS.map(k => [k, (view?.rows ?? []).map(
+      r => ({ year: r.year, val: valid(r.vals[k]) ? r.vals[k] : null })
+    )]));
+    const direct = (r) => usable && valid(r.v) && r.n && !r.method?.includes('중복')
+      ? { id: r.id, name: r.n, amount: r.v, div: r.div, currency: cur, method: r.method } : null;
+    const period = `${currYearLabel}${yearOk ? '년' : ''} · ${inf.fs === 'CFS' ? '연결' : inf.fs === 'OFS' ? '별도' : '구분 미확인'}`;
+    const addBasis = facts => facts.push(['기간·구분', period]);
 
     const kpis = OV_KEYS.map((k) => {
       const rec = z?.a?.[k] || { v: null, n: '미확인', id: '', div: k === 'ocf' ? 'CF' : 'IS', method: '계정 없음' };
-      const prevRec = typeof pickFrom === 'function' ? pickFrom(rowsData, k, 'frmtrm_amount') : { v: null };
+      const prevRec = view?.priorRecord(k) ?? { v: null };
       const currVal = usable ? rec.v : null;
       const prevVal = usable ? prevRec.v : null;
       const delta = valid(currVal) && valid(prevVal) ? currVal - prevVal : null;
@@ -683,6 +747,7 @@
 
       const sjLabel = SJ_LABELS[rec.div] || rec.div || '재무제표';
       const facts = [];
+      addBasis(facts);
       if (rec.id) facts.push(['표준 계정 ID', rec.id]);
       if (rec.method && rec.method !== '계정 없음') facts.push(['매핑 방식', rec.method]);
       if (valid(prevVal)) facts.push([`${prevYearLabel}년 원자료`, `${fmtRaw(prevVal)} ${cur}`.trim()]);
@@ -708,6 +773,8 @@
           sjDiv: rec.div || (k === 'ocf' ? 'CF' : 'IS'),
           statementName: sjLabel,
           subtitle: `${sjLabel} / ${rawUnitLabel}`,
+          rawRef: direct(rec),
+          snapshot: sig,
           rawAmount: fmtRaw(currVal),
           currency: cur,
           sourceLine: `${cur || '통화 미확인'} · ${sourceText}`,
@@ -722,10 +789,11 @@
     const bsItems = {};
     for (const k of BS_KEYS) {
       const rec = z?.a?.[k] || { v: null, n: '미확인', id: '', div: 'BS', method: '계정 없음' };
-      const prevRec = typeof pickFrom === 'function' ? pickFrom(rowsData, k, 'frmtrm_amount') : { v: null };
+      const prevRec = view?.priorRecord(k) ?? { v: null };
       const currVal = usable ? rec.v : null;
       const prevVal = usable ? prevRec.v : null;
       const facts = [];
+      addBasis(facts);
       if (rec.id) facts.push(['표준 계정 ID', rec.id]);
       if (rec.method && rec.method !== '계정 없음') facts.push(['매핑 방식', rec.method]);
       if (valid(currVal)) facts.push(['요약 환산액', `${fmtScaled(currVal)}${unit}`]);
@@ -739,12 +807,14 @@
         sjDiv: 'BS',
         statementName: '재무상태표',
         subtitle: `재무상태표 / ${rawUnitLabel}`,
+        rawRef: direct(rec),
+        snapshot: sig,
         rawAmount: fmtRaw(currVal),
         currency: cur,
         sourceLine: `${cur || '통화 미확인'} · ${sourceText}`,
         facts,
         primaryLabel: '원자료 보기',
-        focusSelector: `#ovStructure .ov-table tbody tr[data-fi74-bs="${k}"]`,
+        focusSelector: `#ovStructure tr[data-fi74-evidence-row="bs:${k}"] button`,
       };
     }
 
@@ -767,7 +837,8 @@
         ['산식', m[2]],
         ...m[3].map((k) => [z.a[k]?.n || k, `${fmtRaw(z.a[k]?.v ?? null)} ${cur}`.trim()]),
       ];
-      if (m[4]) usedFacts.push(['비교 기준', m[4]]);
+      if (m[4]) usedFacts.push(['비교 기준', `${m[4]}${usable ? ' ' + cur : ''}`]);
+      if (!usable || !valid(m[1])) usedFacts.push(['미표시 사유', '계정·비교금액 또는 분모 조건을 확인하세요.']);
       return {
         key: `ratio:${idx}`,
         kicker: '비율 근거',
@@ -775,13 +846,14 @@
         accountName: z.a[m[3][0]]?.n || m[0],
         sjDiv: z.a[m[3][0]]?.div || 'IS',
         statementName: '계산 근거',
-        subtitle: `${m[2]} · ${currYearLabel}년`,
+        snapshot: sig,
+        subtitle: `${m[2]} · ${period} · %`,
         rawAmount: val,
         currency: '',
         sourceLine: `${sourceText} · 공시 원자료 기반 산출`,
         facts: usedFacts,
         primaryLabel: '계산 근거 보기',
-        focusSelector: `#ovRatios .ov-table tbody tr:nth-child(${idx + 1})`,
+        focusSelector: `#ovRatios tr[data-fi74-evidence-row="ratio:${idx}"] button`,
       };
     });
 
@@ -794,16 +866,14 @@
       cur,
       sourceText,
       isSample,
+      verifiedSource: inf.source === 'Open DART 실데이터' || inf.sourceSystem === 'SEC_EDGAR',
       kpis,
       bsItems,
       structureSummary,
       ratios,
     };
 
-    if (sessionCache.size >= MAX_SESSION_CACHE) {
-      sessionCache.delete(sessionCache.keys().next().value);
-    }
-    sessionCache.set(sig, snap);
+    sessionCache.set('current', snap);
     return snap;
   }
 
@@ -835,7 +905,7 @@
     entry.sig = sig;
 
     const known = vals.filter((v) => v !== null);
-    if (!known.length) {
+    if (known.length < 2) {
       entry.path.setAttribute('d', '');
       entry.dot.setAttribute('cx', '-10');
       return entry.svg;
@@ -964,7 +1034,6 @@
       const tr = document.createElement('tr');
       tr.className = 'fi74-ledger-row';
       tr.dataset.fi74KpiRow = k;
-      tr.setAttribute('aria-selected', 'false');
 
       const tdName = document.createElement('td');
       const btn = document.createElement('button');
@@ -972,6 +1041,7 @@
       btn.className = 'fi74-ledger-btn';
       btn.dataset.fi74KpiBtn = k;
       btn.textContent = OV_NAMES[k];
+      btn.setAttribute('aria-controls', 'fi74EvidencePanel');
       tdName.appendChild(btn);
 
       const tdSpark = document.createElement('td');
@@ -1045,7 +1115,7 @@
         const bsKey = BS_KEYS[idx];
         if (!bsKey) return;
         const t0 = performance.now();
-        selectOverviewItem(`bs:${bsKey}`, { openDrawer: window.innerWidth >= 761 && window.innerWidth < 1280, opener: tr });
+        selectOverviewItem(`bs:${bsKey}`, { openDrawer: window.innerWidth >= 761 && window.innerWidth < 1280, opener: tr.querySelector("button") });
         stats.lastClickMs = Math.round((performance.now() - t0) * 100) / 100;
       });
     }
@@ -1092,7 +1162,7 @@
       if (!tr) return;
       const idx = [...tr.parentElement.children].indexOf(tr);
       if (idx < 0) return;
-      selectOverviewItem(`ratio:${idx}`, { openDrawer: window.innerWidth >= 761 && window.innerWidth < 1280, opener: tr });
+      selectOverviewItem(`ratio:${idx}`, { openDrawer: window.innerWidth >= 761 && window.innerWidth < 1280, opener: tr.querySelector("button") });
     });
 
     // Clean up empty legacy .ov-two wrappers
@@ -1101,24 +1171,29 @@
     });
   }
 
-  function selectOverviewItem(key, { openDrawer = false, opener = null, focusRow = false } = {}) {
+  function selectOverviewItem(key, { openDrawer = false, opener = null, focusRow = false, snapshot = null } = {}) {
+    if (key !== selectedKey || openDrawer || opener) evidenceDismissed = false;
     selectedKey = key;
-    const snap = getCachedOverviewSnapshot();
+    const snap = snapshot || getCachedOverviewSnapshot();
 
     // Update row selection highlights cleanly (partial class updates only)
     document.querySelectorAll('#fi74OvLedgerBody tr[data-fi74-kpi-row]').forEach((tr) => {
       const on = tr.dataset.fi74KpiRow === key;
       tr.classList.toggle('is-selected', on);
-      tr.setAttribute('aria-selected', String(on));
+      setAttr(tr.querySelector('button'), 'aria-pressed', String(on));
     });
     document.querySelectorAll('#ovCharts .ov-chart').forEach((card, i) => {
       card.classList.toggle('is-selected', OV_KEYS[i] === key);
     });
     document.querySelectorAll('#ovStructure .ov-table tbody tr').forEach((tr, i) => {
-      tr.classList.toggle('is-selected', `bs:${BS_KEYS[i]}` === key);
+      const selected = `bs:${BS_KEYS[i]}` === key;
+      tr.classList.toggle('is-selected', selected);
+      setAttr(tr.querySelector('button'), 'aria-pressed', String(selected));
     });
     document.querySelectorAll('#ovRatios .ov-table tbody tr').forEach((tr, i) => {
-      tr.classList.toggle('is-selected', `ratio:${i}` === key);
+      const selected = `ratio:${i}` === key;
+      tr.classList.toggle('is-selected', selected);
+      setAttr(tr.querySelector('button'), 'aria-pressed', String(selected));
     });
 
     let ev = null;
@@ -1146,6 +1221,14 @@
     }
 
     const snap = getCachedOverviewSnapshot();
+    if (!cachedView) {
+      currentEvidence = null;
+      closeEvidenceDrawer(false);
+      syncEvidenceVisibility();
+      ovWorkspace.hidden = true;
+      return;
+    }
+    ovWorkspace.hidden = false;
     if (!force && !overviewDirty && snap.sig === lastRenderedSig) {
       return;
     }
@@ -1155,14 +1238,14 @@
     // Source badge semantic tone (NEVER use verified green for sample — FI_V74_AGY.md §3)
     const sourceBadge = byId('source');
     if (sourceBadge) {
-      sourceBadge.classList.toggle('fi74-source-verified', !snap.isSample && /DART|SEC/.test(snap.sourceText));
+      sourceBadge.classList.toggle('fi74-source-verified', !snap.isSample && snap.verifiedSource);
     }
 
     // Update table headers (partial textContent updates)
     const colPrev = byId('fi74ColPrev');
     const colCurr = byId('fi74ColCurr');
-    if (colPrev) colPrev.textContent = snap.prevYearLabel;
-    if (colCurr) colCurr.textContent = snap.currYearLabel;
+    setText(colPrev, snap.prevYearLabel);
+    setText(colCurr, snap.currYearLabel);
 
     // Update the 4 persistent KPI rows in place (zero row reconstruction)
     for (const item of snap.kpis) {
@@ -1173,49 +1256,63 @@
       if (sparkCell && sparkCell.firstElementChild !== sparkSvg) {
         sparkCell.replaceChildren(sparkSvg);
       }
-      tr.querySelector('.fi74-ledger-prev').textContent = item.prevDisplay;
-      tr.querySelector('.fi74-ledger-curr-val').textContent = item.currDisplay;
+      setText(tr.querySelector('.fi74-ledger-prev'), item.prevDisplay);
+      setText(tr.querySelector('.fi74-ledger-curr-val'), item.currDisplay);
       const subDelta = tr.querySelector('.fi74-ledger-curr-subdelta');
-      subDelta.textContent = item.deltaText;
-      subDelta.className = `fi74-ledger-curr-subdelta fi74-ledger-delta is-${item.tone}`;
+      setText(subDelta, item.deltaText);
+      setAttr(subDelta, 'class', `fi74-ledger-curr-subdelta fi74-ledger-delta is-${item.tone}`);
 
       const tdDelta = tr.querySelector('.fi74-ledger-delta.fi74-col-delta');
-      tdDelta.textContent = item.deltaText;
-      tdDelta.className = `fi74-ledger-delta fi74-col-delta is-${item.tone}`;
+      setText(tdDelta, item.deltaText);
+      setAttr(tdDelta, 'class', `fi74-ledger-delta fi74-col-delta is-${item.tone}`);
     }
 
     // Update Capital Structure Ink Ledger header & legend labels
     const structTotal = byId('fi74StructTotal');
-    if (structTotal) structTotal.textContent = snap.structureSummary.totalLabel;
+    setText(structTotal, snap.structureSummary.totalLabel);
 
     const legendSpans = document.querySelectorAll('#ovStructure .ov-legend > span');
     if (legendSpans.length === 2 && snap.structureSummary.liabLabel && snap.structureSummary.equityLabel) {
       const dot0 = legendSpans[0].querySelector('.ov-dot');
       const dot1 = legendSpans[1].querySelector('.ov-dot');
-      if (dot0) {
+      if (dot0 && legendSpans[0].textContent !== snap.structureSummary.liabLabel) {
         legendSpans[0].replaceChildren(dot0, document.createTextNode(snap.structureSummary.liabLabel));
       }
-      if (dot1) {
+      if (dot1 && legendSpans[1].textContent !== snap.structureSummary.equityLabel) {
         legendSpans[1].replaceChildren(dot1, document.createTextNode(snap.structureSummary.equityLabel));
       }
     }
 
-    // Tag BS table rows for keyboard/click inspection
-    document.querySelectorAll('#ovStructure .ov-table tbody tr').forEach((tr, i) => {
-      if (BS_KEYS[i]) tr.dataset.fi74Bs = BS_KEYS[i];
-    });
+    // Keep real table semantics and make account/ratio selection a native button.
+    for (const [section, keyAt] of [
+      ['ovStructure', i => BS_KEYS[i] ? `bs:${BS_KEYS[i]}` : null],
+      ['ovRatios', i => `ratio:${i}`],
+    ]) {
+      byId(section)?.querySelectorAll('.ov-table tbody tr').forEach((tr, i) => {
+        const key = keyAt(i), label = tr.cells[0];
+        if (!key || !label) return;
+        if (label.querySelector('button')) return;
+        tr.dataset.fi74EvidenceRow = key;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fi74-account-select';
+        button.setAttribute('aria-controls', 'fi74EvidencePanel');
+        button.textContent = label.textContent;
+        label.replaceChildren(button);
+      });
+    }
 
     // Update disclosure meta counts
     const ratioMeta = byId('fi74RatioMeta');
-    if (ratioMeta) ratioMeta.textContent = `${snap.ratios.length}개 지표`;
+    setText(ratioMeta, `${snap.ratios.length}개 지표`);
     const notesMeta = byId('fi74NotesMeta');
     if (notesMeta) {
       const nCount = document.querySelectorAll('#ovNotes .ov-note').length;
-      notesMeta.textContent = `${nCount}건`;
+      setText(notesMeta, `${nCount}건`);
     }
 
     // Bind selected evidence item
-    selectOverviewItem(selectedKey || 'op', { openDrawer: false });
+    if (selectedKey) selectOverviewItem(selectedKey, { openDrawer: false, snapshot: snap });
   }
 
   // --------------------------------------------------------------------------
@@ -1223,14 +1320,16 @@
   // --------------------------------------------------------------------------
   function syncPageVisibility() {
     const cur = activePage();
+    setAttr(document.body, 'data-fi74-page', cur);
     if (ovWorkspace) {
       ovWorkspace.hidden = cur !== 'overview';
     }
     if (cur === 'overview') {
-      if (overviewDirty) renderOverviewPartial(true);
+      if (overviewDirty || !cachedView) renderOverviewPartial(true);
     } else {
       closeEvidenceDrawer(false);
     }
+    syncEvidenceVisibility();
     // Keep FDD bar visible only when user navigated via FDD workflow; close on overview
     if (cur === 'overview' && !fddBar.hidden) setFddBar(false);
   }
@@ -1252,9 +1351,13 @@
   window.addEventListener('fi-company-changed', () => {
     clearReturnBar();
     closeEvidenceDrawer(false);
+    currentEvidence = null;
+    evidenceDismissed = false;
+    sessionCache.clear();
+    if (activePage() !== 'overview') syncEvidenceVisibility();
     selectedKey = 'op';
     overviewDirty = true;
-    queueMicrotask(() => renderOverviewPartial(true));
+    scheduleSync();
   });
 
   // Lightweight targeted observer for overview data & cloud status updates
@@ -1264,14 +1367,25 @@
     pendingSync = true;
     queueMicrotask(() => {
       pendingSync = false;
+      const scope = accountScope();
+      if (visibleScope !== scope) {
+        visibleScope = scope;
+        overviewDirty = true;
+        currentEvidence = null;
+        closeEvidenceDrawer(false);
+        clearReturnBar();
+        sessionCache.clear();
+        syncEvidenceVisibility();
+      }
       syncCloudAlertIndicators();
-      overviewDirty = true;
-      if (activePage() === 'overview') renderOverviewPartial(false);
+      if (cachedView !== fi74OverviewView) overviewDirty = true;
+      if (overviewDirty && activePage() === 'overview') renderOverviewPartial(false);
     });
   }
 
+  window.addEventListener('fi74-overview-ready', scheduleSync);
   const shellMo = new MutationObserver(scheduleSync);
-  ['ovKpis', 'ovStructure', 'ovCharts', 'fiCloudMode', 'fiCloudStatus', 'fiCloudConflict'].forEach((id) => {
+  ['fiCloudAccount', 'fiCloudMode', 'fiCloudStatus', 'fiCloudConflict'].forEach((id) => {
     const el = byId(id);
     if (!el) return;
     const opts = id === 'fiCloudConflict'
@@ -1287,9 +1401,9 @@
     enhanceNavIcons();
     enhanceMobileBottomNav();
     mountOverviewWorkspace();
+    if (matchMedia('(max-width: 760px)').matches && companyPanel && !companyPanel.hidden) companyToggle?.click();
     syncCloudAlertIndicators();
     syncPageVisibility();
-    renderOverviewPartial(true);
   }
 
   if (document.readyState === 'loading') {
@@ -1305,16 +1419,17 @@
     theme: {
       get: () => currentTheme,
       set: (mode) => applyTheme(mode),
-      toggle: () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark'),
+      toggle: () => applyTheme(nextTheme()),
     },
     evidence: {
       open: (ev, opener) => {
+        evidenceDismissed = false;
         renderEvidencePanel(ev);
         if (window.innerWidth < 1280 || activePage() !== 'overview') {
           openEvidenceDrawer(opener);
         }
       },
-      close: () => closeEvidenceDrawer(true),
+      close: () => dismissEvidence(),
       selectOverviewItem: (k) => selectOverviewItem(k),
       returnToOrigin,
       current: () => currentEvidence,
