@@ -1,0 +1,2110 @@
+/* ==========================================================================
+   FINANCIAL INTELLIGENCE V74.1 — Ink Ledger Design System & Application Shell
+   Presentation layer only. Preserves all engines, IDs, storage keys & V73 BUILD_LOCK.
+   Zero external font requests; system font stack with local Pretendard priority.
+   ========================================================================== */
+
+/* 1. Design Tokens — Light (Default) & Dark + Motion System */
+:root {
+  /* Ink Ledger Light Tokens (FI_V74_Ink_Ledger.pdf + FI_V74_AGY.md §4) */
+  --fi74-bg: #F5F7FB;
+  --fi74-surface: #FFFFFF;
+  --fi74-surface-subtle: #F8FAFD;
+  --fi74-surface-hover: #F0F4FA;
+  --fi74-ink: #10182B;
+  --fi74-ink-muted: #4B5870;
+  --fi74-ink-subtle: #64728A;
+  --fi74-accent: #2448CC;
+  --fi74-accent-hover: #1C3BB0;
+  --fi74-accent-soft: #EAF0FF;
+  --fi74-accent-text: #2448CC;
+  --fi74-accent-fg: #FFFFFF;
+  --fi74-line: #CED6E3;
+  --fi74-line-subtle: #E3E8F1;
+  --fi74-focus: #2448CC;
+
+  /* Semantic Status Tokens (WCAG AA 4.5:1+ contrast) */
+  --fi74-warn: #8A4800;
+  --fi74-warn-bg: #FFF7EB;
+  --fi74-warn-line: #F0CFA0;
+  --fi74-error: #A31932;
+  --fi74-error-bg: #FFF0F3;
+  --fi74-error-line: #F3BEC7;
+  --fi74-positive: #15623E;
+  --fi74-positive-bg: #ECF8F1;
+  --fi74-positive-line: #B5E2C8;
+  --fi74-sample-bg: #EAF0FF;
+  --fi74-sample-fg: #2448CC;
+  --fi74-sample-line: #C7D6FA;
+
+  /* Chart & Visualization Tokens */
+  --fi74-chart-primary: #2448CC;
+  --fi74-chart-secondary: #839BE5;
+  --fi74-chart-track: #E6ECF7;
+  --fi74-chart-grid: #E3E8F1;
+  --fi74-chart-axis: #5B6880;
+  --fi74-chart-neg: #A31932;
+
+  /* Typography */
+  --fi74-font-sans: "Pretendard", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  --fi74-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing & Layout Scale (4/8/12/16/24/32/48) */
+  --fi74-sp-1: 4px;
+  --fi74-sp-2: 8px;
+  --fi74-sp-3: 12px;
+  --fi74-sp-4: 16px;
+  --fi74-sp-6: 24px;
+  --fi74-sp-8: 32px;
+  --fi74-sp-12: 48px;
+  --fi74-radius: 8px;
+  --fi74-radius-sm: 6px;
+  --fi74-radius-lg: 10px;
+  --fi74-row-h: 44px;
+  --fi74-topbar-h: 60px;
+  --fi74-sidebar-w: 208px;
+  --fi74-evidence-w: 336px;
+  --fi74-bottom-h: 60px;
+  --fi74-shadow-sm: 0 1px 2px rgba(16, 24, 43, 0.04);
+  --fi74-shadow-md: 0 8px 24px rgba(16, 24, 43, 0.08);
+
+  /* Motion System (120–160ms GPU-only transitions) */
+  --fi74-dur-fast: 120ms;
+  --fi74-dur-base: 150ms;
+  --fi74-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html[data-fi-theme="dark"] {
+  color-scheme: dark;
+  --fi74-bg: #0D1424;
+  --fi74-surface: #121B2F;
+  --fi74-surface-subtle: #17223B;
+  --fi74-surface-hover: #1D2B4A;
+  --fi74-ink: #F2F5FC;
+  --fi74-ink-muted: #A4B5D1;
+  --fi74-ink-subtle: #7E92B5;
+  --fi74-accent: #3D63F2;
+  --fi74-accent-hover: #4F73FA;
+  --fi74-accent-soft: #1B2D58;
+  --fi74-accent-text: #8EB2FF;
+  --fi74-accent-fg: #FFFFFF;
+  --fi74-line: #283859;
+  --fi74-line-subtle: #1E2C47;
+  --fi74-focus: #8EB2FF;
+
+  --fi74-warn: #FFD080;
+  --fi74-warn-bg: rgba(255, 208, 128, 0.12);
+  --fi74-warn-line: rgba(255, 208, 128, 0.32);
+  --fi74-error: #FF9FAD;
+  --fi74-error-bg: rgba(255, 159, 173, 0.14);
+  --fi74-error-line: rgba(255, 159, 173, 0.34);
+  --fi74-positive: #74E0AE;
+  --fi74-positive-bg: rgba(116, 224, 174, 0.12);
+  --fi74-positive-line: rgba(116, 224, 174, 0.3);
+  --fi74-sample-bg: #1B2D58;
+  --fi74-sample-fg: #99BAFF;
+  --fi74-sample-line: #2E4785;
+
+  --fi74-chart-primary: #4E75FF;
+  --fi74-chart-secondary: #7E9BE8;
+  --fi74-chart-track: #1E2D4C;
+  --fi74-chart-grid: #223252;
+  --fi74-chart-axis: #99ACCB;
+  --fi74-chart-neg: #FF9FAD;
+
+  --fi74-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --fi74-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+@media screen {
+  /* 2. Global Base & Typography */
+  html, body {
+    background: var(--fi74-bg) !important;
+    color: var(--fi74-ink) !important;
+    font-family: var(--fi74-font-sans) !important;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Restore Ink Ledger 8px radius cleanly over legacy square-ui reset */
+  html body .panel,
+  html body .company-context,
+  html body .company-panel,
+  html body .fi-cloud-panel,
+  html body .fi74-card,
+  html body .fi74-evidence-panel,
+  html body .fi74-mobile-evidence,
+  html body .fi74-return-bar,
+  html body .fi74-fdd-bar,
+  html body .tablewrap,
+  html body .f13-scroll,
+  html body .notice,
+  html body details,
+  html body .fi62-card,
+  html body #fi13Panel .f13-block {
+    border-radius: var(--fi74-radius) !important;
+  }
+
+  html body button,
+  html body input,
+  html body select,
+  html body textarea,
+  html body .badge,
+  html body .fi59-pill {
+    border-radius: var(--fi74-radius) !important;
+  }
+
+  /* Accessible 2px focus ring with 2px offset (FI_V74_AGY.md §4) */
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--fi74-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* Motion utilities */
+  .fi74-motion-fade {
+    animation: fi74FadeIn var(--fi74-dur-fast) var(--fi74-ease) both;
+  }
+  @keyframes fi74FadeIn {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fi74-sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  /* 3. Application Shell — White Sidebar (208px) + Slim 60px Topbar */
+  body .sidebar {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink) !important;
+    border-right: 1px solid var(--fi74-line-subtle) !important;
+    border-color: var(--fi74-line-subtle) !important;
+    box-shadow: none !important;
+  }
+
+  body .sidebar .brand {
+    background: var(--fi74-surface) !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    gap: 10px !important;
+  }
+
+  body .sidebar .brand-mark {
+    width: 30px !important;
+    height: 30px !important;
+    flex: 0 0 30px !important;
+    background: var(--fi74-accent-soft) !important;
+    color: var(--fi74-accent-text) !important;
+    border: 1px solid var(--fi74-sample-line) !important;
+    border-radius: 7px !important;
+    display: grid;
+    place-items: center;
+  }
+
+  body .sidebar .brand-mark svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  body .sidebar .brand strong {
+    color: var(--fi74-ink) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1.2 !important;
+  }
+
+  body .sidebar .nav-caption {
+    display: none !important;
+  }
+
+  body .sidebar nav {
+    background: transparent !important;
+    border-top: 0 !important;
+    padding: 4px 10px 12px !important;
+    gap: 2px !important;
+  }
+
+  body .sidebar .fi59-group {
+    margin-bottom: 2px !important;
+  }
+
+  body .sidebar .fi59-group-head {
+    color: var(--fi74-ink-subtle) !important;
+    font-size: 10.5px !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.06em !important;
+    padding: 8px 8px 4px !important;
+    min-height: 28px !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+
+  body .sidebar .fi59-group-head:hover {
+    color: var(--fi74-ink) !important;
+    background: transparent !important;
+  }
+
+  body .sidebar .nav-item,
+  body .sidebar .fi74-nav-shortcut {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    text-align: left !important;
+    background: transparent !important;
+    color: var(--fi74-ink-muted) !important;
+    border: 0 !important;
+    border-left: 3px solid transparent !important;
+    border-radius: var(--fi74-radius) !important;
+    padding: 9px 10px !important;
+    min-height: 40px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease),
+                color var(--fi74-dur-fast) var(--fi74-ease) !important;
+  }
+
+  body .sidebar .nav-item svg,
+  body .sidebar .fi74-nav-shortcut svg {
+    display: inline-block !important;
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 20px !important;
+    stroke-width: 1.75 !important;
+    color: currentColor !important;
+  }
+
+  body .sidebar .nav-item:hover:not(:disabled),
+  body .sidebar .fi74-nav-shortcut:hover:not(:disabled) {
+    background: var(--fi74-surface-hover) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  body .sidebar .nav-item[aria-current="page"],
+  body .sidebar .nav-item[aria-current="page"]:hover,
+  body .sidebar .fi74-nav-shortcut[aria-pressed="true"] {
+    background: var(--fi74-accent-soft) !important;
+    color: var(--fi74-accent-text) !important;
+    border-left-color: var(--fi74-accent) !important;
+    font-weight: 650 !important;
+  }
+
+  body .sidebar .nav-item[aria-current="page"] svg,
+  body .sidebar .fi74-nav-shortcut[aria-pressed="true"] svg {
+    color: var(--fi74-accent-text) !important;
+  }
+
+  body .sidebar .sidebar-foot {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    margin-top: auto !important;
+    padding: 10px !important;
+    background: var(--fi74-surface) !important;
+    border-top: 1px solid var(--fi74-line-subtle) !important;
+  }
+
+  body .sidebar .sidebar-foot .foot-line {
+    display: none !important;
+  }
+
+  body .sidebar .sidebar-foot small {
+    color: var(--fi74-ink-subtle) !important;
+    font-size: 11px !important;
+    padding: 0 8px !important;
+  }
+
+  body .sidebar .sidebar-foot > span:last-child {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    font-size: 10.5px !important;
+    font-weight: 650 !important;
+    padding: 2px 8px !important;
+    border-radius: 5px !important;
+    align-self: flex-start;
+    margin-left: 8px;
+  }
+
+  .fi74-sidebar-account {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 10px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--fi74-ink-muted) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease), color var(--fi74-dur-fast) var(--fi74-ease) !important;
+  }
+
+  .fi74-sidebar-account:hover {
+    background: var(--fi74-surface-hover) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  .fi74-sidebar-account.is-alert {
+    color: var(--fi74-error) !important;
+    background: var(--fi74-error-bg) !important;
+    border-color: var(--fi74-error-line) !important;
+  }
+
+  .fi74-sidebar-account .fi74-chev {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    opacity: 0.7;
+  }
+
+  /* Topbar (60px) */
+  header.topbar {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink) !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    min-height: var(--fi74-topbar-h) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    box-shadow: none !important;
+  }
+
+  header.topbar .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  header.topbar h1#pageTitle {
+    color: var(--fi74-ink) !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    margin: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fi74-topbar-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fi74-ink-muted);
+    background: var(--fi74-surface-subtle);
+    border: 1px solid var(--fi74-line-subtle);
+    white-space: nowrap;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #fi622CmdSearch {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    border: 1px solid var(--fi74-line) !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    gap: 8px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    transition: border-color var(--fi74-dur-fast) var(--fi74-ease), background-color var(--fi74-dur-fast) var(--fi74-ease) !important;
+  }
+
+  #fi622CmdSearch:hover {
+    background: var(--fi74-surface-hover) !important;
+    border-color: var(--fi74-accent) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  #fi622CmdSearch kbd {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    border-radius: 4px !important;
+    padding: 1px 5px !important;
+    font-size: 11px !important;
+    font-family: var(--fi74-font-sans) !important;
+  }
+
+  #fi74ThemeToggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 7px !important;
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink-muted) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    flex: none !important;
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease), color var(--fi74-dur-fast) var(--fi74-ease), border-color var(--fi74-dur-fast) var(--fi74-ease) !important;
+  }
+
+  #fi74ThemeToggle:hover {
+    background: var(--fi74-surface-hover) !important;
+    color: var(--fi74-ink) !important;
+    border-color: var(--fi74-line) !important;
+  }
+
+  #fi74ThemeToggle svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.75;
+  }
+
+  #fi622CloudBtn {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink-muted) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    min-height: 36px !important;
+    padding: 6px 11px !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease), border-color var(--fi74-dur-fast) var(--fi74-ease) !important;
+  }
+
+  #fi622CloudBtn:hover {
+    background: var(--fi74-surface-hover) !important;
+    border-color: var(--fi74-line) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  #fi622CloudBtn.is-alert {
+    background: var(--fi74-error-bg) !important;
+    color: var(--fi74-error) !important;
+    border-color: var(--fi74-error-line) !important;
+  }
+
+  #conn {
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    font-size: 11.5px !important;
+  }
+
+  .topbar-kicker {
+    color: var(--fi74-ink-subtle) !important;
+  }
+
+  /* 4. Unified Company Context Bar (Single Source of Company Name, Zero Duplication) */
+  html body .company-context {
+    background: var(--fi74-surface) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    box-shadow: var(--fi74-shadow-sm) !important;
+    padding: 12px 16px !important;
+    margin-bottom: 14px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 12px !important;
+  }
+
+  html body .company-context .context-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    min-width: 0;
+    flex: 1 1 280px;
+  }
+
+  html body .company-context .context-title {
+    color: var(--fi74-ink) !important;
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    margin: 0 !important;
+  }
+
+  html body .company-context #meta {
+    color: var(--fi74-ink-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  html body #source.badge {
+    background: var(--fi74-sample-bg) !important;
+    color: var(--fi74-sample-fg) !important;
+    border: 1px solid var(--fi74-sample-line) !important;
+    padding: 3px 9px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+  }
+
+  html body #source.badge.fi74-source-verified {
+    background: var(--fi74-positive-bg) !important;
+    color: var(--fi74-positive) !important;
+    border-color: var(--fi74-positive-line) !important;
+  }
+
+  html body #companyToggle.context-toggle {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink) !important;
+    border: 1px solid var(--fi74-line) !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+  }
+
+  html body #companyToggle.context-toggle:hover {
+    background: var(--fi74-surface-hover) !important;
+    border-color: var(--fi74-accent) !important;
+  }
+
+  /* Compact non-redundant masthead ticker strip */
+  html body .company-context .fi59-legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--fi74-line-subtle);
+  }
+
+  html body .company-context .fi59-pill {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+    border-width: 1px !important;
+  }
+
+  html body .fi59-pill-confirmed {
+    background: var(--fi74-positive-bg) !important;
+    color: var(--fi74-positive) !important;
+    border-color: var(--fi74-positive-line) !important;
+  }
+
+  html body .fi59-pill-estimated {
+    background: var(--fi74-warn-bg) !important;
+    color: var(--fi74-warn) !important;
+    border-color: var(--fi74-warn-line) !important;
+  }
+
+  html body .fi59-pill-missing,
+  html body .fi59-pill-sync {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    border-color: var(--fi74-line-subtle) !important;
+  }
+
+  html body .fi59-pill-risk {
+    background: var(--fi74-error-bg) !important;
+    color: var(--fi74-error) !important;
+    border-color: var(--fi74-error-line) !important;
+  }
+
+  html body .company-context .fi59-header-strip {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px !important;
+    border-top: 0 !important;
+    padding-top: 2px !important;
+  }
+
+  html body .company-context .fi59-kpi-box {
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    padding: 6px 10px !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  html body .company-context .fi59-kpi-box span {
+    color: var(--fi74-ink-muted) !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .company-context .fi59-kpi-val {
+    color: var(--fi74-ink) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap;
+  }
+
+  /* 5. Generic Surfaces, Inputs, Buttons, Tables (Light & Dark Harmonized) */
+  html body .panel,
+  html body .company-panel,
+  html body .fi-cloud-panel,
+  html body #fi13Panel .f13-block,
+  html body .fi62-card,
+  html body .fi-preview-analysis-card {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    box-shadow: var(--fi74-shadow-sm) !important;
+  }
+
+  html body h1, html body h2, html body h3, html body h4 {
+    color: var(--fi74-ink);
+  }
+
+  html body .muted, html body small, html body label {
+    color: var(--fi74-ink-muted);
+  }
+
+  html body input, html body select, html body textarea {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink) !important;
+    border: 1px solid var(--fi74-line) !important;
+  }
+
+  html body input[readonly] {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+  }
+
+  html body button:not(.nav-item):not(.fi59-group-head):not(.ov-link):not(.fi74-nav-shortcut):not(.fi74-sidebar-account):not(.fi74-ledger-btn):not(.fi74-drill-link):not(.fi74-icon-btn):not(#fi74ThemeToggle):not(#fi622CmdSearch):not(#fi622CloudBtn):not(#fi59DrawerToggle):not(#fi6221DrawerClose) {
+    background: var(--fi74-surface);
+    color: var(--fi74-ink);
+    border: 1px solid var(--fi74-line);
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease),
+                border-color var(--fi74-dur-fast) var(--fi74-ease),
+                color var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  html body button:not(.nav-item):not(.primary):not(:disabled):hover {
+    background: var(--fi74-surface-hover);
+    border-color: var(--fi74-line);
+  }
+
+  html body button.primary {
+    background: var(--fi74-accent) !important;
+    color: var(--fi74-accent-fg) !important;
+    border-color: var(--fi74-accent) !important;
+    font-weight: 600 !important;
+  }
+
+  html body button.primary:hover:not(:disabled) {
+    background: var(--fi74-accent-hover) !important;
+    border-color: var(--fi74-accent-hover) !important;
+  }
+
+  html body .notice {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    border-left: 3px solid var(--fi74-line) !important;
+  }
+
+  html body .notice.warn {
+    background: var(--fi74-warn-bg) !important;
+    color: var(--fi74-warn) !important;
+    border-color: var(--fi74-warn-line) !important;
+    border-left-color: var(--fi74-warn) !important;
+  }
+
+  html body .notice.error {
+    background: var(--fi74-error-bg) !important;
+    color: var(--fi74-error) !important;
+    border-color: var(--fi74-error-line) !important;
+    border-left-color: var(--fi74-error) !important;
+  }
+
+  html body .tablewrap,
+  html body .f13-scroll {
+    border: 1px solid var(--fi74-line-subtle) !important;
+    background: var(--fi74-surface) !important;
+  }
+
+  html body .tablewrap th,
+  html body .f13-scroll th,
+  html body .ov-table th {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    font-weight: 600 !important;
+  }
+
+  html body .tablewrap td,
+  html body .f13-scroll td,
+  html body .ov-table td {
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    color: var(--fi74-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html body tbody tr:nth-child(even) {
+    background: transparent !important;
+  }
+
+  html body tbody tr:hover {
+    background: var(--fi74-surface-hover) !important;
+  }
+
+  html body .fi-preview-market-switch {
+    border-bottom-color: var(--fi74-line-subtle) !important;
+  }
+
+  html body .fi-preview-market-switch strong {
+    color: var(--fi74-ink) !important;
+  }
+
+  html body .fi-preview-market-options {
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+  }
+
+  html body .fi-preview-market-options button {
+    color: var(--fi74-ink-muted) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+
+  html body .fi-preview-market-options button[aria-pressed="true"] {
+    background: var(--fi74-accent) !important;
+    color: var(--fi74-accent-fg) !important;
+    border-color: var(--fi74-accent) !important;
+  }
+
+  html body details {
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  html body .fi-cloud-panel summary {
+    color: var(--fi74-ink) !important;
+  }
+
+  html body .fi-cloud-inner,
+  html body .fi-sync-meta,
+  html body .fi-recovery,
+  html body #fiCloudConflict {
+    border-color: var(--fi74-line-subtle) !important;
+  }
+
+  html body .fi-cloud-inner p,
+  html body .fi-sync-meta {
+    color: var(--fi74-ink-muted) !important;
+  }
+
+  html body .tabs {
+    border-bottom-color: var(--fi74-line-subtle) !important;
+  }
+
+  html body .tabs button {
+    color: var(--fi74-ink-muted) !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+  }
+
+  html body .tabs button.active {
+    background: transparent !important;
+    color: var(--fi74-accent-text) !important;
+    border-bottom-color: var(--fi74-accent) !important;
+    font-weight: 650 !important;
+  }
+
+  html body a {
+    color: var(--fi74-accent-text);
+  }
+
+  /* Dark mode polish for existing metric / audit / scenario blocks */
+  html[data-fi-theme="dark"] .metric,
+  html[data-fi-theme="dark"] .ar-summary,
+  html[data-fi-theme="dark"] .dup-card,
+  html[data-fi-theme="dark"] .cmp-pick,
+  html[data-fi-theme="dark"] #fi59ValWaterfall,
+  html[data-fi-theme="dark"] #reportNarrative,
+  html[data-fi-theme="dark"] #reportSummary .metric,
+  html[data-fi-theme="dark"] #ovCharts .ov-chart {
+    background: var(--fi74-surface) !important;
+    color: var(--fi74-ink) !important;
+    border-color: var(--fi74-line-subtle) !important;
+  }
+
+  html[data-fi-theme="dark"] .metrics {
+    background: var(--fi74-line-subtle) !important;
+    border-color: var(--fi74-line-subtle) !important;
+  }
+
+  html[data-fi-theme="dark"] .metric strong,
+  html[data-fi-theme="dark"] .ar-summary strong,
+  html[data-fi-theme="dark"] .dup-card strong,
+  html[data-fi-theme="dark"] .fi-preview-analysis-card h3 {
+    color: var(--fi74-ink) !important;
+  }
+
+  html[data-fi-theme="dark"] .fi-preview-chart-note,
+  html[data-fi-theme="dark"] #fiPreviewValCharts .fi-preview-val-context,
+  html[data-fi-theme="dark"] #fiPreviewValCharts .fi-preview-bridge-values dt {
+    color: var(--fi74-ink-muted) !important;
+  }
+
+  html[data-fi-theme="dark"] .fi-preview-axis { fill: var(--fi74-chart-axis) !important; }
+  html[data-fi-theme="dark"] .fi-preview-value { fill: var(--fi74-ink) !important; }
+  html[data-fi-theme="dark"] #ovCharts text { fill: var(--fi74-chart-axis) !important; }
+  html[data-fi-theme="dark"] .trend-chart .axislabel { fill: var(--fi74-chart-axis) !important; }
+  html[data-fi-theme="dark"] .trend-chart .pointlabel { fill: var(--fi74-ink) !important; }
+  html[data-fi-theme="dark"] .trend-chart .gridline { stroke: var(--fi74-chart-grid) !important; }
+  html[data-fi-theme="dark"] .trend-chart .line { stroke: var(--fi74-chart-primary) !important; }
+  html[data-fi-theme="dark"] .trend-chart .point { fill: var(--fi74-chart-primary) !important; }
+  html[data-fi-theme="dark"] .val-sens td.center { background: var(--fi74-accent-soft) !important; color: var(--fi74-accent-text) !important; }
+  html[data-fi-theme="dark"] .val-sens td.na { background: var(--fi74-error-bg) !important; color: var(--fi74-error) !important; }
+  html[data-fi-theme="dark"] .fi59-subbar { background: var(--fi74-surface) !important; border-color: var(--fi74-line-subtle) !important; }
+  html[data-fi-theme="dark"] .fi59-subbar button { color: var(--fi74-ink-muted) !important; }
+  html[data-fi-theme="dark"] .fi59-subbar button[aria-current="page"] { background: var(--fi74-accent-soft) !important; color: var(--fi74-accent-text) !important; }
+
+  /* 6. Contextual Return Bar & Financial DD Shortcut Banner */
+  .fi74-return-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: var(--fi74-accent-soft);
+    border: 1px solid var(--fi74-sample-line);
+    color: var(--fi74-ink);
+  }
+
+  .fi74-return-bar[hidden] {
+    display: none !important;
+  }
+
+  .fi74-return-bar-info {
+    font-size: 13px;
+    color: var(--fi74-ink);
+    min-width: 0;
+  }
+
+  .fi74-return-bar-info strong {
+    color: var(--fi74-accent-text);
+  }
+
+  .fi74-return-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fi74-fdd-bar {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: var(--fi74-surface);
+    border: 1px solid var(--fi74-line);
+    border-left: 3px solid var(--fi74-accent);
+  }
+
+  .fi74-fdd-bar[hidden] {
+    display: none !important;
+  }
+
+  .fi74-fdd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .fi74-fdd-head strong {
+    font-size: 14px;
+    color: var(--fi74-ink);
+  }
+
+  .fi74-fdd-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .fi74-fdd-steps button {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  .fi74-fdd-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--fi74-ink-muted);
+  }
+
+  /* Highlighted drill-down row in statements #raw */
+  #raw tr.fi74-raw-highlight {
+    background: var(--fi74-accent-soft) !important;
+  }
+
+  #raw tr.fi74-raw-highlight td:first-child {
+    color: var(--fi74-accent-text) !important;
+    font-weight: 700 !important;
+    box-shadow: inset 3px 0 0 var(--fi74-accent);
+  }
+
+  /* 7. V74.1 Ink Ledger Company Overview Layout (2-Column Content + 336px Sticky Evidence) */
+  #fi74OverviewWorkspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--fi74-evidence-w);
+    gap: var(--fi74-sp-6);
+    align-items: start;
+    margin-bottom: var(--fi74-sp-4);
+  }
+
+  #fi74OverviewWorkspace[hidden] {
+    display: none !important;
+  }
+
+  .fi74-ov-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fi74-sp-4);
+  }
+
+  .fi74-ov-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 4px 0 2px;
+  }
+
+  .fi74-ov-hero-title {
+    margin: 0 !important;
+    font-size: 28px !important;
+    line-height: 36px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  .fi74-ov-hero-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--fi74-ink-muted);
+  }
+
+  .fi74-ov-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .fi74-ov-hero-actions button {
+    min-height: 38px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Overview Performance Ledger Card */
+  #ovPerformance.ov-panel {
+    background: var(--fi74-surface) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    padding: 18px 20px 14px !important;
+    margin-bottom: 0 !important;
+  }
+
+  #ovPerformance .ov-head {
+    padding: 0 0 12px !important;
+    border-bottom: 0 !important;
+    align-items: baseline !important;
+  }
+
+  #ovPerformance .ov-head h2 {
+    font-size: 18px !important;
+    line-height: 26px !important;
+    font-weight: 650 !important;
+    color: var(--fi74-ink) !important;
+    margin: 0 !important;
+  }
+
+  #ovPerformance #ovPeriod {
+    font-size: 13px !important;
+    color: var(--fi74-ink-muted) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Keep original #ovKpis hidden visually when V74 ledger table renders, preserving DOM & observer hooks */
+  #ovPerformance.fi74-ledger-ready #ovKpis {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fi74-ledger-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--fi74-line-subtle);
+    border-radius: var(--fi74-radius);
+    background: var(--fi74-surface);
+  }
+
+  .fi74-ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fi74-ledger-table th {
+    background: var(--fi74-surface-subtle) !important;
+    color: var(--fi74-ink-muted) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    padding: 10px 14px !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .fi74-ledger-table th:first-child {
+    text-align: left;
+  }
+
+  .fi74-ledger-table th.fi74-col-spark {
+    text-align: center;
+    width: 84px;
+  }
+
+  .fi74-ledger-row {
+    cursor: pointer;
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  .fi74-ledger-row td {
+    padding: 0 14px !important;
+    height: 50px;
+    font-size: 14px !important;
+    line-height: 21px !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .fi74-ledger-row:last-child td {
+    border-bottom: 0 !important;
+  }
+
+  .fi74-ledger-row:hover {
+    background: var(--fi74-surface-hover) !important;
+  }
+
+  .fi74-ledger-row.is-selected,
+  .fi74-ledger-row.is-selected:hover {
+    background: var(--fi74-accent-soft) !important;
+  }
+
+  .fi74-ledger-row.is-selected td:first-child {
+    box-shadow: inset 3px 0 0 var(--fi74-accent);
+  }
+
+  .fi74-ledger-row.is-selected td,
+  .fi74-ledger-row.is-selected .fi74-ledger-btn {
+    color: var(--fi74-accent-text) !important;
+    font-weight: 650 !important;
+  }
+
+  .fi74-ledger-btn {
+    appearance: none;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 10px 0 !important;
+    margin: 0 !important;
+    min-height: 44px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    font-weight: 600;
+    color: var(--fi74-ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fi74-ledger-curr {
+    font-weight: 700;
+    color: var(--fi74-ink);
+  }
+
+  .fi74-ledger-prev {
+    color: var(--fi74-ink-muted);
+  }
+
+  .fi74-ledger-delta {
+    font-weight: 600;
+  }
+
+  .fi74-ledger-delta.is-up { color: var(--fi74-accent-text); }
+  .fi74-ledger-delta.is-down { color: var(--fi74-error); }
+  .fi74-ledger-delta.is-flat { color: var(--fi74-ink-muted); }
+
+  .fi74-spark-cell {
+    text-align: center !important;
+    width: 84px;
+  }
+
+  .fi74-spark-svg {
+    display: inline-block;
+    width: 68px;
+    height: 22px;
+    vertical-align: middle;
+    overflow: visible;
+  }
+
+  .fi74-spark-line {
+    fill: none;
+    stroke: var(--fi74-chart-primary);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fi74-spark-dot {
+    fill: var(--fi74-chart-primary);
+  }
+
+  #ovPerformance .ov-foot {
+    padding: 10px 2px 0 !important;
+    border-top: 0 !important;
+    font-size: 12px !important;
+    color: var(--fi74-ink-subtle) !important;
+  }
+
+  /* Inline Mobile Evidence Card (shown ONLY <=767px right below selected row) */
+  .fi74-mobile-evidence {
+    display: none;
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--fi74-surface-subtle);
+    border: 1px solid var(--fi74-line-subtle);
+  }
+
+  .fi74-mobile-evidence-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--fi74-ink);
+  }
+
+  .fi74-mobile-evidence-head span {
+    color: var(--fi74-ink-muted);
+    font-weight: 500;
+    font-size: 12.5px;
+  }
+
+  .fi74-mobile-evidence-raw {
+    margin: 6px 0 12px;
+    font-size: 13px;
+    color: var(--fi74-ink-muted);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .fi74-mobile-evidence-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .fi74-mobile-evidence-actions .primary {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  /* Overview Capital Structure Section (Ink Ledger Horizontal Stacked Bar) */
+  #fi74OverviewWorkspace .fi74-ov-structure-panel {
+    background: var(--fi74-surface) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    padding: 18px 20px !important;
+    margin-bottom: 0 !important;
+  }
+
+  #fi74OverviewWorkspace .fi74-ov-structure-panel .ov-head {
+    padding: 0 0 10px !important;
+    border-bottom: 0 !important;
+  }
+
+  #fi74OverviewWorkspace .fi74-ov-structure-panel .ov-head h2 {
+    font-size: 18px !important;
+    line-height: 26px !important;
+    font-weight: 650 !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  .fi74-struct-total-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--fi74-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  #ovStructure .ov-structure {
+    padding: 0 0 12px !important;
+  }
+
+  #ovStructure .ov-structure > small,
+  #ovStructure .ov-structure > div[style*="font-size"] {
+    display: none !important;
+  }
+
+  /* Override V72.2 donut into Ink Ledger crisp horizontal stacked bar */
+  #ovStructure .ov-stack,
+  #ovStructure .ov-stack[data-fi-preview-chart="donut"] {
+    width: 100% !important;
+    max-width: none !important;
+    height: 12px !important;
+    aspect-ratio: auto !important;
+    border-radius: 6px !important;
+    margin: 6px 0 10px !important;
+    display: flex !important;
+    background: var(--fi74-chart-track) !important;
+    overflow: hidden !important;
+    position: relative !important;
+  }
+
+  #ovStructure .ov-stack[data-fi-preview-chart="donut"] > span {
+    display: block !important;
+    height: 100% !important;
+  }
+
+  #ovStructure .ov-stack > span:first-child {
+    background: var(--fi74-chart-primary) !important;
+  }
+
+  #ovStructure .ov-stack > span:nth-child(2) {
+    background: var(--fi74-chart-secondary) !important;
+  }
+
+  /* Preserve .fi-preview-donut-center in DOM for backward compatibility without visually colliding */
+  #ovStructure .fi-preview-donut-center {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    inset: auto !important;
+  }
+
+  #ovStructure .ov-legend {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px 16px !important;
+    flex-wrap: wrap !important;
+    font-size: 13px !important;
+    color: var(--fi74-ink-muted) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #ovStructure .ov-legend > span:first-child .ov-dot {
+    background: var(--fi74-chart-primary) !important;
+    border-radius: 2px !important;
+  }
+
+  #ovStructure .ov-legend > span:nth-child(2) .ov-dot {
+    background: var(--fi74-chart-secondary) !important;
+    border-radius: 2px !important;
+  }
+
+  #ovStructure .ov-table {
+    margin-top: 8px;
+    border-top: 1px solid var(--fi74-line-subtle);
+  }
+
+  #ovStructure .ov-table tbody tr {
+    cursor: pointer;
+  }
+
+  #ovStructure .ov-table tbody tr.is-selected {
+    background: var(--fi74-accent-soft) !important;
+  }
+
+  #ovStructure .ov-table tbody tr.is-selected td {
+    color: var(--fi74-accent-text) !important;
+    font-weight: 650 !important;
+  }
+
+  #ovStructure .ov-foot {
+    padding: 10px 0 0 !important;
+    border-top: 1px solid var(--fi74-line-subtle) !important;
+    font-size: 12px !important;
+    color: var(--fi74-ink-subtle) !important;
+  }
+
+  /* Overview Secondary Trend / Ratios / Notes Sections */
+  #fi74OverviewWorkspace .fi74-ov-section-panel {
+    background: var(--fi74-surface) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    padding: 16px 20px !important;
+    margin-bottom: 0 !important;
+  }
+
+  #fi74OverviewWorkspace .fi74-ov-section-panel .ov-head {
+    padding: 0 0 10px !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    margin-bottom: 10px !important;
+  }
+
+  #fi74OverviewWorkspace .fi74-ov-section-panel .ov-head h2 {
+    font-size: 16px !important;
+    line-height: 24px !important;
+    font-weight: 650 !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  #ovCharts {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    background: transparent !important;
+    padding: 4px 0 !important;
+  }
+
+  #ovCharts .ov-chart {
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    border-radius: var(--fi74-radius) !important;
+    padding: 12px !important;
+    cursor: pointer;
+    transition: border-color var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  #ovCharts .ov-chart:hover,
+  #ovCharts .ov-chart.is-selected {
+    border-color: var(--fi74-accent) !important;
+  }
+
+  #ovCharts .ov-chart h3 {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    color: var(--fi74-ink) !important;
+    margin: 0 0 6px !important;
+  }
+
+  #ovCharts .ov-line {
+    stroke: var(--fi74-chart-primary) !important;
+    stroke-width: 2.2 !important;
+  }
+
+  #ovCharts .ov-point {
+    fill: var(--fi74-chart-primary) !important;
+    stroke: var(--fi74-surface) !important;
+    stroke-width: 1.5 !important;
+  }
+
+  #ovCharts .ov-grid {
+    stroke: var(--fi74-chart-grid) !important;
+  }
+
+  #ovRatios .ov-table tbody tr {
+    cursor: pointer;
+  }
+
+  #ovRatios .ov-table tbody tr.is-selected {
+    background: var(--fi74-accent-soft) !important;
+  }
+
+  #ovRatios .ov-table tbody tr.is-selected td {
+    color: var(--fi74-accent-text) !important;
+    font-weight: 650;
+  }
+
+  #ovNotes .ov-note {
+    border-bottom-color: var(--fi74-line-subtle) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  #ovNotes .ov-note.warn b { color: var(--fi74-warn) !important; }
+  #ovNotes .ov-note.good b { color: var(--fi74-positive) !important; }
+
+  .ov-link {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--fi74-accent-text) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+  }
+
+  .ov-link:hover {
+    background: var(--fi74-accent-soft) !important;
+  }
+
+  /* Collapsible Ink Ledger Accordion for Ratios & Notes */
+  .fi74-ov-disclosure {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--fi74-surface) !important;
+    border: 1px solid var(--fi74-line-subtle) !important;
+    border-radius: var(--fi74-radius) !important;
+    overflow: hidden;
+  }
+
+  .fi74-ov-disclosure > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 20px;
+    min-height: 48px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--fi74-ink);
+    background: var(--fi74-surface);
+    transition: background-color var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  .fi74-ov-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fi74-ov-disclosure > summary:hover {
+    background: var(--fi74-surface-subtle);
+  }
+
+  .fi74-ov-disclosure > summary .fi74-summary-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fi74-ink-muted);
+  }
+
+  .fi74-ov-disclosure > summary .fi74-chev {
+    width: 18px;
+    height: 18px;
+    transition: transform var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  .fi74-ov-disclosure[open] > summary .fi74-chev {
+    transform: rotate(90deg);
+  }
+
+  .fi74-ov-disclosure-body {
+    padding: 0 20px 16px;
+    border-top: 1px solid var(--fi74-line-subtle);
+  }
+
+  /* 8. Common Evidence Panel (Sticky 336px on Desktop >=1280px, Drawer on Tablet/Overlay) */
+  #fi74EvidencePanel.fi74-evidence-panel {
+    position: sticky;
+    top: calc(var(--fi74-topbar-h) + 16px);
+    background: var(--fi74-surface);
+    border: 1px solid var(--fi74-line-subtle);
+    box-shadow: var(--fi74-shadow-sm);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .fi74-ev-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .fi74-ev-kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--fi74-accent-soft);
+    color: var(--fi74-accent-text);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .fi74-ev-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 6px;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--fi74-ink-muted) !important;
+  }
+
+  .fi74-ev-close:hover {
+    background: var(--fi74-surface-hover) !important;
+    color: var(--fi74-ink) !important;
+  }
+
+  .fi74-ev-title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--fi74-ink);
+  }
+
+  .fi74-ev-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--fi74-ink-muted);
+  }
+
+  .fi74-ev-figure-box {
+    padding: 4px 0 2px;
+  }
+
+  .fi74-ev-raw-amount {
+    display: block;
+    font-size: 26px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--fi74-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow-x: auto;
+    user-select: all;
+  }
+
+  .fi74-ev-source-line {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--fi74-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .fi74-ev-facts {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--fi74-line-subtle);
+    font-size: 12.5px;
+  }
+
+  .fi74-ev-facts:empty {
+    display: none;
+  }
+
+  .fi74-ev-fact-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .fi74-ev-fact-row dt {
+    color: var(--fi74-ink-muted);
+    flex: 0 0 auto;
+  }
+
+  .fi74-ev-fact-row dd {
+    margin: 0;
+    color: var(--fi74-ink);
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .fi74-ev-cta {
+    width: 100%;
+    min-height: 44px !important;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+    padding: 10px 16px !important;
+  }
+
+  .fi74-ev-links {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--fi74-line-subtle);
+    padding-top: 4px;
+  }
+
+  .fi74-drill-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 10px 4px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--fi74-line-subtle) !important;
+    border-radius: 0 !important;
+    color: var(--fi74-ink) !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    cursor: pointer;
+    transition: color var(--fi74-dur-fast) var(--fi74-ease), padding-left var(--fi74-dur-fast) var(--fi74-ease);
+  }
+
+  .fi74-drill-link:last-child {
+    border-bottom: 0 !important;
+  }
+
+  .fi74-drill-link:hover {
+    color: var(--fi74-accent-text) !important;
+    padding-left: 4px !important;
+  }
+
+  .fi74-drill-link svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--fi74-ink-subtle);
+  }
+
+  /* Evidence Backdrop & Drawer Overlay Mode */
+  .fi74-ev-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 43, 0.36);
+    z-index: 55;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fi74-dur-base) var(--fi74-ease);
+  }
+
+  body.fi74-ev-drawer-open .fi74-ev-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 9. Responsive Layout Matrix (FI_V74_AGY.md §4) */
+
+  /* Desktop >= 1280px: 208px White Rail + 60px Topbar + 336px Docked Evidence */
+  @media (min-width: 1280px) {
+    :root {
+      --sidebar: 208px !important;
+      --fi622-topbar-h: 60px !important;
+    }
+
+    body .sidebar {
+      width: 208px !important;
+    }
+
+    body .sidebar .brand {
+      min-height: 60px !important;
+      padding: 0 14px !important;
+    }
+
+    header.topbar {
+      margin-left: 208px !important;
+      padding: 8px 24px !important;
+    }
+
+    main {
+      margin-left: 208px !important;
+      padding: 16px 24px 48px !important;
+    }
+  }
+
+  /* Tablet / Medium Desktop 1024px–1279px: Compact Rail + Drawer Evidence (360px) */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    :root {
+      --sidebar: 200px !important;
+      --fi622-topbar-h: 58px !important;
+    }
+
+    body .sidebar {
+      width: 200px !important;
+    }
+
+    header.topbar {
+      margin-left: 200px !important;
+      padding: 8px 16px !important;
+    }
+
+    main {
+      margin-left: 200px !important;
+      padding: 14px 16px 40px !important;
+    }
+
+    #fi74OverviewWorkspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    #fi74EvidencePanel.fi74-evidence-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(360px, 92vw);
+      z-index: 60;
+      border-radius: 0 !important;
+      border-left: 1px solid var(--fi74-line);
+      overflow-y: auto;
+      transform: translateX(102%);
+      transition: transform var(--fi74-dur-base) var(--fi74-ease);
+      box-shadow: var(--fi74-shadow-md);
+    }
+
+    body.fi74-ev-drawer-open #fi74EvidencePanel.fi74-evidence-panel {
+      transform: translateX(0);
+    }
+
+    .fi74-ev-close {
+      display: inline-flex !important;
+    }
+  }
+
+  /* Tablet Portrait 768px–1023px: Single Column + Drawer Evidence (<=420px) */
+  @media (min-width: 761px) and (max-width: 1023px) {
+    #fi74OverviewWorkspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    #fi74EvidencePanel.fi74-evidence-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 92vw);
+      z-index: 60;
+      border-radius: 0 !important;
+      border-left: 1px solid var(--fi74-line);
+      overflow-y: auto;
+      transform: translateX(102%);
+      transition: transform var(--fi74-dur-base) var(--fi74-ease);
+      box-shadow: var(--fi74-shadow-md);
+    }
+
+    body.fi74-ev-drawer-open #fi74EvidencePanel.fi74-evidence-panel {
+      transform: translateX(0);
+    }
+
+    .fi74-ev-close {
+      display: inline-flex !important;
+    }
+  }
+
+  /* Mobile <= 760px: Crisp Light/Dark Header, 60px Bottom Nav, Inline Evidence Card, >=44px Targets */
+  @media (max-width: 760px) {
+    header.topbar {
+      background: var(--fi74-surface) !important;
+      color: var(--fi74-ink) !important;
+      border-bottom: 1px solid var(--fi74-line-subtle) !important;
+      padding: 6px 12px !important;
+      gap: 6px !important;
+    }
+
+    header.topbar .fi59-mobile-menu-btn {
+      color: var(--fi74-ink) !important;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
+
+    header.topbar .topbar-kicker {
+      display: none !important;
+    }
+
+    .fi74-topbar-meta-chip {
+      display: none !important;
+    }
+
+    #fi622CmdSearch {
+      min-width: 44px !important;
+      min-height: 44px !important;
+      padding: 8px !important;
+      justify-content: center !important;
+    }
+
+    #fi622CmdSearch .fi622-cmd-label,
+    #fi622CmdSearch kbd {
+      display: none !important;
+    }
+
+    #fi74ThemeToggle {
+      min-width: 44px !important;
+      min-height: 44px !important;
+      padding: 10px !important;
+    }
+
+    #fi622CloudBtn {
+      display: none !important;
+    }
+
+    #conn {
+      display: none !important;
+    }
+
+    main {
+      padding: 8px 14px calc(var(--fi74-bottom-h) + env(safe-area-inset-bottom, 0px) + 16px) !important;
+    }
+
+    html body .fi-cloud-panel {
+      margin-bottom: 8px !important;
+    }
+
+    html body .company-context {
+      padding: 8px 10px !important;
+      margin-bottom: 8px !important;
+      gap: 4px 8px !important;
+    }
+
+    .fi74-ov-hero {
+      padding: 0 !important;
+      align-items: center !important;
+    }
+
+    .fi74-ov-hero-sub {
+      display: none !important;
+    }
+
+    .fi74-ledger-row td {
+      height: 44px !important;
+    }
+
+    html body .company-context .context-title {
+      font-size: 18px !important;
+      line-height: 24px !important;
+    }
+
+    html body .company-context #meta {
+      font-size: 12px !important;
+    }
+
+    html body #companyToggle.context-toggle {
+      min-height: 44px !important;
+      padding: 8px 12px !important;
+    }
+
+    html body .company-context .fi59-legend-row {
+      display: none !important;
+    }
+
+    html body .company-context .fi59-header-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+
+    html body .company-context .fi59-kpi-box {
+      padding: 5px 8px !important;
+    }
+
+    html body .company-context .fi59-kpi-val {
+      font-size: 13px !important;
+    }
+
+    #fi74OverviewWorkspace {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .fi74-ov-hero-title {
+      font-size: 22px !important;
+      line-height: 30px !important;
+    }
+
+    #ovPerformance.ov-panel,
+    #fi74OverviewWorkspace .fi74-ov-structure-panel,
+    #fi74OverviewWorkspace .fi74-ov-section-panel {
+      padding: 14px !important;
+    }
+
+    /* Mobile performance table: show 항목 | 당기 | 증감률 (matching PDF Page 1 Mobile 390x844) */
+    .fi74-ledger-table th.fi74-col-prev,
+    .fi74-ledger-table td.fi74-col-prev,
+    .fi74-ledger-table th.fi74-col-spark,
+    .fi74-ledger-table td.fi74-col-spark {
+      display: none !important;
+    }
+
+    .fi74-ledger-table th,
+    .fi74-ledger-row td {
+      padding: 0 10px !important;
+      font-size: 13.5px !important;
+    }
+
+    .fi74-mobile-evidence {
+      display: block !important;
+    }
+
+    /* Hide docked desktop Evidence Panel unless opened as bottom sheet/drawer */
+    #fi74EvidencePanel.fi74-evidence-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto;
+      max-height: 85vh;
+      width: 100%;
+      z-index: 60;
+      border-radius: 14px 14px 0 0 !important;
+      overflow-y: auto;
+      transform: translateY(105%);
+      transition: transform var(--fi74-dur-base) var(--fi74-ease);
+      box-shadow: var(--fi74-shadow-md);
+      padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.fi74-ev-drawer-open #fi74EvidencePanel.fi74-evidence-panel {
+      transform: translateY(0);
+    }
+
+    .fi74-ev-close {
+      display: inline-flex !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
+
+    .ov-link {
+      min-height: 44px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+    }
+
+    #ovCharts {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* Mobile Bottom Tab Bar (Ink Ledger Clean Surface) */
+    nav#fi59BottomNav.fi59-bottom-nav {
+      background: var(--fi74-surface) !important;
+      border-top: 1px solid var(--fi74-line-subtle) !important;
+      min-height: var(--fi74-bottom-h) !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+      box-shadow: 0 -2px 10px rgba(16, 24, 43, 0.04) !important;
+    }
+
+    nav#fi59BottomNav.fi59-bottom-nav button {
+      color: var(--fi74-ink-muted) !important;
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      min-height: 52px !important;
+      font-size: 11px !important;
+      font-weight: 500 !important;
+      gap: 3px !important;
+    }
+
+    nav#fi59BottomNav.fi59-bottom-nav button[aria-current="true"] {
+      color: var(--fi74-accent-text) !important;
+      font-weight: 700 !important;
+      box-shadow: inset 0 2px 0 var(--fi74-accent) !important;
+    }
+
+    nav#fi59BottomNav.fi59-bottom-nav button svg {
+      width: 20px !important;
+      height: 20px !important;
+      stroke-width: 1.75 !important;
+    }
+
+    /* Mobile Drawer Full-Width White/Dark Surface & >=44px targets */
+    body .sidebar {
+      width: min(300px, 86vw) !important;
+      background: var(--fi74-surface) !important;
+    }
+
+    body .sidebar .nav-item,
+    body .sidebar .fi74-nav-shortcut,
+    body .sidebar .fi74-sidebar-account {
+      min-height: 44px !important;
+      width: 100% !important;
+    }
+
+    body .sidebar #fi6221DrawerClose {
+      color: var(--fi74-ink) !important;
+      background: var(--fi74-surface-subtle) !important;
+      border: 1px solid var(--fi74-line-subtle) !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
+
+    /* Ensure mobile form controls >= 16px to prevent iOS Safari zoom */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Very small screens < 360px: stack delta under current value (FI_V74_AGY.md §4) */
+  @media (max-width: 359px) {
+    .fi74-ledger-table th.fi74-col-delta,
+    .fi74-ledger-table td.fi74-col-delta {
+      display: none !important;
+    }
+
+    .fi74-ledger-curr-subdelta {
+      display: block !important;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+  }
+
+  @media (min-width: 360px) {
+    .fi74-ledger-curr-subdelta {
+      display: none !important;
+    }
+  }
+
+  /* 10. Reduced Motion Accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Preserve print/PDF output untouched */
+@media print {
+  #fi74ThemeToggle,
+  #fi74EvidencePanel,
+  .fi74-ev-backdrop,
+  .fi74-return-bar,
+  .fi74-fdd-bar,
+  .fi74-mobile-evidence,
+  .fi74-sidebar-account {
+    display: none !important;
+  }
+}

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **V74.1 — Ink Ledger Design System & Application Shell (PR 후보, 승인 대기 · Final Freeze 제한적 UI 예외)**:
+  - `FI_V74_Ink_Ledger.pdf` 및 `FI_V74_AGY.md` 기준 Ink Ledger 공통 디자인 토큰(`styles/fi-v74-ink-ledger.css`)·라이트/다크 모드(신규 `localStorage` 키 없음, 외부 폰트/API 요청 0건)·고정폭 숫자 타이포그래피·20px 선형 아이콘·120–150ms GPU Motion System(`prefers-reduced-motion` 준수)·반응형 레이아웃(`1440/1280/1024/768/390/320px`) 구축.
+  - 애플리케이션 셸(`scripts/fi-v74-shell.js`): 기업 중심 네비게이션, `Ctrl+K`/Esc 포커스 복귀 검색 흐름, Financial DD 바로가기(`fi68ReportType=FINANCIAL_DD` 안내 전용·자동 생성 금지), 모바일 5탭 하단바(`개요·재무·가치평가·검토·전체`), 공통 근거 패널(PC 336px 도킹·태블릿 서랍·모바일 선택 행 하단 인라인 카드), 기업 전환 시 이전 근거 자동 초기화.
+  - 기업 개요(`overview`) 첫 적용 화면 완성: 4대 경영성과 비교표·행별 독립축 인라인 KPI 스파크라인(결측 미보간·SVG 재사용)·재무구조 수평 스택 바·경영성과 추세·핵심 재무비율·주요 검토사항·`원자료 보기` → `statements` 탭/행 강조 → `기업 개요로 돌아가기` 포커스 복원 Drill-down.
+  - 성능 최적화: 세션 캐싱·지연 렌더링·부분 DOM 갱신·차트 재사용 적용.
+  - 기존 14개 경로·25개 연구 탭·214개 정적 버튼·동적 모듈·금융 엔진·인증·저장소 키·Supabase 동기화·V73 `BUILD_LOCK`·PI·CPA 불변. 신규 검증 `tests/ink-ledger-v741.spec.js` 추가.
+
 - **V73.0 AI Disclosure Intelligence Phase 1 완료(운영 AI UI 비활성화 · `BUILD_LOCK` 유지) 및 V73.1 Vertex AI 타당성 정정 (PR #45)**:
   - 운영 브라우저 `research` 탐색 시 AI UI 미마운트·실행 버튼 `disabled`·외부 AI 호출 0건(`BUILD_LOCK` + `ApprovalProof`), `PersistentBudgetStore` 로컬 CAS 시뮬레이터 검증(실제 PostgreSQL 영속 원장 미구현 명시), 전 재시도 사전 예약·비청구 확인 없는 자동 재시도 금지·미확정 예약(`UNSETTLED_LOCKED`) 보존 및 원장 동결, 비키 SHA-256 무결성 vs TLS/인증 서버 신뢰 경계 분리.
   - V73.1 정정([V73_1_API_PROVIDER_BILLING_FEASIBILITY.md](docs/V73_1_API_PROVIDER_BILLING_FEASIBILITY.md)): Google Developer Program 구독 크레딧의 Vertex AI 적용 공식 근거, 2026-11-16 이후 $300 Free Trial AI 플랫폼 제한, Cloud Run Service Account + ADC 무키 인증, Google Cloud Spend Cap(Vertex AI 지원 및 과금 지연 한계), `store: false` vs 안전·남용 모니터링 보관 구분, 로컬 `gcloud` 읽기 전용 점검 결과 반영.

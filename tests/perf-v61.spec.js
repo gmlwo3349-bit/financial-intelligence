@@ -52,9 +52,9 @@ test.describe('V61.0–V61.1 No-Build Modularization, Lazy Research Init, Observ
     expect(check.apis).toEqual({ search: true, validate: true, audit: true, perf: true });
     expect(check.navy).toBe('#282828');
     expect(check.bg).toBe('#f0f0f0');
-    expect(check.sidebarBg).toBe('rgb(24, 24, 27)');
-    expect(check.activeBg).toBe('rgb(255, 255, 255)');
-    expect(check.activeColor).toBe('rgb(24, 24, 27)');
+    expect(check.sidebarBg).toBe('rgb(255, 255, 255)');
+    expect(check.activeBg).toBe('rgb(234, 240, 255)');
+    expect(check.activeColor).toBe('rgb(36, 72, 204)');
   });
 
   test('2. Active-page lazy refresh skips hidden panels, flushes on navigation & preserves report/export', async ({ page }) => {

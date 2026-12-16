@@ -52,14 +52,14 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     expect(tokens.hairline).not.toBe('');
     expect(tokens.durFast).toBe('170ms');
     expect(tokens.durBase).toBe('210ms');
-    expect(tokens.sidebarBg).toBe('rgb(24, 24, 27)');
-    expect(tokens.activeBg).toBe('rgb(255, 255, 255)');
-    expect(tokens.activeColor).toBe('rgb(24, 24, 27)');
+    expect(tokens.sidebarBg).toBe('rgb(255, 255, 255)');
+    expect(tokens.activeBg).toBe('rgb(234, 240, 255)');
+    expect(tokens.activeColor).toBe('rgb(36, 72, 204)');
 
-    // Concise English terminal labels + Korean tooltips preserved
+    // Concise English terminal labels + Korean Ink Ledger mobile tabs preserved
     expect(tokens.kicker).toBe('FI TERMINAL · RESEARCH');
     expect(tokens.groupLabels).toEqual(['Workspace', 'Research', 'Statements', 'Time Series', 'Comparison', 'Valuation', 'Audit & Report']);
-    expect(tokens.bottomLabels).toEqual(['Overview', 'Financials', 'Valuation', 'Research', 'Menu']);
+    expect(tokens.bottomLabels).toEqual(['개요', '재무', '가치평가', '검토', '전체']);
 
     // Combobox & listbox ARIA contracts
     expect(tokens.qRole).toBe('combobox');
