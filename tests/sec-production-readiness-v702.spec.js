@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -236,6 +237,7 @@ test.describe('V70.2 SEC Production Readiness — Cloud Config, Session Token, H
     expect(results.JPM).toEqual({ ok: true, normOk: true, rev: 177556000000, std: 'US-GAAP', end: '2024-12-31' });
 
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await expect(page.locator('#fi70SecPanel')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

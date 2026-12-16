@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 function samplePrimaryRows() {
@@ -114,6 +115,7 @@ test.describe('V68.1 Reporting Assurance — Live Context Integration, Consisten
     await page.waitForFunction(() => Boolean(window.fi68Report));
 
     // Load sample data and navigate to report page
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.evaluate(() => document.querySelector('.nav-item[data-target="report"]')?.click());
     await page.waitForSelector('#fi68ReportPanel');

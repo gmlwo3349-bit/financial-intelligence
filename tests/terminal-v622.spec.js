@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => {
@@ -15,7 +16,7 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     });
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const check = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
@@ -48,9 +49,9 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     expect(check.navy950).toBe('#292929');
     expect(check.steel600).toBe('#555555');
     expect(check.radiusCard).toBe('14px');
-    expect(check.sidebarBg).toBe('rgb(24, 24, 27)');
-    expect(check.activeBg).toBe('rgb(255, 255, 255)');
-    expect(check.activeColor).toBe('rgb(24, 24, 27)');
+    expect(check.sidebarBg).toBe('rgb(255, 255, 255)');
+    expect(check.activeBg).toBe('rgb(234, 240, 255)');
+    expect(check.activeColor).toBe('rgb(36, 72, 204)');
     expect(check.faviconHref).toContain('fi-icon-v2.svg');
     expect(check.cloudOpen).toBe(false);
     expect(check.hasCmdSearch).toBe(true);
@@ -68,6 +69,7 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     expect(await page.evaluate(() => document.getElementById('fiCloudPanel')?.open)).toBe(false);
 
     // Topbar command search button & Ctrl+K open collapsed #companyPanel & focus #query
+    await openCompanyLookup(page);
     await page.click('#companyToggle');
     await expect(page.locator('#companyPanel')).toBeHidden();
     await page.click('#fi622CmdSearch');
@@ -99,7 +101,8 @@ test.describe('V62.2 Prototype A — Professional Financial Terminal UX', () => 
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.waitForTimeout(80);
 

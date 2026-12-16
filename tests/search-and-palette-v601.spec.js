@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 async function openApp(page) {
@@ -37,8 +38,8 @@ test.describe('V60.1 V58 Palette Restoration, Optimized Company Search & Transit
     expect(style.durFast).toBe('170ms');
     expect(style.durBase).toBe('210ms');
     expect(style.ease).toContain('cubic-bezier');
-    expect(style.sidebarBg).toBe('rgb(24, 24, 27)');
-    expect(style.activeBg).toBe('rgb(255, 255, 255)');
+    expect(style.sidebarBg).toBe('rgb(255, 255, 255)');
+    expect(style.activeBg).toBe('rgb(234, 240, 255)');
     expect(style.groupCount).toBe(7);
     expect(style.navCount).toBe(14);
   });
@@ -90,6 +91,7 @@ test.describe('V60.1 V58 Palette Restoration, Optimized Company Search & Transit
     await page.evaluate(() => { ready = true; });
 
     // A. First remote search -> exact match '삼성전자' must rank #1 ahead of '삼성전자우'
+    await openCompanyLookup(page);
     await page.fill('#query', '삼성전자');
     await page.click('#searchBtn');
     await expect(page.locator('#results button').first()).toHaveText('삼성전자 · 005930');

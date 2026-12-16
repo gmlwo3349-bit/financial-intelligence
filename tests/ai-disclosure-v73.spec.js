@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -377,7 +378,7 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
     await page.waitForFunction(() => Boolean(window.fi73Disclosure));
 
     // V72.2 title & untouched research heading
-    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V72.2');
+    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V74.1');
     await expect(page.locator('#fi13Panel > .trend-head h2')).toHaveText('연구 프로젝트');
 
     // Run client contract checks: client text block, cache invalidation, tamper detection, account isolation, read-only candidates
@@ -562,6 +563,7 @@ test.describe('V73.0 Browser E2E — Mock API, XSS/Tamper Defense, Read-Only Can
       const cp = document.getElementById('companyPanel');
       if (cp) cp.hidden = false;
     });
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     expect(errors).toEqual([]);

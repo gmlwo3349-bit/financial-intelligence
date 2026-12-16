@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
@@ -180,6 +181,7 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     }, realisticMultiPeriodSec);
 
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
@@ -226,6 +228,7 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
       });
     }, realisticMultiPeriodSec);
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecQuery').press('Enter');
@@ -281,6 +284,7 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     await openPage(page, 'overview');
     await page.locator('#fi622CmdSearch').click();
     await page.getByRole('button', {name:'국내 · DART',exact:true}).click();
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await openPage(page, 'report');
     await expect(page.locator('#fi72DownloadBtn')).toBeDisabled();
@@ -361,6 +365,7 @@ test.describe('V70.2.3 Coherent Fiscal Period Selection — Live-Shape Default, 
     expect(out.metrics).toBeNull();
 
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await expect(page.locator('#fi70SecPanel')).toBeVisible();
     await expect(page.locator('#fi70SecPanel > div:first-child > div:first-child')).toContainText('(SEC EDGAR)');

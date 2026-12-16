@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -271,6 +272,7 @@ test.describe('V70.0 Global Financial Data Intelligence (SEC EDGAR) & V69.1 Fixe
 
     // DART search remains intact alongside #fi70SecPanel
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await expect(page.locator('#fi70SecPanel')).toBeVisible();
     await expect(page.locator('#fi70SecResults')).toContainText('Apple Inc.');

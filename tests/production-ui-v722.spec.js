@@ -1,13 +1,16 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 test('V72.2 production entry loads approved UI once and retains market-specific controls', async ({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/index.html');
-  await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V72.2');
+  await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V74.1');
   await expect(page.locator('#fiV722PreviewTheme')).toHaveCount(1);
   await expect(page.locator('script[src*="fi-v722-preview-analysis.js"]')).toHaveCount(1);
   await expect(page.locator('#fi13Panel > .trend-head h2')).toHaveText('연구 프로젝트');
   await page.locator('#fi622CmdSearch').click();
+  await openCompanyLookup(page);
   await page.locator('#query').fill('005930');
+  await openCompanyLookup(page);
   await page.getByRole('button',{name:'미국 · SEC',exact:true}).click();
   await expect(page.locator('#fi70SecQuery')).toBeVisible();
   await page.locator('#fi70SecQuery').fill('AAPL');
@@ -16,9 +19,11 @@ test('V72.2 production entry loads approved UI once and retains market-specific 
   await page.getByRole('button',{name:'국내 · DART',exact:true}).click();
   await expect(page.locator('#query')).toHaveValue('005930');
   await expect(page.locator('#fi70SecQuery')).toBeHidden();
+  await openCompanyLookup(page);
   await page.getByRole('button',{name:'미국 · SEC',exact:true}).click();
   await expect(page.locator('#fi70SecQuery')).toHaveValue('AAPL');
   await page.getByRole('button',{name:'국내 · DART',exact:true}).click();
+  await openCompanyLookup(page);
   await page.locator('#demo').click();
   await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
   expect(errors).toEqual([]);

@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 
 test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Accessibility', () => {
@@ -11,7 +12,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const tokens = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
@@ -52,14 +53,14 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     expect(tokens.hairline).not.toBe('');
     expect(tokens.durFast).toBe('170ms');
     expect(tokens.durBase).toBe('210ms');
-    expect(tokens.sidebarBg).toBe('rgb(24, 24, 27)');
-    expect(tokens.activeBg).toBe('rgb(255, 255, 255)');
-    expect(tokens.activeColor).toBe('rgb(24, 24, 27)');
+    expect(tokens.sidebarBg).toBe('rgb(255, 255, 255)');
+    expect(tokens.activeBg).toBe('rgb(234, 240, 255)');
+    expect(tokens.activeColor).toBe('rgb(36, 72, 204)');
 
-    // Concise English terminal labels + Korean tooltips preserved
+    // Concise English terminal labels + Korean Ink Ledger mobile tabs preserved
     expect(tokens.kicker).toBe('FI TERMINAL · RESEARCH');
     expect(tokens.groupLabels).toEqual(['Workspace', 'Research', 'Statements', 'Time Series', 'Comparison', 'Valuation', 'Audit & Report']);
-    expect(tokens.bottomLabels).toEqual(['Overview', 'Financials', 'Valuation', 'Research', 'Menu']);
+    expect(tokens.bottomLabels).toEqual(['개요', '재무', '가치평가', '검토', '전체']);
 
     // Combobox & listbox ARIA contracts
     expect(tokens.qRole).toBe('combobox');
@@ -74,6 +75,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
         { code: '00164779', stock: '000660', name: 'SK하이닉스' },
       ]);
     });
+    await openCompanyLookup(page);
     await page.fill('#query', '삼성');
     await page.waitForSelector('#results button');
 
@@ -86,6 +88,7 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     expect(await page.locator('#results button').count()).toBe(0);
 
     // Escape closes open results; Ctrl+K focuses #query even after collapsing company panel
+    await openCompanyLookup(page);
     await page.fill('#query', 'SK');
     await page.waitForSelector('#results button');
     await page.press('#query', 'Escape');
@@ -104,7 +107,8 @@ test.describe('V62.1 Premium Financial Terminal Design, Search UX & Mobile Acces
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.waitForTimeout(80);
 

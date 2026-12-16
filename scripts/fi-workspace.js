@@ -215,7 +215,10 @@
   dirty.header=false;
   if(kpiStrip){
    try{
-    const z=typeof analyze==='function'&&Array.isArray(data)?analyze(data):null;
+    // Reuse the active view only if its rows, metadata and account still match.
+    const view=typeof fi74OverviewView!=='undefined'?fi74OverviewView:null;
+    const z=view&&view.data===data&&view.info===info&&view.account===(window.fi13Account?.()??null)?view.z:
+     typeof analyze==='function'&&Array.isArray(data)?analyze(data):null;
     const mMap=z?Object.fromEntries(z.metrics.map(([k,v])=>[k,v])):{};
     const rev=z&&!z.mixed&&z.a?.rev?.v!=null?(info?.currency==='KRW'?(z.a.rev.v/1e8).toLocaleString('ko-KR',{maximumFractionDigits:1})+' 억원':z.a.rev.v.toLocaleString('ko-KR')):null;
     const fmtP=v=>Number.isFinite(v)?v.toFixed(2)+'%':null;

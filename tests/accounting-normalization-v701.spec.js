@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -228,6 +229,7 @@ test.describe('V70.1 Global Accounting Normalization & Connected SEC Proxy Workf
 
     // Connected UI workflow: type AAPL -> search -> click select button -> normalized metrics render
     await page.locator('#fi622CmdSearch').click();
+    await openCompanyLookup(page);
     await page.getByRole('button', {name:'미국 · SEC',exact:true}).click();
     await page.locator('#fi70SecQuery').fill('AAPL');
     await page.locator('#fi70SecSearchBtn').click();

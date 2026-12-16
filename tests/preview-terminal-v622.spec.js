@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
@@ -29,13 +30,14 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url, {waitUntil: 'load'});
     await expect(page.locator('#fi59HeaderKpis .fi59-kpi-box')).toHaveCount(4);
-    expect(await page.locator('.sidebar').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(24, 24, 27)');
+    expect(await page.locator('.sidebar').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
     await expect(page.locator('#source')).toContainText('가상');
     await expect(page.locator('#fi622CmdSearch')).toBeVisible();
     await page.locator('#fi622CmdSearch').click();
     const kr = page.getByRole('button', {name:'국내 · DART',exact:true});
     const us = page.getByRole('button', {name:'미국 · SEC',exact:true});
     await expect(kr).toHaveAttribute('aria-pressed','true');
+    await openCompanyLookup(page);
     await expect(page.locator('#query')).toBeVisible();
     await expect(page.locator('#fi70SecQuery')).toBeHidden();
     await us.click();
@@ -45,23 +47,25 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     await page.keyboard.press('Control+k');
     await expect(page.locator('#fi70SecQuery')).toBeFocused();
     await kr.click();
+    await openCompanyLookup(page);
     await expect(page.locator('#query')).toBeVisible();
     await us.click();
     await expect(page.locator('#fi70SecQuery')).toHaveValue('AAPL');
     await kr.click();
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .ov-stack')).toHaveAttribute('data-fi-preview-chart', 'donut');
     await expect(page.locator('#ovCharts svg').first()).toBeVisible();
     expect(await page.locator('#ovStructure .ov-stack').getAttribute('aria-label')).toMatch(/부채 .*%, 자본 .*%/);
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('총자산');
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
-    const donut = await page.locator('#ovStructure .ov-stack').evaluate(el => {
+    const bar = await page.locator('#ovStructure .ov-stack').evaluate(el => {
       const b=el.getBoundingClientRect(), css=getComputedStyle(el);
       return {w:b.width,h:b.height,r:parseFloat(css.borderTopLeftRadius)};
     });
-    expect(donut.w).toBeGreaterThan(0);
-    expect(Math.abs(donut.w-donut.h)).toBeLessThanOrEqual(1);
-    expect(donut.r).toBeGreaterThanOrEqual(donut.w/2);
+    expect(bar.w).toBeGreaterThan(100);
+    expect(bar.h).toBeGreaterThanOrEqual(8);
+    expect(bar.r).toBeGreaterThanOrEqual(4);
     // Synthetic rendered USD fixture, exercising currency presentation only (no API calls).
     await page.evaluate(() => {
       const root=document.getElementById('ovStructure');
@@ -79,6 +83,7 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     });
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('123,456 USD');
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).not.toContainText('억원');
+    await openCompanyLookup(page);
     await page.locator('#demo').click();
     await expect(page.locator('#ovStructure .fi-preview-donut-center')).toContainText('억원');
     for (const target of ['overview', 'statements', 'common', 'trend', 'quarter', 'compare', 'peers', 'deep', 'auditRisk', 'market', 'valuation', 'research', 'report', 'library']) {
@@ -89,7 +94,7 @@ test('V72.2 local preview uses original FI UI and stays isolated', async ({ page
     // Feature titles are presentation-only; retain release and compatibility metadata.
     await expect(page.locator('#fi13Panel > .trend-head h2')).toHaveText('연구 프로젝트');
     await expect(page.locator('#fi70SecPanel > div:first-child > div:first-child')).toContainText('(SEC EDGAR)');
-    await expect(page.locator('.sidebar-foot')).toContainText('V72.2');
+    await expect(page.locator('.sidebar-foot')).toContainText('V74.1');
     const versionedHeadings = await page.locator('main h1,main h2,main h3,main h4,main h5,main h6,main summary').evaluateAll(els=>els.map(el=>el.textContent.replace(/\s+/g,' ').trim()).filter(label=>/\bV\d+(?:\.\d+)*(?:[–-]\d+)?\b/.test(label)));
     expect(versionedHeadings).toEqual([]);
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="auditRisk"]').click());

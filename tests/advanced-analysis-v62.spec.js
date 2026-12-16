@@ -1,3 +1,4 @@
+import { openCompanyLookup } from './helpers/company-lookup.mjs';
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 
@@ -14,7 +15,7 @@ test.describe('V62.0 Advanced Financial Analysis (Piotroski, Extended DCF Sensit
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     // Lazy check: Piotroski card is NOT injected while on overview
     const beforeDeep = await page.evaluate(() => ({
@@ -78,7 +79,7 @@ test.describe('V62.0 Advanced Financial Analysis (Piotroski, Extended DCF Sensit
     page.on('pageerror', (e) => jsErrors.push(e.message));
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box');
+    await page.waitForSelector('#fi59HeaderKpis .fi59-kpi-box', { state: 'attached' });
 
     const res = await page.evaluate((fx) => {
       const sens = window.fi62Advanced.dcfSensitivity(fx.baseParams, fx.base);
@@ -137,6 +138,7 @@ test.describe('V62.0 Advanced Financial Analysis (Piotroski, Extended DCF Sensit
     expect(bullCmp.interactionResidual).toBeCloseTo(exp.bullInteractionResidual, 5);
 
     // UI verification on valuation page
+    await openCompanyLookup(page);
     await page.click('#demo');
     await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="valuation"]')?.click());
     await page.evaluate(() => document.getElementById('valCalc')?.click());
