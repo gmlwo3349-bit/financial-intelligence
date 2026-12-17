@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.1 — Ink Ledger Design System & Application Shell
+   FINANCIAL INTELLIGENCE V74.2 — Ink Ledger Design System & Application Shell
    Presentation layer only. Preserves all engines, IDs, storage keys & V73 BUILD_LOCK.
    Zero external font requests; system font stack with local Pretendard priority.
    ========================================================================== */
@@ -965,7 +965,7 @@ html[data-fi-theme="dark"] {
     box-shadow: inset 3px 0 0 var(--fi74-accent);
   }
 
-  /* 7. V74.1 Ink Ledger Company Overview Layout (2-Column Content + 336px Sticky Evidence) */
+  /* 7. V74.2 Ink Ledger Company Overview Layout (2-Column Content + 336px Sticky Evidence) */
   #fi74OverviewWorkspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--fi74-evidence-w);
@@ -2170,3 +2170,35 @@ html[data-fi-theme="dark"] {
     overflow-wrap: anywhere;
   }
 }
+
+#ovCharts .ov-chart:focus-visible { outline: 2px solid var(--fi74-focus); }
+#ovStructure .ov-stack { border-radius: 3px; }
+#ovStructure .ov-stack > span + span { box-shadow: inset 2px 0 var(--fi74-line-subtle); }
+@media (max-width: 760px) {
+  #fi74OverviewWorkspace .fi74-ledger-table .fi74-col-spark {
+    display: table-cell !important;
+    width: 15% !important;
+    padding: 0 !important;
+  }
+  #fi74OverviewWorkspace .fi74-spark-svg { width: 100%; max-width: 68px; }
+  #fi74OverviewWorkspace .fi74-ledger-table .fi74-col-delta { display: none !important; }
+  #fi74OverviewWorkspace .fi74-ledger-curr-subdelta { display: block !important; font-size: 11px; }
+  #ovCharts { grid-template-columns: minmax(0, 1fr) !important; }
+}
+#fi742Bridge .fi742-bars { display: flex; gap: 6px; margin-top: 16px; color: var(--fi74-ink); }
+#fi742Bridge button {
+  flex: 1 1 0; min-width: 0; height: auto; display: grid; gap: 6px;
+  background: transparent; color: inherit; border: 0; padding: 6px 2px;
+  white-space: normal; overflow-wrap: anywhere; font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#fi742Bridge button:is(:hover,[aria-pressed=true]) { background: var(--fi74-accent-soft); }
+#fi742Bridge span { position: relative; height: 112px; border-bottom: 1px solid var(--fi74-line-subtle); }
+#fi742Bridge i { position: absolute; inset-inline: 12%; background: var(--fi74-accent-text); }
+#fi742Bridge button:nth-child(2) i { background: var(--fi74-ink); opacity: .65; }
+#fi742Bridge button:nth-child(2) i::before,
+#fi742Bridge button:nth-child(2) i::after {
+  content: ""; position: absolute; width: 34%; border-top: 1px dashed currentColor;
+}
+#fi742Bridge i::before { right: 100%; top: 0; }
+#fi742Bridge i::after { left: 100%; bottom: 0; }

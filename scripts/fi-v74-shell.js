@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.1 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.2 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.1';
+    if (verSpan) verSpan.textContent = 'V74.2';
   }
 
   function syncCloudAlertIndicators() {
@@ -825,6 +825,12 @@
     const structOk = [asset, liab, equity].every(valid);
     const balanced = structOk && Math.abs(asset - liab - equity) <= 1;
     const structureSummary = {
+      bridge: balanced && asset > 0 && liab >= 0 && equity >= 0 && liab <= asset ? [
+        ['assets', 0, 100, fmtScaled(asset)],
+        ['liab', equity / asset * 100, liab / asset * 100, fmtScaled(liab)],
+        ['equity', 0, equity / asset * 100, fmtScaled(equity)]
+      ] : null,
+      warning: !structOk ? '계정 결측' : !balanced ? '자산과 부채·자본 합계 불일치' : '표시 범위 밖의 자산·부채·자본',
       totalLabel: valid(asset) ? `총자산 ${fmtScaled(asset)}${unit}` : '총자산 —',
       liabLabel: valid(liab) && balanced && asset > 0 ? `부채 ${fmtScaled(liab)}${unit} · ${(liab / asset * 100).toFixed(1)}%` : null,
       equityLabel: valid(equity) && balanced && asset > 0 ? `자본 ${fmtScaled(equity)}${unit} · ${(equity / asset * 100).toFixed(1)}%` : null,
@@ -900,7 +906,7 @@
     }
 
     const vals = series.map((p) => (typeof p.val === 'number' && Number.isFinite(p.val) ? p.val : null));
-    const sig = vals.join(',');
+    const sig = JSON.stringify(series);
     if (sig === entry.sig) return entry.svg;
     entry.sig = sig;
 
@@ -928,7 +934,7 @@
       if (vals[i] === null) continue;
       const x = xAt(i).toFixed(1);
       const y = yAt(vals[i]).toFixed(1);
-      const prevValid = i > 0 && vals[i - 1] !== null;
+      const prevValid = i > 0 && vals[i - 1] !== null && +series[i].year === +series[i - 1].year + 1;
       d += `${prevValid ? 'L' : 'M'}${x} ${y} `;
       lastPt = { x, y };
     }
@@ -985,7 +991,7 @@
     ovPerf.before(ovWorkspace);
     ovPerf.classList.add('fi74-ledger-ready');
     const ovHeadH2 = ovPerf.querySelector('.ov-head h2');
-    if (ovHeadH2) ovHeadH2.textContent = '경영성과';
+    if (ovHeadH2) ovHeadH2.textContent = '핵심 경영성과';
 
     const tableWrap = document.createElement('div');
     tableWrap.className = 'fi74-ledger-table-wrap';
@@ -1123,7 +1129,15 @@
     // 4) Reparent Trend Panel (경영성과 추세) — kept open so #ovCharts svg is immediately visible & measurable
     if (trendPanel) {
       trendPanel.classList.add('fi74-ov-section-panel');
-      mainCol.appendChild(trendPanel);
+      ovPerf.after(trendPanel);
+      trendPanel.querySelector('h2').textContent = '연간 실적 추세';
+      if (structPanel) structPanel.querySelector('h2').textContent = '자본구조';
+      byId('ovCharts')?.addEventListener('keydown', e => {
+        if (e.target.matches('.ov-chart') && ['Enter', ' '].includes(e.key)) {
+          e.preventDefault();
+          e.target.click();
+        }
+      });
       byId('ovCharts')?.addEventListener('click', (e) => {
         const card = e.target.closest('.ov-chart');
         if (!card) return;
@@ -1133,6 +1147,12 @@
         selectOverviewItem(k, { openDrawer: window.innerWidth >= 761 && window.innerWidth < 1280, opener: card });
       });
     }
+
+    const bridge = document.createElement('section');
+    bridge.id = 'fi742Bridge';
+    bridge.className = 'panel ov-panel';
+    bridge.innerHTML = '<div class="ov-head"><h2>순자산 워터폴</h2><small></small></div><div class="fi742-bars"></div>';
+    mainCol.appendChild(bridge);
 
     // 5) Wrap Ratios & Notes in clean Ink Ledger disclosure sections
     function wrapDisclosure(panelEl, title, metaId, defaultOpen) {
@@ -1184,6 +1204,12 @@
     });
     document.querySelectorAll('#ovCharts .ov-chart').forEach((card, i) => {
       card.classList.toggle('is-selected', OV_KEYS[i] === key);
+      setAttr(card, 'role', 'button');
+      setAttr(card, 'tabindex', '0');
+      setAttr(card, 'aria-pressed', String(OV_KEYS[i] === key));
+    });
+    document.querySelectorAll('#fi742Bridge button').forEach(btn => {
+      setAttr(btn, 'aria-pressed', String(btn.dataset.key === key));
     });
     document.querySelectorAll('#ovStructure .ov-table tbody tr').forEach((tr, i) => {
       const selected = `bs:${BS_KEYS[i]}` === key;
@@ -1210,6 +1236,35 @@
     if (focusRow && !key.includes(':')) {
       document.querySelector(`#fi74OvLedgerBody button[data-fi74-kpi-btn="${key}"]`)?.focus();
     }
+  }
+
+  function renderCapitalBridge(snap) {
+    const panel = byId('fi742Bridge');
+    const bars = panel.querySelector('.fi742-bars');
+    const { bridge, warning } = snap.structureSummary;
+    setText(panel.querySelector('small'), snap.currYearLabel + ' · ' + snap.unit);
+    if (!bridge) {
+      bars.textContent = '표시 보류 · ' + warning;
+      return;
+    }
+    bars.replaceChildren(...bridge.map(([key, bottom, height, amount]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.key = 'bs:' + key;
+      const track = document.createElement('span');
+      const bar = document.createElement('i');
+      bar.style.bottom = bottom + '%';
+      bar.style.height = height + '%';
+      track.append(bar);
+      const value = document.createElement('strong');
+      value.textContent = amount;
+      btn.append(track, (key === 'liab' ? '− ' : '') + BS_NAMES[key], value);
+      btn.onclick = () => {
+        selectOverviewItem(btn.dataset.key, { openDrawer: innerWidth >= 761 && innerWidth < 1280, opener: btn });
+        if (innerWidth <= 760) byId('fi74MobileEvidenceInline').scrollIntoView({ block: 'center' });
+      };
+      return btn;
+    }));
   }
 
   function renderOverviewPartial(force = false) {
@@ -1247,12 +1302,18 @@
     setText(colPrev, snap.prevYearLabel);
     setText(colCurr, snap.currYearLabel);
 
+    renderCapitalBridge(snap);
     // Update the 4 persistent KPI rows in place (zero row reconstruction)
     for (const item of snap.kpis) {
       const tr = document.querySelector(`#fi74OvLedgerBody tr[data-fi74-kpi-row="${item.key}"]`);
       if (!tr) continue;
       const sparkCell = tr.querySelector('.fi74-spark-cell');
       const sparkSvg = getOrUpdateSparkline(item.key, item.series);
+      const history = item.series.map(p => p.year + '년 ' + (p.val == null ? '결측' : p.val.toLocaleString('ko-KR') + snap.cur)).join(' · ');
+      setAttr(tr.querySelector('button'), 'aria-description', history || '추세 자료 없음');
+      setAttr(sparkCell, 'title', history);
+      const chart = byId('ovCharts')?.children[OV_KEYS.indexOf(item.key)];
+      if (chart) setAttr(chart, 'aria-label', item.title + ' 근거 보기 · ' + (history || '자료 없음'));
       if (sparkCell && sparkCell.firstElementChild !== sparkSvg) {
         sparkCell.replaceChildren(sparkSvg);
       }
@@ -1413,7 +1474,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.1.0',
+    version: '74.2.0',
     design: 'Ink Ledger',
     stats,
     theme: {
