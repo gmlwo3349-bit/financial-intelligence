@@ -2254,3 +2254,28 @@ html[data-fi-theme="dark"] {
   #fi743Desk:has(#valInputs:not([hidden])):has(#valOutput[hidden]) #fi743Pending { display:block; }
   #fi743Desk > :is(#valInputs,#valOutput) { max-height:80vh; overflow:auto; scrollbar-gutter:stable; }
 }
+
+#fi743Cases:not(:empty) {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));
+  gap:12px;
+  margin-block:16px;
+  font-variant-numeric:tabular-nums;
+}
+#fi743Cases section {
+  padding:16px;
+  background:var(--fi74-surface-subtle);
+  border:1px solid var(--fi74-line);
+  border-radius:10px;
+  overflow-wrap:anywhere;
+}
+#fi743Cases h4 { margin:0 0 12px; color:var(--fi74-accent-text); }
+#fi743Cases strong { display:block; margin:4px 0; font-size:1.25rem; }
+#fi743Cases p { margin:0 0 14px; font-size:13px; }
+.fi743Bars > div { display:grid; grid-template-columns:3em 1fr auto; gap:8px; align-items:center; margin-top:6px; font-size:13px; }
+.fi743Bars { display:grid; grid-template-columns:auto minmax(0,1fr) auto; }
+.fi743Bars > div { grid-column:1/-1; grid-template-columns:subgrid; }
+.fi743Track { position:relative; height:8px; background:var(--fi74-line); }
+.fi743Track::before { content:""; position:absolute; left:var(--origin); top:-2px; bottom:-2px; border-left:1px solid var(--fi74-ink-muted); }
+.fi743Track i { position:absolute; height:100%; background:var(--fi74-accent); }
+.fi743Bars span:last-child { text-align:right; }

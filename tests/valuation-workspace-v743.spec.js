@@ -40,3 +40,30 @@ test('V74.3 DCF workspace uses calculated values and invalidates without recalcu
   await expect(page.locator('#valExport')).toBeDisabled();
   expect(await page.evaluate(()=>valResult)).toBeNull();
 });
+
+test('V74.3 saved scenarios compare the same filing on a shared FCFF scale', async ({page}) => {
+  await page.locator('#val_shares').fill('');
+  const cards = page.locator('#fi743Cases section');
+  for (const [type, growth] of [['base','3'],['bull','8'],['bear','0']]) {
+    await page.locator('#val_growth').fill(growth);
+    await page.locator('#valCalc').click();
+    const expected = await page.evaluate(()=>({
+      ev:vMoney(valResult.ev), flows:valResult.forecast.map(x=>vNumber(x.fcff,1))
+    }));
+    await page.locator('#scType').selectOption(type);
+    await page.locator('#scSave').click();
+    const card = cards.last();
+    await expect(card.locator('strong')).toHaveText(expected.ev);
+    await expect(card.locator('.fi743Bars div span:last-child')).toHaveText(expected.flows);
+    await expect(card.locator('p')).toContainText('주당 —');
+  }
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator('#fi743Cases h4')).toHaveText(['기본 (Base)','낙관 (Bull)','비관 (Bear)']);
+  await page.locator('#val_growth').fill('10');
+  await expect(page.locator('#valOutput')).toBeHidden();
+  await expect(cards).toHaveCount(3);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  page.once('dialog',d=>d.accept());
+  await page.locator('#scCompare [data-sc="delete"]').first().click();
+  await expect(cards).toHaveCount(2);
+});
