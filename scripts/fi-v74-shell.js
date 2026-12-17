@@ -985,7 +985,7 @@
     ovPerf.before(ovWorkspace);
     ovPerf.classList.add('fi74-ledger-ready');
     const ovHeadH2 = ovPerf.querySelector('.ov-head h2');
-    if (ovHeadH2) ovHeadH2.textContent = '경영성과';
+    if (ovHeadH2) ovHeadH2.textContent = '핵심 경영성과';
 
     const tableWrap = document.createElement('div');
     tableWrap.className = 'fi74-ledger-table-wrap';
@@ -1123,7 +1123,9 @@
     // 4) Reparent Trend Panel (경영성과 추세) — kept open so #ovCharts svg is immediately visible & measurable
     if (trendPanel) {
       trendPanel.classList.add('fi74-ov-section-panel');
-      mainCol.appendChild(trendPanel);
+      ovPerf.after(trendPanel);
+      trendPanel.querySelector('h2').textContent = '연간 실적 추세';
+      if (structPanel) structPanel.querySelector('h2').textContent = '자본구조';
       byId('ovCharts')?.addEventListener('click', (e) => {
         const card = e.target.closest('.ov-chart');
         if (!card) return;
