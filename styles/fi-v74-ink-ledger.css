@@ -2202,3 +2202,51 @@ html[data-fi-theme="dark"] {
 }
 #fi742Bridge i::before { right: 100%; top: 0; }
 #fi742Bridge i::after { left: 100%; bottom: 0; }
+
+/* V74.2.1 raw-statement tabs: isolate legacy light backgrounds from Ink Ledger themes. */
+@media screen {
+  html body #tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    background: var(--fi74-surface-subtle) !important;
+    border: 1px solid var(--fi74-line) !important;
+    border-radius: var(--fi74-radius) !important;
+    box-shadow: none !important;
+  }
+  html body #tabs > button {
+    flex: 1 1 auto;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: var(--fi74-radius-sm) !important;
+    background: transparent !important;
+    color: var(--fi74-ink-muted) !important;
+    box-shadow: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+  }
+  html body #tabs > button.active {
+    background: var(--fi74-accent-soft) !important;
+    color: var(--fi74-accent-text) !important;
+    border-bottom-color: var(--fi74-accent-text) !important;
+    font-weight: 700 !important;
+  }
+  html body #tabs > button:not(.active):hover {
+    background: var(--fi74-surface-hover) !important;
+    color: var(--fi74-ink) !important;
+  }
+  html body #tabs > button:focus-visible {
+    outline-offset: -2px !important;
+  }
+}
