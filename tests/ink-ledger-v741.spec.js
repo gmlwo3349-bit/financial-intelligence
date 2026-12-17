@@ -332,7 +332,7 @@ test.describe('V74.2 Ink Ledger — Design System, Application Shell & Company O
           await expect(tabs.locator('button.active')).toHaveCount(1);
           await expect(tabs.locator('[data-tab="' + id + '"]')).toHaveClass(/active/);
           const metrics = await tabs.evaluate(root => {
-            const rgb = s => s.match(/[\\d.]+/g).slice(0, 3).map(Number);
+            const rgb = s => s.match(/[0-9.]+/g).slice(0, 3).map(Number);
             const lum = c => rgb(c).map(x => {
               const v = x / 255;
               return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
