@@ -195,6 +195,24 @@ test.describe('V74.1 Ink Ledger — Design System, Application Shell & Company O
     expect(errors).toEqual([]);
   });
 
+  test('V74.2 overview order, mobile sparks and capital drill-down', async ({ page }) => {
+    await page.goto('/index.html');
+    await openCompanyLookup(page);
+    await page.click('#demo');
+    const bars = page.locator('#fi742Bridge button');
+    await expect(bars).toHaveCount(3);
+    await expect(page.locator('#fi74OvLedgerBody svg:visible')).toHaveCount(4);
+    const positions = await page.evaluate(() => ['ovPerformance','ovCharts','ovStructure','fi742Bridge']
+      .map(id => document.getElementById(id).getBoundingClientRect().top));
+    expect(positions).toEqual([...positions].sort((a,b) => a-b));
+    const heights = await bars.locator('i').evaluateAll(nodes => nodes.map(n => parseFloat(n.style.height)));
+    expect(heights[1] + heights[2]).toBeCloseTo(100, 3);
+    await bars.nth(1).click();
+    await expect(page.locator('#ovStructure tbody tr').nth(1).locator('button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#fi742Bridge')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test('2. Company Overview KPI sparklines, Evidence Panel, Statements Drill-down round-trip, Company-switch isolation & FDD shortcut', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
