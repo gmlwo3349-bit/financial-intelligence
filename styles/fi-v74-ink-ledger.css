@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.2 — Ink Ledger Design System & Application Shell
+   FINANCIAL INTELLIGENCE V74.3 — Ink Ledger Design System & Application Shell
    Presentation layer only. Preserves all engines, IDs, storage keys & V73 BUILD_LOCK.
    Zero external font requests; system font stack with local Pretendard priority.
    ========================================================================== */
@@ -965,7 +965,7 @@ html[data-fi-theme="dark"] {
     box-shadow: inset 3px 0 0 var(--fi74-accent);
   }
 
-  /* 7. V74.2 Ink Ledger Company Overview Layout (2-Column Content + 336px Sticky Evidence) */
+  /* 7. V74.3 Ink Ledger Company Overview Layout (2-Column Content + 336px Sticky Evidence) */
   #fi74OverviewWorkspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--fi74-evidence-w);

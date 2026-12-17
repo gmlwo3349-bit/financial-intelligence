@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.2 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.3 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.2';
+    if (verSpan) verSpan.textContent = 'V74.3';
   }
 
   function syncCloudAlertIndicators() {
@@ -1474,7 +1474,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.2.0',
+    version: '74.3.0',
     design: 'Ink Ledger',
     stats,
     theme: {
