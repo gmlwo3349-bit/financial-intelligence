@@ -900,7 +900,7 @@
     }
 
     const vals = series.map((p) => (typeof p.val === 'number' && Number.isFinite(p.val) ? p.val : null));
-    const sig = vals.join(',');
+    const sig = JSON.stringify(series);
     if (sig === entry.sig) return entry.svg;
     entry.sig = sig;
 
@@ -928,7 +928,7 @@
       if (vals[i] === null) continue;
       const x = xAt(i).toFixed(1);
       const y = yAt(vals[i]).toFixed(1);
-      const prevValid = i > 0 && vals[i - 1] !== null;
+      const prevValid = i > 0 && vals[i - 1] !== null && +series[i].year === +series[i - 1].year + 1;
       d += `${prevValid ? 'L' : 'M'}${x} ${y} `;
       lastPt = { x, y };
     }
@@ -1126,6 +1126,12 @@
       ovPerf.after(trendPanel);
       trendPanel.querySelector('h2').textContent = '연간 실적 추세';
       if (structPanel) structPanel.querySelector('h2').textContent = '자본구조';
+      byId('ovCharts')?.addEventListener('keydown', e => {
+        if (e.target.matches('.ov-chart') && ['Enter', ' '].includes(e.key)) {
+          e.preventDefault();
+          e.target.click();
+        }
+      });
       byId('ovCharts')?.addEventListener('click', (e) => {
         const card = e.target.closest('.ov-chart');
         if (!card) return;
@@ -1186,6 +1192,9 @@
     });
     document.querySelectorAll('#ovCharts .ov-chart').forEach((card, i) => {
       card.classList.toggle('is-selected', OV_KEYS[i] === key);
+      setAttr(card, 'role', 'button');
+      setAttr(card, 'tabindex', '0');
+      setAttr(card, 'aria-pressed', String(OV_KEYS[i] === key));
     });
     document.querySelectorAll('#ovStructure .ov-table tbody tr').forEach((tr, i) => {
       const selected = `bs:${BS_KEYS[i]}` === key;
@@ -1255,6 +1264,11 @@
       if (!tr) continue;
       const sparkCell = tr.querySelector('.fi74-spark-cell');
       const sparkSvg = getOrUpdateSparkline(item.key, item.series);
+      const history = item.series.map(p => p.year + '년 ' + (p.val == null ? '결측' : p.val.toLocaleString('ko-KR') + snap.cur)).join(' · ');
+      setAttr(tr.querySelector('button'), 'aria-description', history || '추세 자료 없음');
+      setAttr(sparkCell, 'title', history);
+      const chart = byId('ovCharts')?.children[OV_KEYS.indexOf(item.key)];
+      if (chart) setAttr(chart, 'aria-label', item.title + ' 근거 보기 · ' + (history || '자료 없음'));
       if (sparkCell && sparkCell.firstElementChild !== sparkSvg) {
         sparkCell.replaceChildren(sparkSvg);
       }

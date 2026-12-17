@@ -2170,3 +2170,18 @@ html[data-fi-theme="dark"] {
     overflow-wrap: anywhere;
   }
 }
+
+#ovCharts .ov-chart:focus-visible { outline: 2px solid var(--fi74-focus); }
+#ovStructure .ov-stack { border-radius: 3px; }
+#ovStructure .ov-stack > span + span { box-shadow: inset 2px 0 var(--fi74-line-subtle); }
+@media (max-width: 760px) {
+  #fi74OverviewWorkspace .fi74-ledger-table .fi74-col-spark {
+    display: table-cell !important;
+    width: 15% !important;
+    padding: 0 !important;
+  }
+  #fi74OverviewWorkspace .fi74-spark-svg { width: 100%; max-width: 68px; }
+  #fi74OverviewWorkspace .fi74-ledger-table .fi74-col-delta { display: none !important; }
+  #fi74OverviewWorkspace .fi74-ledger-curr-subdelta { display: block !important; font-size: 11px; }
+  #ovCharts { grid-template-columns: minmax(0, 1fr) !important; }
+}
