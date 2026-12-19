@@ -458,7 +458,8 @@ $('reportPrint').onclick=()=>{if(reportCurrent())window.print();};
 const ovKeys=['rev','op','net','ocf'];
 const ovNames={rev:'매출액',op:'영업이익',net:'당기순이익',ocf:'영업활동현금흐름'};
 const ovValid=v=>typeof v==='number'&&Number.isFinite(v);
-const ovSigned=(v,d=1)=>!ovValid(v)?'—':(v>0?'+':'')+v.toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const ovAmountFormat=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1});
+const ovSigned=(v,d=1)=>!ovValid(v)?'—':(v>0?'+':'')+vNumber(v,d);
 const ovTone=v=>v>0?'ov-up':v<0?'ov-down':'ov-neutral';
 function ovMatch(){return !!(trendMeta&&info.code&&(info.source==='Open DART 실데이터'||info.sourceSystem==='SEC_EDGAR')&&trendMeta.code===info.code&&Number(trendMeta.end)===Number(info.year)&&trendMeta.fs===info.fs);}
 let fi74OverviewView=null;
@@ -474,7 +475,7 @@ function ovRender(){
  const z=analyze(data),cur=info.currency||'',usable=!z.mixed&&!!cur,scale=cur==='KRW'?1e8:1,unit=cur==='KRW'?'억원':cur||'통화 미확인';
  const prior=new Map(),priorRecord=k=>{if(!prior.has(k))prior.set(k,pickFrom(data,k,'frmtrm_amount'));return prior.get(k);};
  const v=k=>usable?z.a[k]?.v??null:null,prev=k=>usable?priorRecord(k).v:null;
- const fmt=x=>ovValid(x)?(x/scale).toLocaleString('ko-KR',{maximumFractionDigits:1}):'—';
+ const fmt=x=>ovValid(x)?ovAmountFormat.format(x/scale):'—';
  const year=Number(info.year),yearOK=Number.isInteger(year)&&year>=1900;
  $('ovPeriod').textContent=(yearOK?year+'년 / '+(year-1)+'년 · ':'당기 / 전기 · ')+unit;
  fi74WriteOverview('ovKpis',ovKeys.map(k=>{const a=v(k),b=prev(k),delta=ovValid(a)&&ovValid(b)?a-b:null,pct=ovValid(delta)&&b>0?delta/b*100:null;const change=ovValid(pct)?ovSigned(pct,2)+'% YoY':ovValid(delta)?(b<0&&a>0?'흑자전환 · ':b===0?'전기 0 · ':'전기 음수 · ')+ovSigned(delta/scale)+' '+unit:'전기 비교 불가';return `<div class="ov-kpi"><span>${ovNames[k]}</span><strong>${fmt(a)} <small>${ovValid(a)?esc(unit):''}</small></strong><small class="${ovTone(delta)}">${esc(change)}</small><span style="font-size:11px;margin-top:4px">전기 ${fmt(b)}</span></div>`;}).join(''));
@@ -590,7 +591,7 @@ new MutationObserver(sync).observe(byId('results'),{childList:true,subtree:true}
 })();</script><script>(()=>{'use strict';
 const by=$, fields=['thstrm_amount','frmtrm_amount','bfefrmtrm_amount'], valid=Number.isFinite;
 const textNorm=x=>String(x??'').trim().replace(/\s+/g,' '), idNorm=x=>String(x??'').trim().replace(/^ifrs_/,'ifrs-full_');
-const fmt2=v=>valid(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2,minimumFractionDigits:2}):'—';
+const fmt2=v=>vNumber(v,2);
 const monetary=r=>!/(주당|주식수|주식 수|비율|이익률|증가율|회전율|배당률|배당성향|수익률|배수|주당순이익|가중평균유통|EarningsPerShare|NumberOfShares|WeightedAverageNumber|DividendPerShare|Percentage|Ratio|PerShare)/i.test(`${r.account_nm||''} ${r.account_id||''}`);
 const custom=id=>!id||/^(?:-+|(?:ifrs(?:-full)?_|dart_)?(?:custom|entity|미표준|비표준|nonstandard|notstandard))/i.test(id);
 function identity(r){const id=idNorm(r.account_id), name=textNorm(r.account_nm), detail=textNorm(r.account_detail)==='-'?'':textNorm(r.account_detail);if(!name)return null;return JSON.stringify([custom(id)?'name':'id',custom(id)?name:id,detail]);}

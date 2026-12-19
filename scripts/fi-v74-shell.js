@@ -714,9 +714,9 @@
     const sourceText = inf.source || byId('source')?.textContent?.trim() || '미확인';
     const isSample = sourceText.includes('가상');
 
-    const fmtScaled = (x) => valid(x) ? (x / scale).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) : '—';
+    const fmtScaled = (x) => valid(x) ? ovAmountFormat.format(x / scale) : '—';
     const fmtRaw = (x) => valid(x) ? nf.format(x) : '—';
-    const fmtSigned = (v, d = 2) => !valid(v) ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtSigned = (v, d = 2) => ovSigned(v, d);
 
     // The parent view already validated currency, filing scope and periods.
     const seriesByKey = Object.fromEntries(OV_KEYS.map(k => [k, (view?.rows ?? []).map(
