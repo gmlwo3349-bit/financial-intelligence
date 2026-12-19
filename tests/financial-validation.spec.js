@@ -263,11 +263,15 @@ test.describe('V58.0 Independent Financial & Accounting Validation', () => {
     await openApp(page);
     const { dcfInput, expectedDcf, financialCases, sotpCase } = fixture.advancedValuation;
 
-    // Start research project and navigate to advancedvalue tab
+    // Capture the synthetic filing before opening advanced valuation.
     await page.evaluate(() => {
+      document.getElementById('demo').click();
       document.querySelector('button.nav-item[data-target="research"]')?.click();
-      document.getElementById('f13Capture')?.click();
-      document.querySelector('[data-f13tab="advancedvalue"]')?.click();
+    });
+    await page.locator('#f13Capture').click();
+    await expect(page.locator('#f13Projects')).not.toHaveValue('');
+    await page.evaluate(() => {
+      document.querySelector('[data-f13tab="advancedvalue"]').click();
     });
 
     // Populate advanced DCF inputs & varying 5-year forecast rows
