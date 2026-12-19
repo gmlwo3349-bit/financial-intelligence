@@ -3,7 +3,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const finite = Number.isFinite;
-  const fmt = n => !finite(n) ? '—' : (Math.abs(n) < .05 ? 0 : n).toLocaleString('ko-KR',{maximumFractionDigits:1});
+  const fmt = n => !finite(n) ? '—' : (n===0 ? '0' : n.toLocaleString('ko-KR',Math.abs(n)<.05 ? {maximumSignificantDigits:2} : {maximumFractionDigits:1}));
   const make = (tag,text,cls) => { const el=document.createElement(tag); if(text!=null)el.textContent=text; if(cls)el.className=cls; return el; };
   const svgEl = (tag,attrs={},text) => {
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -11,9 +11,6 @@
     if(text!=null)el.textContent=text;
     return el;
   };
-  function chart(label,w,h) {
-    return svgEl('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label});
-  }
   function panel(title,note) {
     const el=make('section',null,'fi-preview-analysis-card');
     el.append(make('h3',title),make('p',note,'fi-preview-chart-note'));
@@ -24,36 +21,50 @@
     wrap.append(svg);card.append(wrap);
   }
   // Normalize before computing coordinates to avoid overflow for large finite values.
-  function scale(values,top,bottom) {
+  function percentScale(values) {
     const factor=Math.max(1,...values.map(Math.abs));
     const normalized=values.map(v=>v/factor);
     const lo=Math.min(0,...normalized), hi=Math.max(0,...normalized);
     const span=hi-lo||1;
-    return {y:v=>bottom-(v/factor-lo)/span*(bottom-top),lo:lo*factor,hi:hi*factor};
+    return v=>(v/factor-lo)/span*100;
   }
   function drawSteps(rows,label) {
-    const width=Math.max(480, rows.length*88+72), height=200;
-    const svg=chart(label,width,height);
-    const range=scale(rows.flatMap(row=>[row.from,row.to]),24,154);
-    const y=range.y, gap=(width-76)/rows.length, bar=Math.min(38,gap*.48);
-    for(const v of [...new Set([range.lo,0,range.hi])]) {
-      svg.append(svgEl('line',{x1:64,x2:width-8,y1:y(v),y2:y(v),stroke:'#d1d5db','stroke-width':v===0?1.2:.6}));
-      svg.append(svgEl('text',{x:60,y:y(v)+3,'text-anchor':'end',class:'fi-preview-axis'},fmt(v)));
-    }
+    const height=28*rows.length;
+    const description=rows.map(row=>row.label+' '+row.value).join(', ');
+    const svg=svgEl('svg',{role:'img','aria-label':label+' · '+description});
+    svg.style.height=height+'px';
+    const percent=percentScale(rows.flatMap(row=>[row.from,row.to]));
+    const x=value=>percent(value)+'%';
     rows.forEach((row,i)=>{
-      const x=66+gap*(i+.5), top=Math.min(y(row.from),y(row.to));
-      if(i>0 && row.connect) {
-        const prev=66+gap*(i-.5);
-        svg.append(svgEl('line',{x1:prev+bar/2,x2:x-bar/2,y1:y(row.from),y2:y(row.from),stroke:'#9ca3af','stroke-dasharray':'3 3'}));
+      const y=i*28;
+      svg.append(svgEl('text',{x:0,y:y+13},row.label),
+        svgEl('text',{x:'100%',y:y+13,'text-anchor':'end'},fmt(row.value)),
+        svgEl('rect',{x:0,y:y+18,width:'100%',height:6,rx:2,fill:'var(--fi74-chart-track)'}));
+      if(row.connect) {
+        svg.append(svgEl('line',{x1:x(row.from),x2:x(row.from),y1:y-4,y2:y+18,stroke:'var(--fi74-chart-axis)','stroke-dasharray':'2 3'}));
       }
       if(row.from!==row.to) {
-        const rect=svgEl('rect',{x:x-bar/2,y:top,width:bar,height:Math.abs(y(row.to)-y(row.from)),rx:2,fill:row.color});
-        rect.append(svgEl('title',{},row.label+': '+String(row.value)+' 억원'));svg.append(rect);
+        const width=Math.abs(percent(row.to)-percent(row.from));
+        const rect=svgEl('rect',{x:x(Math.min(row.from,row.to)),y:y+18,width:width+'%',height:6,rx:2,fill:row.color});
+        rect.append(svgEl('title',{},row.label+': '+row.value+' 억원'));
+        svg.append(rect);
       }
-      svg.append(svgEl('text',{x,y:Math.max(12,top-5),'text-anchor':'middle',class:'fi-preview-value'},fmt(row.value)));
-      svg.append(svgEl('text',{x,y:178,'text-anchor':'middle',class:'fi-preview-axis'},row.label));
+      svg.append(svgEl('line',{x1:x(0),x2:x(0),y1:y+16,y2:y+26,stroke:'var(--fi74-chart-axis)'}));
     });
     return svg;
+  }
+  function formulaLink(card,label,id) {
+    const button=make('button',label);
+    button.type='button';
+    button.setAttribute('aria-controls',id);
+    button.addEventListener('click',()=>{
+      const detail=byId(id);
+      if(!detail)return;
+      detail.open=true;
+      detail.querySelector('summary').focus();
+      detail.scrollIntoView({block:'center'});
+    });
+    card.append(button);
   }
   let lastVal=null;
   function renderValuation() {
@@ -74,27 +85,31 @@
     if(Array.isArray(r.forecast)&&r.forecast.length&&r.forecast.every(f=>finite(f.fcff))) {
       const card=panel('예측 FCFF',note);
       card.dataset.fiPreviewForecast='true';
-      const rows=r.forecast.map(f=>({label:f.i+'년 차',from:0,to:f.fcff,value:f.fcff,color:f.fcff<0?'#c2410c':'#0f766e'}));
-      plot(card,drawSteps(rows,'예측 FCFF, 단위 억원'));container.append(card);
+      const rows=r.forecast.map(f=>({label:f.i+'년 차',from:0,to:f.fcff,value:f.fcff,color:f.fcff<0?'var(--fi74-chart-neg)':'var(--fi74-chart-primary)'}));
+      plot(card,drawSteps(rows,'예측 FCFF, 단위 억원'));
+      formulaLink(card,'FCFF 산식 보기','fi743Year1');
+      container.append(card);
     }
     if([r.pv,r.tv,r.ev].every(finite)) {
-      const rows=[{label:'FCFF PV',from:0,to:r.pv,value:r.pv,color:'#64748b'},
-        {label:'영구가치 PV',from:r.pv,to:r.ev,value:r.tv,color:'#0f766e',connect:true},
-        {label:'영업가치',from:0,to:r.ev,value:r.ev,color:'#18181b'}];
+      const rows=[{label:'FCFF PV',from:0,to:r.pv,value:r.pv,color:'var(--fi74-chart-secondary)'},
+        {label:'영구가치 PV',from:r.pv,to:r.ev,value:r.tv,color:'var(--fi74-chart-primary)',connect:true},
+        {label:'영업가치',from:0,to:r.ev,value:r.ev,color:'var(--fi74-ink)'}];
       if(r.bridge&&[r.p?.debt,r.p?.nonop,r.p?.claims,r.equity].every(finite)){
         const afterDebt=r.ev-r.p.debt, afterAssets=afterDebt+r.p.nonop;
         if([afterDebt,afterAssets].every(finite))rows.push(
-          {label:'이자부채',from:r.ev,to:afterDebt,value:-r.p.debt,color:'#c2410c',connect:true},
-          {label:'비영업자산',from:afterDebt,to:afterAssets,value:r.p.nonop,color:'#0f766e',connect:true},
-          {label:'기타 청구권',from:afterAssets,to:r.equity,value:-r.p.claims,color:'#c2410c',connect:true},
-          {label:'지분가치',from:0,to:r.equity,value:r.equity,color:'#18181b'});
+          {label:'이자부채',from:r.ev,to:afterDebt,value:-r.p.debt,color:'var(--fi74-chart-neg)',connect:true},
+          {label:'비영업자산',from:afterDebt,to:afterAssets,value:r.p.nonop,color:'var(--fi74-chart-primary)',connect:true},
+          {label:'기타 청구권',from:afterAssets,to:r.equity,value:-r.p.claims,color:'var(--fi74-chart-neg)',connect:true},
+          {label:'지분가치',from:0,to:r.equity,value:r.equity,color:'var(--fi74-ink)'});
       }
       const card=panel('DCF 누적 가치 브리지',note+' · '+(rows.length===3?'지분가치 브리지 미입력 또는 표시 불가':'차감·가산 항목과 소계'));
       card.dataset.fiPreviewBridge='true';
       plot(card,drawSteps(rows,'DCF 누적 가치 브리지, 단위 억원'));
       const list=make('dl',null,'fi-preview-bridge-values');
       for(const row of rows){const dt=make('dt',row.label);const dd=make('dd',fmt(row.value)+' 억원');dd.title=String(row.value)+' 억원';list.append(dt,dd);}
-      card.append(list);container.append(card);
+      card.append(list);
+      formulaLink(card,'영업가치 산식 보기','fi743EV');
+      container.append(card);
     }
   }
   let lastCmp=null;

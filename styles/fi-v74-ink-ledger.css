@@ -2329,3 +2329,28 @@ html[data-fi-theme="dark"] {
     outline-offset: -2px !important;
   }
 }
+
+@media screen {
+  #fi743Desk #fiPreviewValCharts svg {
+    min-width:0; max-width:none;
+    fill:var(--fi74-ink); font:600 13px system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  #fiPreviewValCharts :is(button,.fi-preview-chart-note,.fi-preview-val-context),
+  #fi743Desk #fiPreviewValCharts dl { font-size:13px; line-height:1.5; }
+  #fiPreviewValCharts button { margin-top:10px; color:var(--fi74-accent-text); }
+  #fi743Desk :is(summary,button,.tablewrap):focus-visible,
+  .fi74-fdd-steps button:focus-visible { outline:2px solid var(--fi74-focus); outline-offset:2px; }
+  :is(#ovCharts .ov-chart,.fi-preview-analysis-card,#arSummary > div[data-fi-preview-audit],#fi74FddBar) {
+    background:var(--fi74-surface); border:1px solid var(--fi74-line);
+    border-radius:10px; font-variant-numeric:tabular-nums;
+  }
+  #arSummary > div[data-fi-preview-audit="review"] { --fi-preview-status:var(--fi74-warn); }
+  #arSummary > div[data-fi-preview-audit="clear"] { --fi-preview-status:var(--fi74-chart-primary); }
+  #arSummary > div[data-fi-preview-audit="missing"] { --fi-preview-status:var(--fi74-chart-axis); }
+  #arSummary > div[data-fi-preview-audit]::before { background:var(--fi74-chart-track); }
+  @media (max-width:760px) {
+    #fi743Desk :is(button,summary), .fi74-fdd-steps button { min-height:44px; }
+    #fi743Desk #fiPreviewValCharts dl { grid-template-columns:auto minmax(0,1fr); }
+  }
+}

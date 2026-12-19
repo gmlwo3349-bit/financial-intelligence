@@ -67,3 +67,28 @@ test('V74.3 saved scenarios compare the same filing on a shared FCFF scale', asy
   await page.locator('#scCompare [data-sc="delete"]').first().click();
   await expect(cards).toHaveCount(2);
 });
+
+test('V74.3 chart labels fit both themes and link to keyboard-readable formulas', async ({page}) => {
+  await page.locator('#val_debt').fill('180');
+  await page.locator('#val_nonop').fill('0.01');
+  await page.locator('#val_claims').fill('0');
+  await page.locator('#valCalc').click();
+  const charts=page.locator('#fiPreviewValCharts');
+  await expect(charts.locator('dd').nth(4)).toHaveText('0.01 억원');
+  await expect(charts.locator('dd').nth(5)).toHaveText('0 억원');
+  await expect(page.locator('#valSensitivity th[scope="row"]')).toHaveCount(5);
+  const original=await page.evaluate(()=>JSON.stringify(valResult));
+  for (const theme of ['light','dark']) {
+    if(theme==='dark') await page.locator('#fi74ThemeToggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-fi-theme',theme);
+    const plots=charts.locator('.fi-preview-chart-scroll');
+    await expect(plots).toHaveCount(2);
+    expect(await plots.evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth &&
+      [...el.querySelectorAll('text')].every(t=>t.getBBox().y+t.getBBox().height<=el.clientHeight)))).toBe(true);
+    for(const id of ['fi743Year1','fi743EV']) {
+      await charts.locator('[aria-controls="'+id+'"]').press('Enter');
+      await expect(page.locator('#'+id+'[open] summary')).toBeFocused();
+    }
+    expect(await page.evaluate(()=>JSON.stringify(valResult))).toBe(original);
+  }
+});
