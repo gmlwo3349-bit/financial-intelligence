@@ -455,30 +455,36 @@ test.describe('V58.0 Independent Financial & Accounting Validation', () => {
 
     await page.evaluate(() => {
       document.querySelector('button.nav-item[data-target="auditRisk"]')?.click();
-      document.getElementById('msLoad')?.click();
     });
+    // Exercise the visible audit panel and verify that the filing populated the inputs.
+    await page.locator('button[aria-controls="msPanel"]').click();
+    await expect(page.locator('#msPanel')).toBeVisible();
+    await page.locator('#msLoad').click();
+    await expect(page.locator('#ms_ar_0')).toBeVisible();
 
     const runBeneish = async (mode, accOverride) => {
-      return page.evaluate(({ m, acc }) => {
+      await page.evaluate(({ m, acc }) => {
         document.getElementById('msMode').value = m;
         document.getElementById('msMode').dispatchEvent(new Event('input'));
         for (const [k, pair] of Object.entries(acc)) {
           [0, 1].forEach((idx) => {
             const el = document.getElementById(`ms_${k}_${idx}`);
-            if (el) el.value = pair[idx] === null ? '' : String(pair[idx]);
+            el.value = pair[idx] === null ? '' : String(pair[idx]);
           });
         }
         document.getElementById('msNotes').value = '합성 Beneish 검증';
         document.getElementById('msConfirm').checked = true;
-        document.getElementById('msRun')?.click();
-
+      }, { m: mode, acc: accOverride });
+      await page.locator('#msRun').click();
+      await expect(page.locator('#msSummary strong').first()).toBeVisible();
+      return page.evaluate(() => {
         const summary = [...document.querySelectorAll('#msSummary strong')].map((s) => s.textContent.trim());
         const status = document.getElementById('msStatus')?.textContent || '';
         const rows = [...document.querySelectorAll('#msTable tbody tr')].map((tr) =>
           [...tr.querySelectorAll('td')].map((td) => td.textContent.trim())
         );
         return { summary, status, rows };
-      }, { m: mode, acc: accOverride });
+      });
     };
 
     for (const mode of ['bs', 'cf']) {

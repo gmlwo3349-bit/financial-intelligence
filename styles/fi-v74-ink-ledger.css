@@ -2205,10 +2205,6 @@ html[data-fi-theme="dark"] {
 
 /* V74.3 · Basic DCF workspace */
 #fi743Desk {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:16px;
-  align-items:start;
   color:var(--fi74-ink);
   font-variant-numeric:tabular-nums;
 }
@@ -2247,8 +2243,15 @@ html[data-fi-theme="dark"] {
 #fi743Desk :is(.fi59-hm-high,.fi59-hm-up) { background:color-mix(in srgb,var(--fi74-accent) 12%,var(--fi74-surface)) !important; color:var(--fi74-ink) !important; }
 #fi743Desk .fi59-hm-high { background:color-mix(in srgb,var(--fi74-accent) 24%,var(--fi74-surface)) !important; }
 #fi743Desk #valSensitivity td.center { box-shadow:inset 0 0 0 2px var(--fi74-accent); }
+@media (max-width:1023px) {
+  #fi743Desk > #valOutput { margin-top:16px; contain:layout inline-size; }
+  #fi743Flow, #fi743Desk #valOutput > .val-block:not(:first-child) {
+    content-visibility:auto;
+    contain-intrinsic-block-size:auto 480px;
+  }
+}
 @media (min-width:1024px) {
-  #fi743Desk { grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+  #fi743Desk { display:grid; gap:16px; align-items:start; grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
   #fi743Desk > #valInputs { grid-column:1; grid-row:1; }
   #fi743Desk > :is(#valOutput,#fi743Pending) { grid-column:2; grid-row:1; }
   #fi743Desk:has(#valInputs:not([hidden])):has(#valOutput[hidden]) #fi743Pending { display:block; }
