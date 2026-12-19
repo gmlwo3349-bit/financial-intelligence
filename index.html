@@ -365,7 +365,12 @@ const valFields={valOperating:[['growth','연 매출 성장률 (%)',5],['margin'
 const allValFields=Object.values(valFields).flat();let valBase=null,valResult=null;
 for(const [id,fields] of Object.entries(valFields))$(id).innerHTML=fields.map(([key,label])=>`<label>${esc(label)}<input type="number" step="any" id="val_${key}" placeholder="직접 입력" autocomplete="off"></label>`).join('');
 const vRead=k=>{const e=$('val_'+k);return e.value.trim()===''?null:Number(e.value)};
-const vNumber=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
+const vFormats=new Map();
+const vNumber=(n,d=2)=>{
+ if(!Number.isFinite(n))return '—';
+ if(!vFormats.has(d))vFormats.set(d,new Intl.NumberFormat('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d}));
+ return vFormats.get(d).format(n);
+};
 const vMoney=n=>Number.isFinite(n)?vNumber(n,1)+'억원':'—';const vWon=n=>Number.isFinite(n)?vNumber(n,0)+'원':'—';const vPct=n=>Number.isFinite(n)?vNumber(n*100)+'%':'—';
 function vCard(n,v,desc){return `<article class="metric"><span>${esc(n)}</span><strong>${esc(v)}</strong><small>${esc(desc)}</small></article>`;}
 function vWacc(p){if(!['rf','erp','beta','kd','dw','tax'].every(k=>Number.isFinite(p[k]))||p.dw<0||p.dw>100||p.tax<0||p.tax>100||p.rf<0||p.erp<0||p.kd<0)return null;const ke=(p.rf+p.beta*p.erp)/100,kd=p.kd/100*(1-p.tax/100),w=p.dw/100;return {ke,kd,wacc:ke*(1-w)+kd*w};}

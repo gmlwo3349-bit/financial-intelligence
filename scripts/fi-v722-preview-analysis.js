@@ -3,7 +3,9 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const finite = Number.isFinite;
-  const fmt = n => !finite(n) ? '—' : (n===0 ? '0' : n.toLocaleString('ko-KR',Math.abs(n)<.05 ? {maximumSignificantDigits:2} : {maximumFractionDigits:1}));
+  const amount=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1});
+  const smallAmount=new Intl.NumberFormat('ko-KR',{maximumSignificantDigits:2});
+  const fmt = n => !finite(n) ? '—' : n===0 ? '0' : (Math.abs(n)<.05 ? smallAmount : amount).format(n);
   const make = (tag,text,cls) => { const el=document.createElement(tag); if(text!=null)el.textContent=text; if(cls)el.className=cls; return el; };
   const svgEl = (tag,attrs={},text) => {
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
