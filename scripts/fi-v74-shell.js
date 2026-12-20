@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.7 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V75.0 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.7';
+    if (verSpan) verSpan.textContent = 'V75.0';
   }
 
   function syncCloudAlertIndicators() {
@@ -1524,11 +1524,13 @@
     if (cur === 'peers') {
       // The workspace mounts its industry panel on the first navigation
       // frame. Its event can populate the desk before this fallback runs.
-      if (!v746Desk) requestAnimationFrame(scheduleV746Render);
+      if (!v746Desk) requestAnimationFrame(() => { if (!v746Desk) scheduleV746Render(); });
       else scheduleV746Render();
-    } else if (v746Desk) {
+    } else if (v746Desk?.hasChildNodes()) {
       cancelV746Preview();
       v746Desk.replaceChildren();
+      v746BoundActive = null;
+      v746BoundMetrics = [];
       v746.dirty = true;
     }
     syncEvidenceVisibility();
@@ -2671,7 +2673,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.7.0',
+    version: '75.0.0',
     // Only expose display values. A synthetic cohort is a separate example,
     // never evidence for an actual issuer or for its valuation.
     reportBenchmarks() {

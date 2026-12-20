@@ -1,4 +1,4 @@
-/* V74.7 · One presentation model for screen, print and Markdown. */
+/* V75.0 · One presentation model for screen, print and Markdown. */
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
@@ -133,7 +133,7 @@
     add('해석 범위와 출처', [disclaimer, ...r.limitations.filter(x => !x.startsWith('동일 기준의 비교기업') &&
       !x.startsWith('동일 기업·연도') && !x.startsWith('기업가치평가 결과'))]);
     return { title: m.name + ' · 종합 재무분석 보고서', meta: [
-      'FINANCIAL INTELLIGENCE · V74.7', '기업코드 ' + text(m.code) + ' · ' + m.year + '년 · ' +
+      'FINANCIAL INTELLIGENCE · V75.0', '기업코드 ' + text(m.code) + ' · ' + m.year + '년 · ' +
         (m.fs === 'CFS' ? '연결' : '별도') + ' (' + m.fs + ') · ' + m.currency,
       '출처 ' + text(m.source) + ' · 접수번호 ' + text(m.receipt), ...(m.url ? [m.url] : []),
       '기준일 ' + text(info.asOf || data.find(x => x.sj_div === 'BS')?.thstrm_dt) + ' · ' + origin], blocks };
@@ -218,7 +218,7 @@
   const desk = document.createElement('section');
   desk.id = 'fi747Desk';
   const tools = put(desk, 'div', null, 'fi747-tools');
-  put(tools, 'h3', '재무분석 보고서 · V74.7');
+  put(tools, 'h3', '재무분석 보고서');
   const button = (id, label) => {
     const b = put(tools, 'button', label);
     b.type = 'button';
@@ -231,11 +231,12 @@
   const status = put(desk, 'small');
   status.setAttribute('role', 'status');
   const preview = put(desk, 'div');
-  panel.prepend(desk);
-  let snapshot, signature, revision = 0;
+  document.querySelector('[data-target="report"]').addEventListener('click', () => panel.prepend(desk), { once:true });
+  let snapshot, signature, revision = 0, building = false;
 
   function clear(message = '현재 재무제표와 분석 결과로 보고서를 작성하세요.') {
     revision++;
+    building = false;
     signature = snapshot = null;
     print.disabled = save.disabled = true;
     preview.replaceChildren();
@@ -243,6 +244,7 @@
   }
   clear();
   function invalidate() {
+    if (!snapshot && !building) return;
     clear('자료 또는 가정이 바뀌었습니다. 보고서를 다시 작성하세요.');
   }
   for (const event of ['fi-company-changed', 'fi746-peer-render', 'fi746-industry-render', 'storage']) {
@@ -262,6 +264,7 @@
   document.querySelector('[data-target="report"]')?.addEventListener('click', current);
   build.onclick = async () => {
     clear('보고서를 준비하고 있습니다.');
+    building = true;
     const request = revision;
     try {
       const model = collect();
@@ -278,10 +281,12 @@
       status.textContent = '동일한 보고서를 PDF와 Markdown으로 저장할 수 있습니다.';
     } catch (error) {
       if (request === revision) clear(error.message);
+    } finally {
+      if (request === revision) building = false;
     }
   };
   save.onclick = () => {
-    if (current()) reportSave('FI-V74.7-' + info.year + '.md', markdown(snapshot), 'text/markdown;charset=utf-8');
+    if (current()) reportSave('FI-V75.0-' + info.year + '.md', markdown(snapshot), 'text/markdown;charset=utf-8');
   };
   print.onclick = () => {
     if (!current()) return;
