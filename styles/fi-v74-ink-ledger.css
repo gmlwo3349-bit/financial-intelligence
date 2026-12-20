@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.4 — Ink Ledger Design System & Application Shell
+   FINANCIAL INTELLIGENCE V74.5 — Ink Ledger Design System & Application Shell
    Presentation layer only. Preserves all engines, IDs, storage keys & V73 BUILD_LOCK.
    Zero external font requests; system font stack with local Pretendard priority.
    ========================================================================== */
@@ -2388,4 +2388,38 @@ html[data-fi-theme="dark"] {
 @media (min-width:1024px) {
   :is(#fi744Audit,#fi744Fdd):not(:empty) { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #fi744Basis { position:sticky; top:80px; }
+}
+
+/* V74.5 · Financial statements */
+#fi745Desk { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start; }
+#fi745Desk > * { min-width:0; }
+#fi745Account { scroll-margin-top:86px; font-variant-numeric:tabular-nums; }
+#fi745Account:empty { display:none; }
+#fi745Account h4 { margin:18px 0 8px; }
+#fi745Account details p { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.fi745-step { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; padding:8px 0; }
+.fi745-step strong { text-align:right; color:var(--fi74-accent-text); }
+.fi745-step :is(small,.fi743Track) { grid-column:1/-1; }
+.fi745-step .fi743Track { margin:3px 4px; }
+.fi745-step i.down { background:var(--fi74-chart-neg); }
+.fi745-step b { position:absolute; top:50%; transform:translate(-50%,-50%); width:10px; height:10px; border-radius:50%; background:var(--fi74-ink); }
+#fi745Desk #csTable, #raw { max-height:68vh; overflow:auto; }
+:is(#csTable,#raw) table { font-variant-numeric:tabular-nums; }
+:is(#csTable,#raw) thead th { position:sticky; top:0; z-index:3; background:var(--fi74-surface-subtle); }
+:is(#csTable,#raw) tbody td:first-child { position:sticky; left:0; z-index:1; background:var(--fi74-surface); max-width:clamp(120px,28vw,300px); white-space:normal; overflow-wrap:anywhere; }
+:is(#csTable,#raw) thead th:first-child { left:0; z-index:4; }
+:is(#csTable,#raw) button.fi745-link {
+  display:block; background:transparent; border:0; padding:3px 0; min-height:36px; height:auto;
+  text-align:left; white-space:normal; overflow-wrap:anywhere; color:var(--fi74-accent-text);
+  text-decoration:underline; text-underline-offset:4px; font-size:inherit;
+}
+#csTable tbody tr:has([aria-pressed=true]) td { background:var(--fi74-surface-subtle); box-shadow:inset 0 -2px var(--fi74-accent); }
+:is(#csTable,#raw) button.fi745-link:focus-visible { outline:2px solid var(--fi74-focus); }
+@media(min-width:1024px) {
+  #fi745Desk:has(#fi745Account:not(:empty)) { grid-template-columns:minmax(0,3fr) minmax(280px,2fr); }
+  #fi745Account { max-height:68vh; overflow:auto; }
+}
+@media(max-width:1023px) {
+  :is(#csTable,#raw) button.fi745-link { min-height:44px; }
+  #fi745Desk #csTable { max-height:52vh; }
 }

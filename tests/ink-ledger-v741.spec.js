@@ -96,7 +96,7 @@ const RESEARCH_TABS_25 = [
   'advancedvalue', 'audit', 'valuation', 'review50', 'report',
 ];
 
-test.describe('V74.4 Ink Ledger — Design System, Application Shell & Company Overview', () => {
+test.describe('V74.5 Ink Ledger — Design System, Application Shell & Company Overview', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
