@@ -96,7 +96,7 @@ const RESEARCH_TABS_25 = [
   'advancedvalue', 'audit', 'valuation', 'review50', 'report',
 ];
 
-test.describe('V74.2 Ink Ledger — Design System, Application Shell & Company Overview', () => {
+test.describe('V74.3 Ink Ledger — Design System, Application Shell & Company Overview', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
@@ -308,6 +308,74 @@ test.describe('V74.2 Ink Ledger — Design System, Application Shell & Company O
     expect(telemetry.returns).toBeGreaterThanOrEqual(1);
     expect(telemetry.cacheSize).toBeGreaterThan(0);
 
+    expect(errors).toEqual([]);
+  });
+
+  test('V74.2.1 statement tabs honor both themes, contrast and mobile touch geometry', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/index.html');
+      await expect(page.locator('html')).toHaveAttribute('data-fi-theme', theme);
+      await openCompanyLookup(page);
+      await page.locator('#demo').click();
+      await page.evaluate(() => document.querySelector('.sidebar .nav-item[data-target="statements"]').click());
+      const tabs = page.locator('#tabs');
+      await expect(tabs).toBeVisible();
+      await expect(tabs.locator('[data-tab="BS"]')).toBeVisible();
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+        for (const id of ['BS', 'IS', 'CF']) {
+          await tabs.locator('[data-tab="' + id + '"]').click();
+          await expect(tabs.locator('button.active')).toHaveCount(1);
+          await expect(tabs.locator('[data-tab="' + id + '"]')).toHaveClass(/active/);
+          const metrics = await tabs.evaluate(root => {
+            const rgb = s => s.match(/[0-9.]+/g).slice(0, 3).map(Number);
+            const lum = c => rgb(c).map(x => {
+              const v = x / 255;
+              return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+            }).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+            const contrast = (a, b) => {
+              const [x,y] = [lum(a),lum(b)].sort((a,b) => b-a);
+              return (x+.05)/(y+.05);
+            };
+            const normalize = token => {
+              const node = document.createElement('span');
+              node.style.color = 'var(' + token + ')';
+              root.append(node);
+              const color = getComputedStyle(node).color;
+              node.remove();
+              return color;
+            };
+            const base = getComputedStyle(root).backgroundColor;
+            const bounds = root.getBoundingClientRect();
+            return {
+              base, expectedBase: normalize('--fi74-surface-subtle'),
+              activeBg: normalize('--fi74-accent-soft'),
+              buttons: [...root.querySelectorAll('button')].map(btn => {
+                const cs = getComputedStyle(btn), r = btn.getBoundingClientRect();
+                const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? base : cs.backgroundColor;
+                return { active: btn.classList.contains('active'), bg, contrast: contrast(cs.color,bg),
+                  height: r.height, left: r.left-bounds.left, right: bounds.right-r.right };
+              }),
+              overflow: document.documentElement.scrollWidth - innerWidth,
+            };
+          });
+          expect(metrics.base).toBe(metrics.expectedBase);
+          expect(metrics.buttons.find(b => b.active).bg).toBe(metrics.activeBg);
+          for (const btn of metrics.buttons) {
+            expect(btn.contrast).toBeGreaterThanOrEqual(4.5);
+            expect(btn.height).toBeGreaterThanOrEqual(44);
+            expect(btn.left).toBeGreaterThanOrEqual(-1);
+            expect(btn.right).toBeGreaterThanOrEqual(-1);
+          }
+          expect(metrics.overflow).toBeLessThanOrEqual(2);
+          await expect(page.locator('#raw table tbody tr').first()).toBeVisible();
+        }
+      }
+    }
     expect(errors).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.2 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.3 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.2';
+    if (verSpan) verSpan.textContent = 'V74.3';
   }
 
   function syncCloudAlertIndicators() {
@@ -714,9 +714,9 @@
     const sourceText = inf.source || byId('source')?.textContent?.trim() || '미확인';
     const isSample = sourceText.includes('가상');
 
-    const fmtScaled = (x) => valid(x) ? (x / scale).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) : '—';
+    const fmtScaled = (x) => valid(x) ? ovAmountFormat.format(x / scale) : '—';
     const fmtRaw = (x) => valid(x) ? nf.format(x) : '—';
-    const fmtSigned = (v, d = 2) => !valid(v) ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtSigned = (v, d = 2) => ovSigned(v, d);
 
     // The parent view already validated currency, filing scope and periods.
     const seriesByKey = Object.fromEntries(OV_KEYS.map(k => [k, (view?.rows ?? []).map(
@@ -1474,7 +1474,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.2.0',
+    version: '74.3.0',
     design: 'Ink Ledger',
     stats,
     theme: {
