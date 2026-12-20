@@ -2425,6 +2425,18 @@ html[data-fi-theme="dark"] {
 }
 
 /* V74.6 · Peer comparison & industry benchmarking */
+/* On narrow screens the V8 tables start below the chart and controls. */
+@media screen and (max-width:760px) {
+  .fi746-no-idle #peerTable { content-visibility:auto; contain-intrinsic-block-size:auto 580px; }
+  .fi746-no-idle #peerSources { content-visibility:auto; contain-intrinsic-block-size:auto 124px; }
+}
+/* The integrated matrix follows the V8 results. Preserve its measured
+   height on later scrolls without forcing layout below the viewport. */
+@media screen {
+  #peerOut:not([hidden]) + #fi746Desk:has(#fi746Grid) {
+    content-visibility:auto; contain-intrinsic-block-size:auto 925px;
+  }
+}
 #fi746Desk {
   contain:layout style;
   margin:18px 0 14px; padding:16px; border-radius:10px;

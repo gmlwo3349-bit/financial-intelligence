@@ -1522,8 +1522,12 @@
       closeEvidenceDrawer(false);
     }
     if (cur === 'peers') {
-      scheduleV746Render();
-    } else if (v746Desk && v746Desk.childElementCount) {
+      // The workspace mounts its industry panel on the first navigation
+      // frame. Its event can populate the desk before this fallback runs.
+      if (!v746Desk) requestAnimationFrame(scheduleV746Render);
+      else scheduleV746Render();
+    } else if (v746Desk) {
+      cancelV746Preview();
       v746Desk.replaceChildren();
       v746.dirty = true;
     }
@@ -2387,6 +2391,18 @@
     if (!v746Desk || activePage() !== 'peers') return;
     v746.dirty = false;
     const { avail, active, activeId } = v746ResolveModel();
+    if (!active && !avail.peer && !avail.industry?.hasPeers && !avail.global) {
+      v746Desk.textContent = '통합 피어 비교 · 산업 벤치마킹 — 샘플 분석, 비교집단 분석 또는 업종·글로벌 피어 분석을 실행하면 지표별 분포와 원자료를 확인할 수 있습니다.';
+      if (avail.industry) {
+        const industry = document.createElement('button');
+        industry.type = 'button';
+        industry.dataset.fi746Source = 'industry';
+        industry.textContent = '업종 터미널 (V69.1) · 기준 기업 보기';
+        v746Desk.append(' ', industry);
+      }
+      v746BindDeskEvents(null, []);
+      return;
+    }
 
     const srcBtnsHtml = [['peer', '비교집단 (V8)'], ['industry', '업종 터미널 (V69.1)'], ['global', '글로벌 피어 (V71.2)']].map(([sid, lbl]) => {
       const a = avail[sid];
@@ -2535,6 +2551,40 @@
     }
   }
 
+  let v746Observer = null;
+  let v746Idle = null;
+  function cancelV746Preview() {
+    v746Observer?.disconnect();
+    v746Observer = null;
+    if (v746Idle !== null) {
+      if (window.requestIdleCallback) window.cancelIdleCallback(v746Idle);
+      else clearTimeout(v746Idle);
+    }
+    v746Idle = null;
+  }
+
+  // V8 expands above the desk. Let it lay out first, then prioritise a
+  // nearby matrix over idle pre-rendering when the user scrolls down.
+  function renderV746AfterResults() {
+    v746Desk.textContent = '비교 지표를 준비하고 있습니다.';
+    const render = () => {
+      if (v746Observer !== observer) return;
+      cancelV746Preview();
+      if (v746.dirty) renderV746Desk();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (v746Observer !== observer) return;
+      if (entry.isIntersecting) render();
+      else if (v746Idle === null) {
+        v746Idle = window.requestIdleCallback
+          ? window.requestIdleCallback(render, { timeout: 500 })
+          : setTimeout(render, 0);
+      }
+    }, { rootMargin: '300px' });
+    v746Observer = observer;
+    observer.observe(v746Desk);
+  }
+
   let v746Pending = false;
   function scheduleV746Render() {
     if (v746Pending) return;
@@ -2549,6 +2599,7 @@
     const peerPanel = byId('peerPanel');
     if (!peerPanel) return;
     if (!v746Desk) {
+      if (!window.requestIdleCallback) peerPanel.classList.add('fi746-no-idle');
       v746Desk = document.createElement('section');
       v746Desk.id = 'fi746Desk';
       v746Desk.setAttribute('aria-label', 'V74.6 통합 피어 비교 및 산업 벤치마킹');
@@ -2562,7 +2613,13 @@
       v746.global = gState.result;
       v746.dirty = true;
     }
-    if (v746.dirty) renderV746Desk();
+    if (!v746.dirty) return;
+    cancelV746Preview();
+    if (v746.source === 'peer' && !v746BoundActive && window.IntersectionObserver) {
+      renderV746AfterResults();
+    } else {
+      renderV746Desk();
+    }
   }
 
   function v746OnCompanyChanged() {
