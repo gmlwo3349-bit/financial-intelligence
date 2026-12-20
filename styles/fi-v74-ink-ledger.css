@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.3 — Ink Ledger Design System & Application Shell
+   FINANCIAL INTELLIGENCE V74.4 — Ink Ledger Design System & Application Shell
    Presentation layer only. Preserves all engines, IDs, storage keys & V73 BUILD_LOCK.
    Zero external font requests; system font stack with local Pretendard priority.
    ========================================================================== */
@@ -2350,4 +2350,42 @@ html[data-fi-theme="dark"] {
     #fi743Desk :is(button,summary), .fi74-fdd-steps button { min-height:44px; }
     #fi743Desk #fiPreviewValCharts dl { grid-template-columns:auto minmax(0,1fr); }
   }
+}
+
+/* V74.4 · Audit and Financial DD */
+:is(#fi744Audit,#fi744Fdd):not(:empty) {
+  display:grid; gap:14px; margin-block:16px; align-items:start;
+  grid-template-columns:minmax(0,1fr); font-variant-numeric:tabular-nums;
+  color:var(--fi74-ink); line-height:1.55; overflow-wrap:anywhere;
+}
+.fi744-panel,.fi744-list {
+  min-width:0; background:var(--fi74-surface); border:1px solid var(--fi74-line);
+  border-radius:10px; padding:16px;
+}
+#fi744Basis { scroll-margin-top:84px; }
+.fi744-panel h3 { margin:4px 0 12px; font-size:17px; }
+.fi744-panel small,.fi744-list small { color:var(--fi74-ink-muted); font-size:13px; }
+.fi744-list { display:grid; gap:4px; padding:6px; }
+#fi744Audit .fi744-list button {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 10px;
+  text-align:left; white-space:normal; height:auto; min-height:48px; padding:10px;
+  background:var(--fi74-surface); color:var(--fi74-ink); border:1px solid transparent;
+}
+#fi744Audit .fi744-list button[aria-pressed=true] {
+  border-color:var(--fi74-accent); background:var(--fi74-surface-subtle);
+}
+.fi744-list strong { color:var(--fi74-accent-text); }
+.fi744-list small { grid-column:1/-1; }
+.fi744-list [data-state=review] small { color:var(--fi74-warn); font-weight:700; }
+.fi744-list [data-state=review] small::before { content:"◆ "; }
+.fi744-panel summary { cursor:pointer; padding:12px 0; min-height:44px; font-weight:650; }
+.fi744-panel details { border-top:1px solid var(--fi74-line); }
+.fi744-panel .fi744-formula { background:var(--fi74-surface-subtle); padding:12px; border-left:3px solid var(--fi74-accent); }
+.fi744-account { display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; padding:10px 0; }
+.fi744-account :is(small,.fi743Track) { flex-basis:100%; }
+.fi744-account .fi743Track { margin:6px 0; }
+:is(.fi744-panel summary,.fi744-list button):focus-visible { outline:2px solid var(--fi74-focus); }
+@media (min-width:1024px) {
+  :is(#fi744Audit,#fi744Fdd):not(:empty) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #fi744Basis { position:sticky; top:80px; }
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.3 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.4 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.3';
+    if (verSpan) verSpan.textContent = 'V74.4';
   }
 
   function syncCloudAlertIndicators() {
@@ -227,7 +227,7 @@
       <button type="button" data-fdd-step="auditRisk">3. F·M·Z 검토 신호</button>
       <button type="button" class="primary" data-fdd-step="report">4. 재무실사 요약 선택</button>
     </div>
-    <p class="fi74-fdd-note">기존 분석 화면으로 이동하는 업무별 바로가기입니다. 독립 산식·새 저장 객체·실사 완료 판정을 생성하지 않으며, 보고서 생성은 보고서 화면에서 직접 실행하세요.</p>
+    <p class="fi74-fdd-note">공개정보 기반 학습·연구용입니다. 감사의견이나 실사 결론을 제공하지 않습니다. 보고서는 보고서 화면에서 직접 생성하세요.</p>
   `;
 
   const fddShortcutBtn = document.createElement('button');
@@ -239,6 +239,137 @@
 
   const auditNavBtn = document.querySelector('.sidebar .nav-item[data-target="auditRisk"]');
   if (auditNavBtn) auditNavBtn.after(fddShortcutBtn);
+
+  // V74.4 — presentation only. Use the same filtered records as the audit table.
+  const auditDesk = byId('fi744Audit');
+  const ddDesk = document.createElement('div');
+  ddDesk.id = 'fi744Fdd';
+  fddBar.querySelector('.fi74-fdd-steps').after(ddDesk);
+
+  function node(tag, text, cls) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+
+  function accountLine(label, entry, currency) {
+    const line = node('div', null, 'fi744-account');
+    const value = Number.isFinite(entry?.v) ? nf.format(entry.v) + ' ' + (currency || '통화 미확인') : '— 결측';
+    line.append(node('span', label), node('strong', value),
+      node('small', [entry?.n, entry?.id, entry?.method].filter(Boolean).join(' · ')));
+    return line;
+  }
+
+  function drawAudit({rows, accounts, names, states, currency}) {
+    auditDesk.replaceChildren();
+    if (!rows.length) {
+      auditDesk.append(node('p', '현재 필터에 해당하는 검토 항목이 없습니다.'));
+      return;
+    }
+    const list = node('div', null, 'fi744-list');
+    const panel = node('section', null, 'fi744-panel');
+    panel.id = 'fi744Basis';
+    panel.setAttribute('aria-live', 'polite');
+    function select(row, button) {
+      for (const item of list.children) item.setAttribute('aria-pressed', String(item === button));
+      panel.replaceChildren(node('small', '검토 근거 · ' + states[row.state] + ' · ' + info.source),
+        node('h3', row.name), node('strong', row.display + '  ·  기준 ' + row.threshold),
+        node('p', row.assertion), node('p', row.formula, 'fi744-formula'));
+      for (const key of row.keys) {
+        const group = node('details');
+        group.append(node('summary', names[key] + ' · 원자료'));
+        accounts[key].forEach((entry,i) => group.append(accountLine(['당기','전기','전전기'][i], entry, currency)));
+        panel.append(group);
+      }
+      panel.append(node('p', row.why), node('small', '후속 검토 · ' + row.procedure));
+    }
+    for (const row of rows) {
+      const button = node('button');
+      button.type = 'button';
+      button.dataset.state = row.state;
+      button.setAttribute('aria-controls', panel.id);
+      button.append(node('span', row.name), node('strong', row.display), node('small', states[row.state]));
+      button.addEventListener('click', () => {
+        select(row, button);
+        if (matchMedia('(max-width:1023px)').matches) {
+          panel.tabIndex = -1;
+          panel.focus({preventScroll:true});
+          panel.scrollIntoView({block:'start'});
+        }
+      });
+      list.append(button);
+    }
+    const first = Math.max(0, rows.findIndex(row => row.state === 'review'));
+    select(rows[first], list.children[first]);
+    auditDesk.append(list, panel);
+  }
+  byId('arRows').addEventListener('fi744-audit', e => drawAudit(e.detail));
+
+  function renderDD() {
+    ddDesk.replaceChildren();
+    if (fddBar.hidden || activePage() !== 'deep') return;
+    if (!data.length || (company && (info.code !== company.code || String(info.year) !== byId('year').value || info.fs !== byId('fs').value))
+        || data.some(r => !r.currency || (r.reprt_code && r.reprt_code !== '11011'))) {
+      ddDesk.append(node('p', '조회 조건과 통화가 일치하는 연간 자료가 필요합니다.'));
+      return;
+    }
+    const z = analyze(data);
+    if (z.mixed) {
+      ddDesk.append(node('p', '통화 혼재 · 분석 보류'));
+      return;
+    }
+    const a = advanced(z);
+    const cur = data[0].currency;
+    const quality = node('section', null, 'fi744-panel');
+    const capital = node('section', null, 'fi744-panel');
+    quality.append(node('h3', '이익의 질 · 현금전환'), node('small', [info.name, info.year, info.source, cur, '원자료 기준'].join(' · ')));
+    capital.append(node('h3', '운전자본 · 자금 조달'), node('small', '— 결측 또는 계산 보류 · 0은 실제 값'));
+    const pairs = [['net','당기순이익'],['ocf','영업활동현금흐름'],['ca','유동자산'],['cl','유동부채']];
+    for (const [idx,section] of [quality,capital].entries()) {
+      const pair = pairs.slice(idx*2,idx*2+2);
+      const max = Math.max(0,...pair.map(([k]) => Number.isFinite(z.a[k].v) ? Math.abs(z.a[k].v) : 0));
+      for (const [k,label] of pair) {
+        const value = z.a[k].v;
+        const line = accountLine(label,z.a[k],cur);
+        if (Number.isFinite(value)) {
+          const track = node('div',null,'fi743Track');
+          const bar = node('i');
+          track.style.setProperty('--origin','50%');
+          bar.style.width = (max ? Math.abs(value)/max*50 : 0) + '%';
+          if (value < 0) {
+            bar.style.right = '50%';
+            bar.style.background = 'var(--fi74-chart-neg)';
+          } else bar.style.left = '50%';
+          track.append(bar);
+          line.append(track);
+        }
+        section.append(line);
+      }
+    }
+    for (const [key,label,unit,formula,keys] of advDefinitions) {
+      if (!['conversion','accrual','nwc'].includes(key)) continue;
+      const detail = node('details');
+      detail.append(node('summary', label + ' · ' + advFmt(a[key],unit,cur)), node('p', formula,'fi744-formula'));
+      keys.forEach(k => detail.append(accountLine(k === 'pa' ? '전기 자산총계' : labels[k], k === 'pa' ? z.pa : z.a[k], cur)));
+      (key === 'nwc' ? capital : quality).append(detail);
+    }
+    const receipt = data.find(row => /^\d{14}$/.test(row.rcept_no || ''))?.rcept_no || '';
+    const r = valResult && valBase?.valid && valBase.receipt === receipt && valBase.name === info.name && valBase.year === info.year &&
+      valBase.fs === info.fs && valBase.currency === cur && valBase.source === info.source ? valResult : null;
+    const ebitda = node('details');
+    ebitda.append(node('summary', 'EBITDA · ' + vMoney(r?.ebitda) + ' (사용자 입력 기반)'),
+      node('p','영업이익 + 감가상각비 · 가치평가 계산 결과','fi744-formula'),
+      accountLine('영업이익',z.a.op,cur),node('p','입력 감가상각비 · ' + vMoney(r?.p.histda)));
+    capital.append(ebitda, node('h4','순차입금 · 직접 산출 미구현'),
+      node('p','이자부채 (평가 입력) · ' + vMoney(r?.p.debt)), accountLine('현금및현금성자산', z.a.cash, cur));
+    ddDesk.append(quality, capital);
+  }
+  const ddWatch = new MutationObserver(() => { if (!fddBar.hidden) renderDD(); });
+  ddWatch.observe(document.body, {attributes:true, attributeFilter:['data-fi74-page']});
+  ddWatch.observe(fddBar, {attributes:true, attributeFilter:['hidden']});
+  ddWatch.observe(byId('advCards'), {childList:true});
+  ddWatch.observe(byId('valOutput'), {attributes:true, attributeFilter:['hidden']});
 
   function setFddBar(open) {
     fddBar.hidden = !open;
@@ -1474,7 +1605,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.3.0',
+    version: '74.4.0',
     design: 'Ink Ledger',
     stats,
     theme: {
