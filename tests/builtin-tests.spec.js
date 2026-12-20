@@ -16,8 +16,8 @@ test.describe('V72.2 Built-in Test Suites & Version Checks', () => {
     await prepareOfflinePage(page);
 
     // 1. Version markers in DOM
-    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V74.6');
-    await expect(page.locator('.sidebar-foot')).toContainText('V74.6');
+    await expect(page).toHaveTitle('FINANCIAL INTELLIGENCE · V74.7');
+    await expect(page.locator('.sidebar-foot')).toContainText('V74.7');
     await expect(page.locator('#fi13Panel .trend-head h2')).toHaveText('연구 프로젝트');
 
     // 2. Capture synthetic demo project into local research storage so v57Tests & report have an active project

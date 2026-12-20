@@ -12,7 +12,7 @@ test('1. Lazy mounts on peers page, integrates V8 4-pillar matrix, trend, drill-
 
   // Lazy mount: zero DOM footprint while on Overview
   expect(await page.locator('#fi746Desk').count()).toBe(0);
-  expect(await page.evaluate(() => window.fi74Shell?.version)).toBe('74.6.0');
+  expect(await page.evaluate(() => window.fi74Shell?.version)).toBe('74.7.0');
 
   await page.evaluate(() => {
     document.getElementById('demo').click();

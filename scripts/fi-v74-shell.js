@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.6 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.7 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.6';
+    if (verSpan) verSpan.textContent = 'V74.7';
   }
 
   function syncCloudAlertIndicators() {
@@ -2671,7 +2671,41 @@
   }
 
   window.fi74Shell = {
-    version: '74.6.0',
+    version: '74.7.0',
+    // Only expose display values. A synthetic cohort is a separate example,
+    // never evidence for an actual issuer or for its valuation.
+    reportBenchmarks() {
+      const groups = [];
+      const sample = info.source === '가상 데이터';
+      const receipt = data.find(x => rpLink(x.rcept_no))?.rcept_no;
+      function add(model, sources) {
+        const { title, targetName, basis, metrics } = model;
+        const origin = model.sourceId === 'industry' ? 'V69.1 사용자 입력 · 공시 원문 대조 필요' : basis.provenance;
+        groups.push({ title, targetName, basis, sources, origin, rows: metrics.map(m => [
+          m.label, ...[m.targetValue, m.dist.median].map(x => m.blocked ? '차단' : v746Fmt(x, m.unit)),
+          m.validCount + '/' + m.totalCount, m.formula,
+        ]) });
+      }
+      const peer = v746.peer?.result;
+      if (peer?.rows.length && ((sample && peer.sample) || (!sample && !peer.sample &&
+          info.source === 'Open DART 실데이터' && receipt && peer.currency === info.currency &&
+          String(peer.year) === String(info.year) && peer.fs === info.fs))) {
+        const model = v746BuildPeerModel();
+        const target = peer.rows[model.targetIdx];
+        if (sample || (target.code === info.code && target.receipt === receipt && target.analysis)) {
+          add(model, peer.rows.map(r => [r.name, r.code, peer.sample ? '가상 샘플' : r.receipt]));
+        }
+      }
+      const ind = v746.industry;
+      const t = ind?.target;
+      if (!sample && ind?.report && ind.peers?.length && info.code && t?.code === info.code &&
+          String(t.fiscalYear) === String(info.year) && t.fs === info.fs && t.currency === info.currency &&
+          receipt && (t.filingReceipt || t.receipt) === receipt) {
+        add(v746BuildIndustryModel(), [t, ...ind.peers].map(r =>
+          [r.name, r.code, r.filingReceipt || r.receipt || '출처 미확인', r.source || '사용자 입력']));
+      }
+      return groups;
+    },
     design: 'Ink Ledger',
     stats,
     theme: {
