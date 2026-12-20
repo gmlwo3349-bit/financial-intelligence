@@ -2246,10 +2246,7 @@ html[data-fi-theme="dark"] {
 @media (max-width:1023px) {
   #fi743Desk > #valOutput { margin-top:16px; contain:layout inline-size; }
 }
-#fi743Flow, #fi743Desk #valOutput > .val-block:not(:first-child) {
-  content-visibility:auto;
-  contain-intrinsic-block-size:auto 480px;
-}
+/* Keep the blocks above the sensitivity tabs at their actual height during pointer input. */
 @media (min-width:1024px) {
   #fi743Desk { display:grid; gap:16px; align-items:start; grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
   #fi743Desk > #valInputs { grid-column:1; grid-row:1; }
