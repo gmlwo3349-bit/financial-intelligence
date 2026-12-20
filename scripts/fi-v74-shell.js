@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FINANCIAL INTELLIGENCE V74.5 — Ink Ledger Application Shell & Overview
+   FINANCIAL INTELLIGENCE V74.6 — Ink Ledger Application Shell & Overview
    Presentation & interaction shell only.
    Preserves all engines, DOM IDs, 14 routes, 25 research tabs, 214 buttons,
    auth, storage keys, Supabase sync, and V73 BUILD_LOCK (0 external calls).
@@ -189,7 +189,7 @@
   if (sidebarFoot) {
     sidebarFoot.prepend(sidebarAccountBtn);
     const verSpan = sidebarFoot.querySelector(':scope > span:last-child');
-    if (verSpan) verSpan.textContent = 'V74.5';
+    if (verSpan) verSpan.textContent = 'V74.6';
   }
 
   function syncCloudAlertIndicators() {
@@ -1521,6 +1521,12 @@
     } else {
       closeEvidenceDrawer(false);
     }
+    if (cur === 'peers') {
+      scheduleV746Render();
+    } else if (v746Desk && v746Desk.childElementCount) {
+      v746Desk.replaceChildren();
+      v746.dirty = true;
+    }
     syncEvidenceVisibility();
     // Keep FDD bar visible only when user navigated via FDD workflow; close on overview
     if (cur === 'overview' && !fddBar.hidden) setFddBar(false);
@@ -1549,6 +1555,7 @@
     if (activePage() !== 'overview') syncEvidenceVisibility();
     selectedKey = 'op';
     overviewDirty = true;
+    v746OnCompanyChanged();
     scheduleSync();
   });
 
@@ -1587,7 +1594,1009 @@
   });
 
   // --------------------------------------------------------------------------
-  // 11. Boot & Public Read-Only Shell API
+  // 11. V74.6 Peer Comparison & Industry Benchmarking Workspace (Lazy-Mounted)
+  //     Reuses #peerPanel (V8), fi69Industry (V69.1) & fi712GlobalIndustry (V71.2)
+  //     Read-only presentation & drill-down layer — zero engine mutation.
+  // --------------------------------------------------------------------------
+  const V746_PILLARS = [
+    { id: 'all', label: '전체' },
+    { id: 'profitability', label: '수익성' },
+    { id: 'growth', label: '성장성' },
+    { id: 'risk', label: '재무위험' },
+    { id: 'valuation', label: '상대가치' },
+  ];
+  const V746_PILLAR_LABEL = {
+    profitability: '수익성',
+    growth: '성장성',
+    risk: '재무위험',
+    valuation: '상대가치',
+  };
+  const V746_PEER_META = {
+    m0: { pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 평균자본 × 100', keys: ['net', 'equity'], priorKey: 'pe', priorLabel: '전기 자본총계', lower: false, basis: '공시 원자료' },
+    m1: { pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 평균자산 × 100', keys: ['net', 'assets'], priorKey: 'pa', priorLabel: '전기 자산총계', lower: false, basis: '공시 원자료' },
+    m2: { pillar: 'profitability', unit: '%', formula: '영업이익 ÷ 매출액 × 100', keys: ['op', 'rev'], lower: false, basis: '공시 원자료' },
+    m3: { pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 매출액 × 100', keys: ['net', 'rev'], lower: false, basis: '공시 원자료' },
+    m7: { pillar: 'profitability', unit: '%', formula: '영업활동현금흐름 ÷ 매출액 × 100', keys: ['ocf', 'rev'], lower: false, basis: '공시 원자료' },
+    m6: { pillar: 'growth', unit: '%', formula: '(당기매출 − 전기매출) ÷ 전기매출 × 100', keys: ['rev'], priorKey: 'pr', priorLabel: '전기 매출액', lower: false, basis: '공시 원자료' },
+    m4: { pillar: 'risk', unit: '%', formula: '부채총계 ÷ 자본총계 × 100 (낮을수록 보수적)', keys: ['liab', 'equity'], lower: true, basis: '공시 원자료' },
+    m5: { pillar: 'risk', unit: '%', formula: '유동자산 ÷ 유동부채 × 100', keys: ['ca', 'cl'], lower: false, basis: '공시 원자료' },
+    per: { pillar: 'valuation', unit: '배', formula: '종가 ÷ 기본 EPS (연간 · 동일 거래일·KRW·양수 EPS 조건)', keys: [], market: true, lower: false, basis: '시세 + 공시 EPS' },
+  };
+  const V746_IND_META = {
+    ebitMarginPct: { label: '영업이익률 (EBIT%)', pillar: 'profitability', unit: '%', formula: '영업이익 ÷ 매출액 × 100', lower: false, basis: '공시 원자료' },
+    roicPct: { label: 'ROIC', pillar: 'profitability', unit: '%', formula: 'NOPAT ÷ 투하자본 × 100 (V69.1 입력·공시)', lower: false, basis: '공시 / 입력' },
+    roePct: { label: 'ROE', pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 자본총계 × 100', lower: false, basis: '공시 원자료' },
+    fcfMarginPct: { label: 'FCF 마진', pillar: 'profitability', unit: '%', formula: '(영업현금흐름 − CAPEX) ÷ 매출액 × 100 (CAPEX 결측 시 미산출)', lower: false, basis: '공시 / CAPEX' },
+    nimPct: { label: '순이자마진 (NIM)', pillar: 'profitability', unit: '%', formula: '순이자이익 ÷ 이자수익자산 × 100 (금융업)', lower: false, basis: '금융업 공시' },
+    revenueGrowthPct: { label: '매출 성장률', pillar: 'growth', unit: '%', formula: '(당기매출 − 전기매출) ÷ 전기매출 × 100', lower: false, basis: '공시 원자료' },
+    ruleOf40: { label: 'Rule of 40', pillar: 'growth', unit: '%', formula: '매출 성장률(%) + FCF 마진(%)', lower: false, basis: '파생 지표' },
+    netDebtToEbitda: { label: '순차입금 / EBITDA', pillar: 'risk', unit: '배', formula: '순차입금 ÷ EBITDA (낮을수록 보수적)', lower: true, basis: '공시 / 입력' },
+    capexToRevenuePct: { label: 'CAPEX / 매출', pillar: 'risk', unit: '%', formula: '유형자산 투자(CAPEX) ÷ 매출액 × 100', lower: false, basis: '공시 / 입력' },
+    cet1Pct: { label: '보통주자본비율 (CET1)', pillar: 'risk', unit: '%', formula: '보통주자본 ÷ 위험가중자산 × 100 (금융업)', lower: false, basis: '금융업 공시' },
+    per: { label: 'PER', pillar: 'valuation', unit: '배', formula: '시가총액 ÷ 당기순이익 (양수 분모만 유효)', lower: false, basis: '시장·추정 입력' },
+    pbr: { label: 'PBR', pillar: 'valuation', unit: '배', formula: '시가총액 ÷ 자본총계 (양수 분모만 유효)', lower: false, basis: '시장·추정 입력' },
+    evEbitda: { label: 'EV / EBITDA', pillar: 'valuation', unit: '배', formula: '기업가치(EV) ÷ EBITDA (금융업 차단)', lower: false, basis: '시장·추정 입력' },
+    evEbit: { label: 'EV / EBIT', pillar: 'valuation', unit: '배', formula: '기업가치(EV) ÷ 영업이익 (금융업 차단)', lower: false, basis: '시장·추정 입력' },
+  };
+  const V746_GLOBAL_META = {
+    opMargin: { label: '영업이익률', pillar: 'profitability', unit: '%', formula: '영업이익 ÷ 매출액 × 100 (원화/현지통화 원비율)', lower: false, basis: 'DART·SEC 원자료', rawKeys: ['op', 'rev'] },
+    netMargin: { label: '순이익률', pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 매출액 × 100', lower: false, basis: 'DART·SEC 원자료', rawKeys: ['net', 'rev'] },
+    roe: { label: 'ROE', pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 자본총계 × 100', lower: false, basis: 'DART·SEC 원자료', rawKeys: ['net', 'equityTotal'] },
+    roa: { label: 'ROA', pillar: 'profitability', unit: '%', formula: '당기순이익 ÷ 자산총계 × 100', lower: false, basis: 'DART·SEC 원자료', rawKeys: ['net', 'assets'] },
+    fcfMargin: { label: 'FCF 마진', pillar: 'profitability', unit: '%', formula: '잉여현금흐름(FCF) ÷ 매출액 × 100 (금융업 제외)', lower: false, basis: 'DART·SEC 원자료', rawKeys: ['fcfCash', 'rev'] },
+    per: { label: 'PER', pillar: 'valuation', unit: '배', formula: '시가총액 ÷ 당기순이익 (시장출처·통화일치 필수)', lower: false, basis: '시장 + 공시', rawKeys: ['net'] },
+    pbr: { label: 'PBR', pillar: 'valuation', unit: '배', formula: '시가총액 ÷ 자본총계 (시장출처·통화일치 필수)', lower: false, basis: '시장 + 공시', rawKeys: ['equityTotal'] },
+    evEbitda: { label: 'EV / EBITDA', pillar: 'valuation', unit: '배', formula: 'EV(시총+부채−현금+기타청구권) ÷ EBITDA (금융업 차단)', lower: false, basis: '시장 + 공시', rawKeys: ['ebitda', 'debt', 'cash'] },
+    evEbit: { label: 'EV / EBIT', pillar: 'valuation', unit: '배', formula: 'EV ÷ 영업이익 (금융업 차단)', lower: false, basis: '시장 + 공시', rawKeys: ['op', 'debt', 'cash'] },
+    pFcf: { label: 'P / FCF', pillar: 'valuation', unit: '배', formula: '시가총액 ÷ FCF (금융업 차단)', lower: false, basis: '시장 + 공시', rawKeys: ['fcfCash'] },
+  };
+  const V746_RAW_NAMES = {
+    rev: '매출액', op: '영업이익', net: '당기순이익', ocf: '영업활동현금흐름',
+    assets: '자산총계', liab: '부채총계', equity: '자본총계', equityTotal: '자본총계',
+    ca: '유동자산', cl: '유동부채', ebitda: 'EBITDA', fcfCash: 'FCF', debt: '차입금', cash: '현금성자산',
+  };
+
+  let v746Desk = null;
+  const v746 = {
+    source: 'auto',
+    pillar: 'all',
+    selectedMetric: null,
+    targetIdx: 0,
+    peer: null,
+    industry: null,
+    global: null,
+    dirty: true,
+  };
+
+  function v746Esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function v746Fmt(v, unit) {
+    if (!Number.isFinite(v)) return '—';
+    if (unit === '%') return v.toFixed(2) + '%';
+    if (unit === '배') return v.toFixed(2) + '배';
+    return nf.format(Math.round(v * 100) / 100);
+  }
+
+  function v746FmtMoney(v, cur) {
+    if (!Number.isFinite(v)) return '—';
+    const scale = cur === 'KRW' ? 1e8 : 1;
+    const suffix = cur === 'KRW' ? '억원' : (cur || '');
+    return nf.format(Math.round((v / scale) * 10) / 10) + (suffix ? ' ' + suffix : '');
+  }
+
+  function v746Summarize(values) {
+    if (window.fi69Industry?.summarizeDistribution) {
+      return window.fi69Industry.summarizeDistribution(values);
+    }
+    const clean = values.filter(Number.isFinite).sort((a, b) => a - b);
+    const n = clean.length;
+    if (!n) return { count: 0, min: null, p25: null, median: null, p75: null, max: null, mean: null, iqr: null };
+    const pct = (p) => {
+      if (n === 1) return clean[0];
+      const h = (n - 1) * p, lo = Math.floor(h), hi = Math.ceil(h);
+      return lo === hi ? clean[lo] : clean[lo] + (h - lo) * (clean[hi] - clean[lo]);
+    };
+    const p25 = pct(0.25), median = pct(0.5), p75 = pct(0.75);
+    return { count: n, min: clean[0], p25, median, p75, max: clean[n - 1], mean: clean.reduce((s, x) => s + x, 0) / n, iqr: p75 - p25 };
+  }
+
+  function v746Tukey(entries, dist) {
+    const valid = entries.filter((e) => Number.isFinite(e.value));
+    if (valid.length < 4 || !Number.isFinite(dist?.p25) || !Number.isFinite(dist?.p75)) {
+      return { eligible: false, loFence: null, hiFence: null, outliers: [], cleanMedian: null };
+    }
+    const iqr = dist.p75 - dist.p25;
+    const loFence = dist.p25 - 1.5 * iqr;
+    const hiFence = dist.p75 + 1.5 * iqr;
+    const outliers = valid
+      .filter((e) => e.value < loFence || e.value > hiFence)
+      .map((e) => ({ id: e.id, name: e.name, value: e.value, direction: e.value < loFence ? 'LOW' : 'HIGH' }));
+    const cleanVals = valid.filter((e) => e.value >= loFence && e.value <= hiFence).map((e) => e.value);
+    return {
+      eligible: true,
+      loFence,
+      hiFence,
+      outliers,
+      cleanMedian: cleanVals.length ? v746Summarize(cleanVals).median : null,
+    };
+  }
+
+  function v746Position(targetVal, peerVals, lowerIsBetter) {
+    const clean = peerVals.filter(Number.isFinite);
+    if (!Number.isFinite(targetVal) || clean.length < 2) {
+      return { percentile: null, quartile: 'INSUFFICIENT_DATA', label: '표본 부족' };
+    }
+    let better = 0, equal = 0;
+    for (const pv of clean) {
+      if (Math.abs(targetVal - pv) <= 1e-12) equal++;
+      else if (lowerIsBetter ? targetVal < pv : targetVal > pv) better++;
+    }
+    const pct = ((better + 0.5 * equal) / clean.length) * 100;
+    const q = pct >= 75 ? 'Q1_TOP' : (pct >= 50 ? 'Q2_UPPER_MID' : (pct >= 25 ? 'Q3_LOWER_MID' : 'Q4_BOTTOM'));
+    const label = q === 'Q1_TOP' ? 'Q1 상위' : q === 'Q2_UPPER_MID' ? 'Q2 중상위' : q === 'Q3_LOWER_MID' ? 'Q3 중하위' : 'Q4 하위';
+    return { percentile: pct, quartile: q, label };
+  }
+
+  function v746QuartileLabel(q) {
+    if (q === 'Q1_TOP') return 'Q1 상위';
+    if (q === 'Q2_UPPER_MID') return 'Q2 중상위';
+    if (q === 'Q3_LOWER_MID') return 'Q3 중하위';
+    if (q === 'Q4_BOTTOM') return 'Q4 하위';
+    return '표본 부족';
+  }
+
+  function v746BuildPeerModel() {
+    const p = v746.peer;
+    if (!p?.result?.rows?.length) return null;
+    const R = p.result;
+    const cols = R.rows.map((r, i) => ({ id: r.code || String(i), name: r.name, row: r }));
+    let tIdx = v746.targetIdx;
+    if (tIdx < 0 || tIdx >= cols.length) tIdx = 0;
+    if (typeof company !== 'undefined' && company?.code && v746.targetIdx === 0) {
+      const match = cols.findIndex((c) => c.row.code === company.code);
+      if (match >= 0) tIdx = match;
+    }
+    const targetCol = cols[tIdx];
+    const metrics = [];
+
+    for (const def of p.defs) {
+      const meta = V746_PEER_META[def.key];
+      if (!meta) continue;
+      const vals = p.values[def.key] || [];
+      const entries = cols.map((c, i) => ({ id: c.id, name: c.name, value: vals[i] ?? null }));
+      const validVals = entries.map((e) => e.value).filter(Number.isFinite);
+      const dist = v746Summarize(validVals);
+      // Preserve #peerPanel exact median verbatim
+      const exactMed = Number.isFinite(p.medians[def.key]) ? p.medians[def.key] : dist.median;
+      dist.median = exactMed;
+      const tukey = v746Tukey(entries, dist);
+      const targetVal = entries[tIdx]?.value ?? null;
+      const peerOnlyVals = entries.filter((_, i) => i !== tIdx).map((e) => e.value);
+      const pos = v746Position(targetVal, peerOnlyVals, meta.lower);
+
+      const getTrend = () => {
+        const trend = [];
+        for (const c of cols) {
+          const an = c.row.analysis;
+          if (!an || an.mixed) continue;
+          if (meta.priorKey && an[meta.priorKey] && Number.isFinite(an[meta.priorKey].v)) {
+            const curKey = meta.priorKey === 'pr' ? 'rev' : meta.priorKey === 'pe' ? 'equity' : 'assets';
+            const curV = an.a?.[curKey]?.v;
+            const prevV = an[meta.priorKey].v;
+            if (Number.isFinite(curV) && Number.isFinite(prevV)) {
+              trend.push({
+                name: c.name,
+                priorLabel: 'FY' + (Number(R.year) - 1),
+                curLabel: 'FY' + R.year,
+                priorVal: prevV,
+                curVal: curV,
+                unitKind: 'money',
+                currency: R.currency || c.row.currency || '',
+                metricNote: V746_RAW_NAMES[curKey] + ' (전기→당기 원자료)',
+              });
+            }
+          } else if (Array.isArray(c.row.auditRaw) && meta.keys.length === 2 && typeof pickFrom === 'function') {
+            const pNum = pickFrom(c.row.auditRaw, meta.keys[0], 'frmtrm_amount')?.v;
+            const pDen = pickFrom(c.row.auditRaw, meta.keys[1], 'frmtrm_amount')?.v;
+            const cNum = an.a?.[meta.keys[0]]?.v;
+            const cDen = an.a?.[meta.keys[1]]?.v;
+            if (Number.isFinite(pNum) && Number.isFinite(pDen) && pDen > 0 && Number.isFinite(cNum) && Number.isFinite(cDen) && cDen > 0) {
+              trend.push({
+                name: c.name,
+                priorLabel: 'FY' + (Number(R.year) - 1),
+                curLabel: 'FY' + R.year,
+                priorVal: (pNum / pDen) * 100,
+                curVal: (cNum / cDen) * 100,
+                unitKind: 'pct',
+                metricNote: def.label + ' (전기→당기 원자료)',
+              });
+            }
+          }
+        }
+        return trend;
+      };
+
+      const getEvidence = () => cols.map((c, idx) => {
+        const r = c.row;
+        const val = entries[idx].value;
+        const lines = [];
+        if (r.error) lines.push({ label: '공시 오류', val: r.error, meta: '' });
+        if (meta.market) {
+          lines.push({ label: '종가', val: Number.isFinite(r.quote?.clpr) ? nf.format(r.quote.clpr) + '원' : '— 결측', meta: r.quote?.date ? '거래일 ' + r.quote.date : (r.marketError || '시세 미조회') });
+          lines.push({ label: '기본 EPS (연간)', val: Number.isFinite(r.eps) ? nf.format(r.eps) + '원' : '— 결측/음수 제외', meta: r.currency || '통화 미확인' });
+        } else if (r.analysis && !r.analysis.mixed) {
+          for (const k of meta.keys) {
+            const entry = r.analysis.a?.[k];
+            lines.push({
+              label: V746_RAW_NAMES[k] || k,
+              val: Number.isFinite(entry?.v) ? v746FmtMoney(entry.v, r.currency) : '— 결측',
+              meta: [entry?.n, entry?.id, entry?.method].filter(Boolean).join(' · '),
+            });
+          }
+          if (meta.priorKey) {
+            const pe = r.analysis[meta.priorKey];
+            lines.push({
+              label: meta.priorLabel,
+              val: Number.isFinite(pe?.v) ? v746FmtMoney(pe.v, r.currency) : '— 결측',
+              meta: [pe?.n, pe?.id].filter(Boolean).join(' · '),
+            });
+          }
+        } else {
+          lines.push({ label: '원자료 상태', val: '비교 불가 (통화 혼재 또는 공시 결측)', meta: r.currency || '' });
+        }
+        return {
+          name: r.name,
+          value: val,
+          subtitle: [r.code, r.currency || '통화 미확인', r.receipt ? '접수번호 ' + r.receipt : (R.sample ? '가상 데이터' : '접수번호 미확인')].filter(Boolean).join(' · '),
+          lines,
+        };
+      });
+
+      metrics.push({
+        key: def.key,
+        label: def.label,
+        pillar: meta.pillar,
+        unit: meta.unit,
+        lower: meta.lower,
+        formula: meta.formula,
+        basis: R.sample ? '가상 샘플 데이터' : meta.basis,
+        blocked: false,
+        blockedReason: '',
+        entries,
+        dist,
+        tukey,
+        targetName: targetCol.name,
+        targetValue: targetVal,
+        spread: Number.isFinite(targetVal) && Number.isFinite(dist.median) ? targetVal - dist.median : null,
+        pos,
+        validCount: validVals.length,
+        totalCount: cols.length,
+        missingCount: cols.length - validVals.length,
+        getTrend,
+        getEvidence,
+      });
+    }
+
+    const excluded = R.rows
+      .filter((r) => r.error || (r.analysis && r.analysis.mixed) || (!R.currency && r.currency))
+      .map((r) => ({ name: r.name, reasons: [r.error || (r.analysis?.mixed ? 'MIXED_CURRENCY' : 'CURRENCY_MISMATCH')] }));
+
+    return {
+      sourceId: 'peer',
+      sourceLabel: '비교집단 (V8)',
+      title: (R.group || '사용자 비교집단') + ' · FY' + R.year,
+      isSample: Boolean(R.sample),
+      canSelectTarget: true,
+      targetIdx: tIdx,
+      columns: cols.map((c) => ({ id: c.id, name: c.name })),
+      targetName: targetCol.name,
+      basis: {
+        period: 'FY' + R.year + ' (연간)',
+        fs: R.fs === 'CFS' ? '연결 (CFS)' : '별도 (OFS)',
+        currency: R.currency || '혼재/미확인 (금액 차단)',
+        standard: R.sample ? '가상 샘플' : 'DART 공시 기준 (K-IFRS)',
+        provenance: R.sample ? '가상/샘플 데이터 (실공시 아님)' : 'Open DART 공시 원자료' + (R.market ? (R.sameDate ? ' + 시세(' + R.quoteDate + ')' : ' + 시세일 불일치') : ''),
+        sampleCount: R.rows.filter((r) => r.analysis && !r.analysis.mixed).length,
+        totalCount: R.rows.length,
+        excluded,
+      },
+      pillarNotes: {
+        valuation: R.market ? '' : '시세·PER 옵션이 비활성 상태입니다. [종가·시가총액·PER 포함] 체크 후 재분석하거나 V69.1/V71.2 패널을 사용하세요.',
+      },
+      metrics,
+    };
+  }
+
+  function v746BuildIndustryModel() {
+    const ind = v746.industry;
+    if (!ind?.report) return null;
+    const rpt = ind.report;
+    const filt = window.fi69Industry?.filterComparablePeers
+      ? window.fi69Industry.filterComparablePeers(ind.target, ind.peers)
+      : { ok: true, comparable: [] };
+    const compPeers = filt.ok ? filt.comparable : [];
+    const cols = [
+      { id: ind.target.code || ind.target.name, name: ind.target.name + ' (타깃)', isTarget: true, rec: ind.target },
+      ...compPeers.map((p, i) => ({ id: p.code || String(i), name: p.name, isTarget: false, rec: p })),
+    ];
+    const metrics = [];
+
+    // Sector KPIs (profitability, growth, risk)
+    for (const [k, s] of Object.entries(rpt.kpiStats || {})) {
+      const meta = V746_IND_META[k] || { label: k, pillar: 'profitability', unit: '%', formula: 'V69.1 업종 KPI', lower: Boolean(s.lowerIsBetter), basis: 'V69.1 공시/입력' };
+      const rk = rpt.rankings?.[k];
+      const peerEntries = compPeers.map((p, i) => ({ id: p.code || String(i), name: p.name, value: Number.isFinite(p.metrics?.[k]) ? p.metrics[k] : null }));
+      const entries = [
+        { id: cols[0].id, name: cols[0].name, value: Number.isFinite(rk?.targetValue) ? rk.targetValue : null, isTarget: true },
+        ...peerEntries,
+      ];
+      const dist = { count: s.count, min: s.min, p25: s.p25, median: s.median, p75: s.p75, max: s.max, mean: s.mean, iqr: s.iqr };
+      const tukey = v746Tukey(peerEntries, dist);
+      const pos = {
+        percentile: Number.isFinite(rk?.percentile) ? rk.percentile : null,
+        quartile: rk?.quartile || 'INSUFFICIENT_DATA',
+        label: v746QuartileLabel(rk?.quartile),
+      };
+      const evidence = cols.map((c, idx) => ({
+        name: c.name,
+        value: entries[idx].value,
+        subtitle: [c.rec.code, 'FY' + (c.rec.fiscalYear || '—'), c.rec.fiscalEndDate, c.rec.fs, c.rec.currency, c.rec.accountingStandard].filter(Boolean).join(' · '),
+        lines: [
+          { label: meta.label, val: v746Fmt(entries[idx].value, meta.unit), meta: entries[idx].value === null ? '결측 또는 분모 ≤ 0 (0 보간 금지)' : meta.basis },
+          { label: '출처 · 검증 상태', val: (c.rec.source || '타깃 기준') + (c.rec.verificationStatus ? ' (' + c.rec.verificationStatus + ')' : ''), meta: c.rec.citation || c.rec.filingReceipt || '공시 번호 미기재' },
+        ],
+      }));
+      metrics.push({
+        key: k,
+        label: meta.label,
+        pillar: meta.pillar,
+        unit: meta.unit,
+        lower: meta.lower,
+        formula: meta.formula,
+        basis: meta.basis,
+        blocked: false,
+        blockedReason: '',
+        entries,
+        dist,
+        tukey,
+        targetName: ind.target.name,
+        targetValue: rk?.targetValue ?? null,
+        spread: Number.isFinite(rk?.spreadVsMedian) ? rk.spreadVsMedian : null,
+        pos,
+        validCount: s.count,
+        totalCount: compPeers.length,
+        missingCount: s.missingCount,
+        trend: [],
+        evidence,
+      });
+    }
+
+    // Valuation multiples (per, pbr, evEbitda, evEbit)
+    for (const [mk, d] of Object.entries(rpt.valuationDistributions || {})) {
+      const meta = V746_IND_META[mk] || { label: mk.toUpperCase(), pillar: 'valuation', unit: '배', formula: 'V69.1 상대가치 배수', lower: false, basis: '시장·추정 입력' };
+      const tVal = Number.isFinite(ind.target?.multiples?.[mk]) && ind.target.multiples[mk] > 0 ? ind.target.multiples[mk] : null;
+      const peerEntries = compPeers.map((p, i) => ({
+        id: p.code || String(i),
+        name: p.name,
+        value: !d.blockedBySector && Number.isFinite(p.multiples?.[mk]) && p.multiples[mk] > 0 ? p.multiples[mk] : null,
+      }));
+      const entries = [{ id: cols[0].id, name: cols[0].name, value: d.blockedBySector ? null : tVal, isTarget: true }, ...peerEntries];
+      const dist = d.blockedBySector
+        ? { count: 0, min: null, p25: null, median: null, p75: null, max: null, mean: null, iqr: null }
+        : { count: d.count || 0, min: d.min ?? null, p25: d.p25 ?? null, median: d.median ?? null, p75: d.p75 ?? null, max: d.max ?? null, mean: d.mean ?? null, iqr: d.iqr ?? null };
+      const tukey = d.blockedBySector ? { eligible: false, loFence: null, hiFence: null, outliers: [], cleanMedian: null } : v746Tukey(peerEntries, dist);
+      const pos = d.blockedBySector ? { percentile: null, quartile: 'BLOCKED', label: '업종 차단' } : v746Position(tVal, peerEntries.map((e) => e.value), false);
+      const evidence = cols.map((c, idx) => ({
+        name: c.name,
+        value: entries[idx].value,
+        subtitle: [c.rec.code, c.rec.currency, c.rec.accountingStandard].filter(Boolean).join(' · '),
+        lines: [
+          { label: meta.label, val: d.blockedBySector ? '업종 차단' : v746Fmt(entries[idx].value, meta.unit), meta: d.blockedBySector ? d.reason : (entries[idx].value === null ? '결측 또는 비양수 분모 제외' : meta.basis) },
+          { label: '출처 근거', val: c.rec.source || '타깃 기준', meta: c.rec.citation || c.rec.filingReceipt || '—' },
+        ],
+      }));
+      metrics.push({
+        key: 'val_' + mk,
+        label: meta.label,
+        pillar: 'valuation',
+        unit: meta.unit,
+        lower: false,
+        formula: meta.formula,
+        basis: meta.basis,
+        blocked: Boolean(d.blockedBySector),
+        blockedReason: d.reason || '',
+        entries,
+        dist,
+        tukey,
+        targetName: ind.target.name,
+        targetValue: d.blockedBySector ? null : tVal,
+        spread: !d.blockedBySector && Number.isFinite(tVal) && Number.isFinite(dist.median) ? tVal - dist.median : null,
+        pos,
+        validCount: dist.count,
+        totalCount: compPeers.length,
+        missingCount: compPeers.length - dist.count,
+        trend: [],
+        evidence,
+      });
+    }
+
+    return {
+      sourceId: 'industry',
+      sourceLabel: '업종 터미널 (V69.1)',
+      title: (rpt.sector?.label || ind.sector) + ' · ' + rpt.target.name,
+      isSample: false,
+      canSelectTarget: false,
+      columns: cols.map((c) => ({ id: c.id, name: c.name, isTarget: c.isTarget })),
+      targetName: rpt.target.name,
+      basis: {
+        period: 'FY' + rpt.target.fiscalYear + (rpt.target.fiscalEndDate ? ' (' + rpt.target.fiscalEndDate + ')' : ''),
+        fs: rpt.target.fs || '미지정',
+        currency: rpt.target.currency || '미지정',
+        standard: rpt.target.accountingStandard || '미지정',
+        provenance: 'V69.1 공시·출처 검증 피어 (타깃 자가 제외 적용)',
+        sampleCount: rpt.comparability.comparableCount,
+        totalCount: rpt.comparability.comparableCount + rpt.comparability.excludedCount,
+        excluded: rpt.comparability.excluded || [],
+      },
+      pillarNotes: {},
+      metrics,
+    };
+  }
+
+  function v746BuildGlobalModel() {
+    const res = v746.global;
+    if (!res?.ok) return null;
+    const t = res.target;
+    const inc = res.includedPeers || [];
+    const cols = [
+      { id: t.id, name: t.name + ' (타깃)', isTarget: true },
+      ...inc.map((x) => ({ id: x.peer.id, name: x.peer.name, isTarget: false })),
+    ];
+    const metrics = [];
+
+    // V71.2 ratioStats (profitability)
+    for (const [k, stat] of Object.entries(res.ratioStats || {})) {
+      const meta = V746_GLOBAL_META[k] || { label: k, pillar: 'profitability', unit: '%', formula: 'V71.2 원비율', lower: false, basis: 'DART·SEC 원자료', rawKeys: [] };
+      const peerEntries = inc.map((x) => ({ id: x.peer.id, name: x.peer.name, value: x.ratios?.[k] ?? null }));
+      const entries = [{ id: t.id, name: cols[0].name, value: stat.targetValue, isTarget: true }, ...peerEntries];
+      const dist = {
+        count: stat.validCount,
+        min: peerEntries.map((e) => e.value).filter(Number.isFinite).reduce((m, v) => Math.min(m, v), Infinity),
+        p25: stat.p25,
+        median: stat.median,
+        p75: stat.p75,
+        max: peerEntries.map((e) => e.value).filter(Number.isFinite).reduce((m, v) => Math.max(m, v), -Infinity),
+        mean: stat.mean,
+        iqr: Number.isFinite(stat.p75) && Number.isFinite(stat.p25) ? stat.p75 - stat.p25 : null,
+      };
+      if (!Number.isFinite(dist.min)) dist.min = null;
+      if (!Number.isFinite(dist.max)) dist.max = null;
+      const tukey = {
+        eligible: stat.validCount >= 4,
+        loFence: stat.validCount >= 4 && Number.isFinite(dist.iqr) ? stat.p25 - 1.5 * dist.iqr : null,
+        hiFence: stat.validCount >= 4 && Number.isFinite(dist.iqr) ? stat.p75 + 1.5 * dist.iqr : null,
+        outliers: (stat.outliers || []).map((o) => ({ id: o.peerId, name: o.name, value: o.value, direction: o.direction })),
+        cleanMedian: stat.medianClean,
+      };
+      const pct = stat.targetPercentile;
+      const q = !Number.isFinite(pct) || stat.validCount < 2 ? 'INSUFFICIENT_DATA' : (pct >= 75 ? 'Q1_TOP' : pct >= 50 ? 'Q2_UPPER_MID' : pct >= 25 ? 'Q3_LOWER_MID' : 'Q4_BOTTOM');
+      const evidence = [
+        {
+          name: cols[0].name,
+          value: stat.targetValue,
+          subtitle: [t.ticker || t.id, t.accountingStandard, t.consolidationBasis, t.currency, t.fiscalEndDate].filter(Boolean).join(' · '),
+          lines: [{ label: meta.label, val: v746Fmt(stat.targetValue, meta.unit), meta: meta.basis }],
+        },
+        ...inc.map((x) => ({
+          name: x.peer.name,
+          value: x.ratios?.[k] ?? null,
+          subtitle: [x.peer.sourceSystem, x.peer.accountingStandard, x.peer.consolidationBasis, x.peer.currency, x.peer.fiscalEndDate, x.peer.filingProvenance?.rceptNo].filter(Boolean).join(' · '),
+          lines: (meta.rawKeys || []).map((rk) => ({
+            label: V746_RAW_NAMES[rk] || rk,
+            val: Number.isFinite(x.peer.metrics?.[rk]) ? v746FmtMoney(x.peer.metrics[rk], x.peer.currency) : '— 결측',
+            meta: x.fxApplied ? '명시적 환율 ' + x.fxApplied.pair + ' @ ' + x.fxApplied.rate + ' (' + x.fxApplied.asOfDate + ')' : '현지 통화 원자료',
+          })),
+        })),
+      ];
+      metrics.push({
+        key: 'g_r_' + k,
+        label: meta.label,
+        pillar: meta.pillar,
+        unit: meta.unit,
+        lower: false,
+        formula: meta.formula,
+        basis: meta.basis,
+        blocked: t.sector === 'financial' && k === 'fcfMargin',
+        blockedReason: t.sector === 'financial' && k === 'fcfMargin' ? '금융업 FCF 마진 미적용' : '',
+        entries,
+        dist,
+        tukey,
+        targetName: t.name,
+        targetValue: stat.targetValue,
+        spread: Number.isFinite(stat.targetValue) && Number.isFinite(stat.median) ? stat.targetValue - stat.median : null,
+        pos: { percentile: Number.isFinite(pct) && stat.validCount >= 2 ? pct : null, quartile: q, label: v746QuartileLabel(q) },
+        validCount: stat.validCount,
+        totalCount: inc.length,
+        missingCount: inc.length - stat.validCount,
+        trend: [],
+        evidence,
+      });
+    }
+
+    // V71.2 multipleStats + blockedMultiples (valuation)
+    for (const mk of [...(res.allowedMultiples || []), ...(res.blockedMultiples || [])]) {
+      const blocked = (res.blockedMultiples || []).includes(mk);
+      const stat = res.multipleStats?.[mk];
+      const meta = V746_GLOBAL_META[mk] || { label: mk.toUpperCase(), pillar: 'valuation', unit: '배', formula: 'V71.2 멀티플', lower: false, basis: '시장 + 공시', rawKeys: [] };
+      const peerEntries = inc.map((x) => ({ id: x.peer.id, name: x.peer.name, value: blocked ? null : (x.multiples?.[mk] ?? null) }));
+      const entries = [{ id: t.id, name: cols[0].name, value: blocked ? null : (stat?.targetValue ?? null), isTarget: true }, ...peerEntries];
+      const validNums = peerEntries.map((e) => e.value).filter(Number.isFinite);
+      const dist = blocked || !stat
+        ? { count: 0, min: null, p25: null, median: null, p75: null, max: null, mean: null, iqr: null }
+        : {
+            count: stat.validCount,
+            min: validNums.length ? Math.min(...validNums) : null,
+            p25: stat.p25,
+            median: stat.median,
+            p75: stat.p75,
+            max: validNums.length ? Math.max(...validNums) : null,
+            mean: stat.mean,
+            iqr: Number.isFinite(stat.p75) && Number.isFinite(stat.p25) ? stat.p75 - stat.p25 : null,
+          };
+      const tukey = blocked || !stat
+        ? { eligible: false, loFence: null, hiFence: null, outliers: [], cleanMedian: null }
+        : {
+            eligible: stat.validCount >= 4,
+            loFence: stat.validCount >= 4 && Number.isFinite(dist.iqr) ? stat.p25 - 1.5 * dist.iqr : null,
+            hiFence: stat.validCount >= 4 && Number.isFinite(dist.iqr) ? stat.p75 + 1.5 * dist.iqr : null,
+            outliers: (stat.outliers || []).map((o) => ({ id: o.peerId, name: o.name, value: o.value, direction: o.direction })),
+            cleanMedian: stat.medianClean,
+          };
+      const pct = stat?.targetPercentile;
+      const q = blocked ? 'BLOCKED' : (!Number.isFinite(pct) || (stat?.validCount || 0) < 2 ? 'INSUFFICIENT_DATA' : (pct >= 75 ? 'Q1_TOP' : pct >= 50 ? 'Q2_UPPER_MID' : pct >= 25 ? 'Q3_LOWER_MID' : 'Q4_BOTTOM'));
+      const evidence = [
+        {
+          name: cols[0].name,
+          value: blocked ? null : (stat?.targetValue ?? null),
+          subtitle: [t.accountingStandard, t.consolidationBasis, t.currency, t.fiscalEndDate].filter(Boolean).join(' · '),
+          lines: [{ label: meta.label, val: blocked ? '금융업 차단' : v746Fmt(stat?.targetValue, meta.unit), meta: t.excludedMultiples?.[mk] || t.excludedMultiples?.market || meta.basis }],
+        },
+        ...inc.map((x) => ({
+          name: x.peer.name,
+          value: blocked ? null : (x.multiples?.[mk] ?? null),
+          subtitle: [x.peer.sourceSystem, x.peer.accountingStandard, x.peer.currency, x.peer.filingProvenance?.rceptNo].filter(Boolean).join(' · '),
+          lines: [
+            { label: '시가총액 · EV', val: v746FmtMoney(x.peer.marketCap, x.peer.currency) + ' / ' + v746FmtMoney(x.ev, x.peer.currency), meta: x.peer.marketProvenance ? x.peer.marketProvenance.source + ' (' + x.peer.marketProvenance.asOfDate + ')' : (x.excludedMultiples?.[mk] || x.excludedMultiples?.market || '시장 출처 미제공') },
+            ...(meta.rawKeys || []).map((rk) => ({ label: V746_RAW_NAMES[rk] || rk, val: v746FmtMoney(x.peer.metrics?.[rk], x.peer.currency), meta: x.peer.currency })),
+          ],
+        })),
+      ];
+      metrics.push({
+        key: 'g_m_' + mk,
+        label: meta.label,
+        pillar: 'valuation',
+        unit: meta.unit,
+        lower: false,
+        formula: meta.formula + ' · 임의 평균 목표가 금지(blendedTargetPrice: null)',
+        basis: meta.basis,
+        blocked,
+        blockedReason: blocked ? '금융업은 EV 기반 멀티플(EV/EBITDA·EV/EBIT·P/FCF) 적용을 차단합니다.' : '',
+        entries,
+        dist,
+        tukey,
+        targetName: t.name,
+        targetValue: blocked ? null : (stat?.targetValue ?? null),
+        spread: !blocked && Number.isFinite(stat?.targetValue) && Number.isFinite(stat?.median) ? stat.targetValue - stat.median : null,
+        pos: { percentile: !blocked && Number.isFinite(pct) && stat.validCount >= 2 ? pct : null, quartile: q, label: blocked ? '금융업 차단' : v746QuartileLabel(q) },
+        validCount: dist.count,
+        totalCount: inc.length,
+        missingCount: inc.length - dist.count,
+        trend: [],
+        evidence,
+      });
+    }
+
+    const fxNote = res.scaleStats
+      ? '명시적 환율 ' + res.scaleStats.targetCurrency + ' (환산 ' + res.scaleStats.fxConvertedPeerCount + ' · 차단 ' + res.scaleStats.fxBlockedPeerCount + ')'
+      : t.currency;
+
+    return {
+      sourceId: 'global',
+      sourceLabel: '글로벌 피어 (V71.2)',
+      title: t.name + ' · DART/SEC Cross-Border (' + t.sector + ')',
+      isSample: false,
+      canSelectTarget: false,
+      columns: cols,
+      targetName: t.name,
+      basis: {
+        period: t.fiscalEndDate + ' (FY)',
+        fs: t.consolidationBasis,
+        currency: fxNote,
+        standard: t.accountingStandard + (inc.some((x) => x.comparability?.standardStatus === 'CROSS_STANDARD') ? ' (교차 기준 공시)' : ''),
+        provenance: 'DART·SEC 검증 공시 · 임의 평균 목표가(blendedTargetPrice) 금지',
+        sampleCount: res.includedCount,
+        totalCount: res.includedCount + res.excludedCount,
+        excluded: (res.excludedPeers || []).map((e) => ({ name: e.name || e.id, reasons: e.reasons || [] })),
+      },
+      pillarNotes: {
+        growth: 'V71.2 글로벌 피어 엔진은 성장성 지표를 산출하지 않습니다 (미구현 산식 임의 생성 금지).',
+        risk: 'V71.2 글로벌 피어 엔진은 재무위험 비율을 산출하지 않습니다 (미구현 산식 임의 생성 금지).',
+      },
+      metrics,
+    };
+  }
+
+  function v746ResolveModel() {
+    const avail = {
+      peer: v746.peer?.result?.rows?.length
+        ? { count: v746.peer.result.rows.filter((r) => r.analysis && !r.analysis.mixed).length }
+        : null,
+      industry: v746.industry?.report
+        ? { count: v746.industry.report.comparability?.comparableCount ?? 0, hasPeers: Boolean(v746.industry.peers?.length) }
+        : null,
+      global: v746.global?.ok
+        ? { count: v746.global.includedCount ?? 0 }
+        : null,
+    };
+    let chosen = v746.source;
+    if (chosen === 'auto' || !avail[chosen]) {
+      chosen = avail.global ? 'global' : (avail.industry?.hasPeers ? 'industry' : (avail.peer ? 'peer' : null));
+    }
+    const active = chosen === 'peer'
+      ? v746BuildPeerModel()
+      : chosen === 'industry'
+        ? v746BuildIndustryModel()
+        : chosen === 'global'
+          ? v746BuildGlobalModel()
+          : null;
+    return { avail, active, activeId: active ? chosen : null };
+  }
+
+  function v746RenderDistSvg(metric) {
+    const d = metric.dist;
+    const valid = metric.entries.filter((e) => Number.isFinite(e.value));
+    if (!valid.length || !Number.isFinite(d.min) || !Number.isFinite(d.max)) {
+      return '<div class="fi746-empty">유효 관측치가 없어 분포 차트를 생략합니다.</div>';
+    }
+    const lo = Math.min(d.min, Number.isFinite(metric.targetValue) ? metric.targetValue : d.min);
+    const hi = Math.max(d.max, Number.isFinite(metric.targetValue) ? metric.targetValue : d.max);
+    const span = hi - lo || 1;
+    const xOf = (v) => 22 + ((v - lo) / span) * 296;
+    const xMin = xOf(d.min), xP25 = xOf(d.p25), xMed = xOf(d.median), xP75 = xOf(d.p75), xMax = xOf(d.max);
+    const outIds = new Set((metric.tukey?.outliers || []).map((o) => o.id));
+
+    let fenceSvg = '';
+    if (metric.tukey?.eligible && Number.isFinite(metric.tukey.loFence) && Number.isFinite(metric.tukey.hiFence)) {
+      const fx1 = Math.max(16, Math.min(324, xOf(metric.tukey.loFence)));
+      const fx2 = Math.max(16, Math.min(324, xOf(metric.tukey.hiFence)));
+      fenceSvg = `<line x1="${fx1.toFixed(1)}" y1="14" x2="${fx1.toFixed(1)}" y2="54" stroke="var(--fi74-warn)" stroke-dasharray="3,2" stroke-width="1"/><line x1="${fx2.toFixed(1)}" y1="14" x2="${fx2.toFixed(1)}" y2="54" stroke="var(--fi74-warn)" stroke-dasharray="3,2" stroke-width="1"/>`;
+    }
+    const dots = valid.map((e) => {
+      const cx = xOf(e.value).toFixed(1);
+      const isOut = outIds.has(e.id);
+      const isTgt = e.isTarget || e.name === metric.targetName;
+      const fill = isOut ? 'var(--fi74-warn)' : (isTgt ? 'var(--fi74-accent)' : 'var(--fi74-ink)');
+      const r = isTgt ? 5.2 : 3.8;
+      return `<circle cx="${cx}" cy="${isTgt ? 34 : 34}" r="${r}" fill="${fill}" stroke="var(--fi74-surface)" stroke-width="1.2"><title>${v746Esc(e.name)}: ${v746Esc(v746Fmt(e.value, metric.unit))}${isOut ? ' (이상치)' : ''}</title></circle>`;
+    }).join('');
+
+    return `<svg class="fi746-dist-svg" viewBox="0 0 340 72" role="img" aria-label="${v746Esc(metric.label)} 사분위 분포 및 상대적 위치">
+      <line x1="22" y1="34" x2="318" y2="34" stroke="var(--fi74-chart-track)" stroke-width="2"/>
+      ${fenceSvg}
+      <line x1="${xMin.toFixed(1)}" y1="34" x2="${xMax.toFixed(1)}" y2="34" stroke="var(--fi74-ink-muted)" stroke-width="1.8"/>
+      <line x1="${xMin.toFixed(1)}" y1="26" x2="${xMin.toFixed(1)}" y2="42" stroke="var(--fi74-ink-muted)" stroke-width="1.5"/>
+      <line x1="${xMax.toFixed(1)}" y1="26" x2="${xMax.toFixed(1)}" y2="42" stroke="var(--fi74-ink-muted)" stroke-width="1.5"/>
+      <rect x="${xP25.toFixed(1)}" y="22" width="${Math.max(3, xP75 - xP25).toFixed(1)}" height="24" rx="3" fill="var(--fi74-chart-track)" stroke="var(--fi74-accent)" stroke-width="1.4"/>
+      <line x1="${xMed.toFixed(1)}" y1="18" x2="${xMed.toFixed(1)}" y2="50" stroke="var(--fi74-accent-text)" stroke-width="2.4"/>
+      ${dots}
+      <text x="22" y="66" font-size="10" fill="var(--fi74-ink-muted)">Min ${v746Esc(v746Fmt(d.min, metric.unit))}</text>
+      <text x="170" y="66" text-anchor="middle" font-size="10" fill="var(--fi74-accent-text)">중앙 ${v746Esc(v746Fmt(d.median, metric.unit))}</text>
+      <text x="318" y="66" text-anchor="end" font-size="10" fill="var(--fi74-ink-muted)">Max ${v746Esc(v746Fmt(d.max, metric.unit))}</text>
+    </svg>`;
+  }
+
+  function v746RenderDetail(model, metric) {
+    const detail = byId('fi746Detail');
+    if (!detail) return;
+    if (!metric) {
+      detail.innerHTML = '<div class="fi746-empty">선택된 지표가 없습니다. 좌측 비교 매트릭스에서 지표를 선택하세요.</div>';
+      return;
+    }
+
+    const subtitle = V746_PILLAR_LABEL[metric.pillar] + ' · ' + metric.basis + (metric.lower ? ' · 낮을수록 보수적' : '');
+    if (metric.blocked) {
+      detail.innerHTML =
+        '<div><small>' + v746Esc(subtitle) + '</small><h3>' + v746Esc(metric.label) + '</h3></div>' +
+        '<p class="fi744-formula">' + v746Esc(metric.blockedReason || '해당 업종에서는 이 지표를 적용하지 않습니다.') + '</p>' +
+        '<p class="muted">산식: ' + v746Esc(metric.formula) + '</p>';
+      return;
+    }
+
+    const spreadTxt = Number.isFinite(metric.spread)
+      ? (metric.spread >= 0 ? '+' : '') + metric.spread.toFixed(2) + (metric.unit === '%' ? '%p' : metric.unit)
+      : '—';
+    const posTxt = Number.isFinite(metric.pos.percentile)
+      ? metric.pos.percentile.toFixed(0) + '%ile · ' + metric.pos.label
+      : metric.pos.label;
+
+    const kpiHtml = [
+      ['기준(' + metric.targetName + ')', v746Fmt(metric.targetValue, metric.unit)],
+      ['중앙값 (P50)', v746Fmt(metric.dist.median, metric.unit)],
+      ['중앙값 대비', spreadTxt],
+      ['상대적 위치', posTxt],
+      ['P25 / P75', v746Fmt(metric.dist.p25, metric.unit) + ' / ' + v746Fmt(metric.dist.p75, metric.unit)],
+      ['유효 / 결측', metric.validCount + '/' + metric.totalCount + ' (결측 ' + metric.missingCount + ')'],
+    ].map(([l, v]) => '<div class="fi746-kpi"><small>' + v746Esc(l) + '</small><strong>' + v746Esc(v) + '</strong></div>').join('');
+
+    let outTxt = '';
+    if (!metric.tukey.eligible) {
+      outTxt = '이상치 진단 보류: 유효 표본 n=' + metric.validCount + ' (< 4). Tukey 1.5×IQR 판정은 최소 4개 유효 관측치가 필요하며 임의 제거를 금지합니다.';
+    } else if (!metric.tukey.outliers.length) {
+      outTxt = 'Tukey 1.5×IQR 이상치 없음 · 정상 범위 [' + v746Fmt(metric.tukey.loFence, metric.unit) + ', ' + v746Fmt(metric.tukey.hiFence, metric.unit) + '] · 전체 중앙값 ' + v746Fmt(metric.dist.median, metric.unit);
+    } else {
+      const names = metric.tukey.outliers.map((o) => o.name + ' ' + v746Fmt(o.value, metric.unit) + ' (' + o.direction + ')').join(', ');
+      outTxt = 'Tukey 1.5×IQR 이상치 ' + metric.tukey.outliers.length + '건 [' + names + '] · 정상 범위 [' + v746Fmt(metric.tukey.loFence, metric.unit) + ', ' + v746Fmt(metric.tukey.hiFence, metric.unit) + '] · 전체 중앙값 ' + v746Fmt(metric.dist.median, metric.unit) + ' vs 클린 중앙값 ' + v746Fmt(metric.tukey.cleanMedian, metric.unit);
+    }
+
+    const trendList = metric.getTrend ? metric.getTrend() : (metric.trend || []);
+    let trendHtml = '';
+    if (!trendList.length) {
+      trendHtml = '<div class="fi746-empty">단일 연도 스냅샷 지표입니다. 전기 비교 원자료가 공급되지 않아 추이 차트를 생략합니다(임의 보간 금지).</div>';
+    } else {
+      const maxAbs = Math.max(1e-9, ...trendList.flatMap((t) => [Math.abs(t.priorVal), Math.abs(t.curVal)]));
+      trendHtml = trendList.map((tr) => {
+        const delta = tr.curVal - tr.priorVal;
+        const deltaTxt = tr.unitKind === 'pct'
+          ? (delta >= 0 ? '+' : '') + delta.toFixed(2) + '%p'
+          : (tr.priorVal > 0 ? ((delta / tr.priorVal) * 100 >= 0 ? '+' : '') + ((delta / tr.priorVal) * 100).toFixed(1) + '%' : '—');
+        const rowsHtml = [[tr.priorLabel, tr.priorVal, true], [tr.curLabel, tr.curVal, false]].map(([lbl, val, isPrior]) => {
+          const w = Math.min(100, (Math.abs(val) / maxAbs) * 100).toFixed(1);
+          const valStr = tr.unitKind === 'pct' ? val.toFixed(2) + '%' : v746FmtMoney(val, tr.currency);
+          return '<div class="fi746-trend-row"><span>' + v746Esc(lbl) + '</span><div class="fi746-trend-track"><span class="fi746-trend-fill' + (isPrior ? ' prior' : '') + (val < 0 ? ' neg' : '') + '" style="width:' + w + '%"></span></div><strong>' + v746Esc(valStr) + '</strong></div>';
+        }).join('');
+        return '<div class="fi746-trend-item"><div class="fi746-trend-head"><strong>' + v746Esc(tr.name) + '</strong><small>' + v746Esc(tr.metricNote + ' · 변동 ' + deltaTxt) + '</small></div><div class="fi746-trend-bars">' + rowsHtml + '</div></div>';
+      }).join('');
+    }
+
+    const evList = metric.getEvidence ? metric.getEvidence() : (metric.evidence || []);
+    const evHtml = evList.map((ev) => {
+      const linesHtml = ev.lines.map((ln) =>
+        '<div class="fi746-ev-row"><span>' + v746Esc(ln.label) + '</span><strong>' + v746Esc(ln.val) + '</strong>' + (ln.meta ? '<small>' + v746Esc(ln.meta) + '</small>' : '') + '</div>'
+      ).join('');
+      return '<details><summary>' + v746Esc(ev.name + ' · ' + v746Fmt(ev.value, metric.unit)) + '</summary>' + (ev.subtitle ? '<small>' + v746Esc(ev.subtitle) + '</small>' : '') + linesHtml + '</details>';
+    }).join('');
+
+    detail.innerHTML =
+      '<div><small>' + v746Esc(subtitle) + '</small><h3>' + v746Esc(metric.label) + '</h3></div>' +
+      '<div class="fi746-kpis">' + kpiHtml + '</div>' +
+      '<h4>분포 · 사분위수 · 이상치 (Tukey 1.5×IQR)</h4>' +
+      '<div id="fi746Dist">' + v746RenderDistSvg(metric) +
+        '<div class="fi746-dist-legend"><span>IQR: ' + v746Esc(v746Fmt(metric.dist.iqr, metric.unit)) + '</span><span>평균: ' + v746Esc(v746Fmt(metric.dist.mean, metric.unit)) + '</span><span>기준 기업: ' + v746Esc(metric.targetName) + '</span></div>' +
+      '</div>' +
+      '<div id="fi746OutlierBox" class="fi746-outlier-box' + (metric.tukey.outliers.length ? ' has-outliers' : '') + '">' + v746Esc(outTxt) + '</div>' +
+      '<h4>전기 대비 추이 (원자료 기반)</h4>' +
+      '<div id="fi746Trend" class="fi746-trend-list">' + trendHtml + '</div>' +
+      '<h4>산식 · 원자료 Drill-down</h4>' +
+      '<p id="fi746Formula" class="fi744-formula">' + v746Esc(metric.formula + ' · 분모 ≤ 0 또는 결측 시 — 처리(0 보간 금지)') + '</p>' +
+      '<div id="fi746Evidence">' + evHtml + '</div>';
+  }
+
+  function renderV746Desk() {
+    if (!v746Desk || activePage() !== 'peers') return;
+    v746.dirty = false;
+    const { avail, active, activeId } = v746ResolveModel();
+
+    const srcBtnsHtml = [['peer', '비교집단 (V8)'], ['industry', '업종 터미널 (V69.1)'], ['global', '글로벌 피어 (V71.2)']].map(([sid, lbl]) => {
+      const a = avail[sid];
+      const cnt = a ? ' (' + a.count + ')' : '';
+      return '<button type="button" data-fi746-source="' + sid + '" aria-pressed="' + (activeId === sid) + '"' + (a ? '' : ' disabled') + '>' + v746Esc(lbl + cnt) + '</button>';
+    }).join('');
+
+    let targetSelHtml = '';
+    if (active?.canSelectTarget && active.columns.length) {
+      const opts = active.columns.map((c, i) => '<option value="' + i + '"' + (i === active.targetIdx ? ' selected' : '') + '>' + v746Esc(c.name) + '</option>').join('');
+      targetSelHtml = '<label class="fi746-target-wrap">기준 기업<select id="fi746TargetSelect">' + opts + '</select></label>';
+    }
+
+    const headerHtml =
+      '<div class="fi746-head"><div><h3>통합 피어 비교 · 산업 벤치마킹</h3>' +
+      '<small>수익성 · 성장성 · 재무위험 · 상대가치 통합 · 중앙값/사분위수 · Tukey 1.5×IQR 이상치 · 지표→산식→원자료 Drill-down</small></div></div>' +
+      '<div class="fi746-controls"><div class="fi746-tabs" role="group" aria-label="비교 데이터 소스 선택">' + srcBtnsHtml + '</div>' + targetSelHtml + '</div>';
+
+    if (!active) {
+      v746Desk.innerHTML = headerHtml +
+        '<div class="fi746-empty">분석된 비교집단 또는 산업 피어 데이터가 없습니다. 상단의 [샘플 분석] / [비교집단 분석] 또는 하단의 V69.1 업종 터미널 · V71.2 글로벌 피어 벤치마킹을 실행하면 통합 매트릭스와 분포·이상치·원자료 Drill-down이 표시됩니다.</div>';
+      v746BindDeskEvents(null, []);
+      return;
+    }
+
+    const b = active.basis;
+    const exclHtml = b.excluded.length
+      ? '<details class="fi746-excl"><summary>비교 제외 기업 ' + b.excluded.length + '건 사유 보기</summary><ul>' +
+        b.excluded.map((ex) => '<li>' + v746Esc(ex.name + ': ' + (ex.reasons || []).join(', ')) + '</li>').join('') +
+        '</ul></details>'
+      : '';
+    const basisHtml =
+      '<div id="fi746Basis" class="fi746-basis">' +
+      '<span class="fi746-pill">기간: ' + v746Esc(b.period) + '</span>' +
+      '<span class="fi746-pill">구분: ' + v746Esc(b.fs) + '</span>' +
+      '<span class="fi746-pill' + (b.currency.includes('혼재') || b.currency.includes('차단') ? ' fi746-pill-warn' : '') + '">통화: ' + v746Esc(b.currency) + '</span>' +
+      '<span class="fi746-pill' + (b.standard.includes('교차') || active.isSample ? ' fi746-pill-warn' : '') + '">회계기준: ' + v746Esc(b.standard) + '</span>' +
+      '<span class="fi746-pill' + (active.isSample ? ' fi746-pill-warn' : ' fi746-pill-accent') + '">출처: ' + v746Esc(b.provenance) + '</span>' +
+      '<span class="fi746-pill">표본: 포함 ' + b.sampleCount + ' / 전체 ' + b.totalCount + (b.excluded.length ? ' (제외 ' + b.excluded.length + ')' : '') + '</span>' +
+      exclHtml + '</div>';
+
+    const pillarBtnsHtml = V746_PILLARS.map((pl) => {
+      const cnt = pl.id === 'all' ? active.metrics.length : active.metrics.filter((m) => m.pillar === pl.id).length;
+      return '<button type="button" data-fi746-pillar="' + pl.id + '" aria-pressed="' + (v746.pillar === pl.id) + '">' + v746Esc(pl.label + ' (' + cnt + ')') + '</button>';
+    }).join('');
+    const pillarsHtml = '<div class="fi746-controls"><div id="fi746Pillars" class="fi746-pillars" role="group" aria-label="지표 영역 필터">' + pillarBtnsHtml + '</div></div>';
+
+    const visibleMetrics = v746.pillar === 'all'
+      ? active.metrics
+      : active.metrics.filter((m) => m.pillar === v746.pillar);
+
+    if (!visibleMetrics.length) {
+      const note = active.pillarNotes?.[v746.pillar] || '선택한 영역에 표시할 지표가 없습니다 (미구현 산식·데이터 임의 생성 금지).';
+      v746Desk.innerHTML = headerHtml + basisHtml + pillarsHtml + '<div class="fi746-empty">' + v746Esc(note) + '</div>';
+      v746BindDeskEvents(active, []);
+      return;
+    }
+
+    const selected = visibleMetrics.find((m) => m.key === v746.selectedMetric) || visibleMetrics[0];
+    v746.selectedMetric = selected.key;
+
+    const headCols = ['지표 (영역)', ...active.columns.map((c) => c.name), 'P25', '중앙값', 'P75', '유효', '위치']
+      .map((h) => '<th>' + v746Esc(h) + '</th>').join('');
+    const bodyRows = visibleMetrics.map((m) => {
+      const isSel = m.key === selected.key;
+      const outMap = new Map((m.tukey?.outliers || []).map((o) => [o.id, o.direction]));
+      const cells = m.entries.map((entry) => {
+        const dir = outMap.get(entry.id);
+        const tag = dir ? '<span class="fi746-outlier-tag" title="Tukey 1.5×IQR 이상치 (' + dir + ')">' + (dir === 'HIGH' ? '▲' : '▼') + '</span>' : '';
+        return '<td>' + v746Esc(m.blocked ? '차단' : v746Fmt(entry.value, m.unit)) + tag + '</td>';
+      }).join('');
+      const posCls = m.pos.quartile === 'Q1_TOP' ? ' fi746-pos-q1' : (m.pos.quartile === 'Q4_BOTTOM' || m.blocked ? ' fi746-pos-q4' : '');
+      const posText = Number.isFinite(m.pos.percentile) ? m.pos.percentile.toFixed(0) + '% · ' + m.pos.label : m.pos.label;
+      const sub = V746_PILLAR_LABEL[m.pillar] + (m.blocked ? ' · 차단' : (m.lower ? ' · 낮을수록 보수적' : ''));
+      return '<tr' + (isSel ? ' class="fi746-selected"' : '') + '>' +
+        '<td><button type="button" class="fi746-link" data-fi746-metric="' + v746Esc(m.key) + '" aria-pressed="' + isSel + '" aria-controls="fi746Detail"><span>' + v746Esc(m.label) + '</span><small>' + v746Esc(sub) + '</small></button></td>' +
+        cells +
+        '<td>' + v746Esc(m.blocked ? '—' : v746Fmt(m.dist.p25, m.unit)) + '</td>' +
+        '<td>' + v746Esc(m.blocked ? '—' : v746Fmt(m.dist.median, m.unit)) + '</td>' +
+        '<td>' + v746Esc(m.blocked ? '—' : v746Fmt(m.dist.p75, m.unit)) + '</td>' +
+        '<td>' + m.validCount + '/' + m.totalCount + '</td>' +
+        '<td><span class="fi746-pos-badge' + posCls + '">' + v746Esc(posText) + '</span></td>' +
+      '</tr>';
+    }).join('');
+
+    v746Desk.innerHTML = headerHtml + basisHtml + pillarsHtml +
+      '<div id="fi746Grid" class="fi746-grid">' +
+        '<div id="fi746MatrixWrap" class="fi746-matrix-wrap"><table><thead><tr>' + headCols + '</tr></thead><tbody>' + bodyRows + '</tbody></table></div>' +
+        '<section id="fi746Detail" class="fi744-panel" aria-live="polite"></section>' +
+      '</div>' +
+      '<p class="fi746-disclaimer">표본 내 상대적 위치 참고용이며 공식 산업 전수 조사·투자 권유·신용등급이 아닙니다. 결측치 및 비양수 분모는 0으로 보간하지 않고 — 로 표시합니다.</p>';
+
+    v746BindDeskEvents(active, visibleMetrics);
+    v746RenderDetail(active, selected);
+  }
+
+  let v746BoundActive = null;
+  let v746BoundMetrics = [];
+
+  function v746BindDeskEvents(active, visibleMetrics) {
+    v746BoundActive = active;
+    v746BoundMetrics = visibleMetrics;
+    const sel = byId('fi746TargetSelect');
+    if (sel) {
+      sel.onchange = () => {
+        v746.targetIdx = Number(sel.value) || 0;
+        renderV746Desk();
+      };
+    }
+  }
+
+  function v746HandleDeskClick(e) {
+    const srcBtn = e.target.closest('button[data-fi746-source]');
+    if (srcBtn && !srcBtn.disabled) {
+      v746.source = srcBtn.dataset.fi746Source;
+      v746.selectedMetric = null;
+      renderV746Desk();
+      return;
+    }
+    const pillarBtn = e.target.closest('button[data-fi746-pillar]');
+    if (pillarBtn) {
+      v746.pillar = pillarBtn.dataset.fi746Pillar;
+      renderV746Desk();
+      return;
+    }
+    const mBtn = e.target.closest('button[data-fi746-metric]');
+    if (mBtn && v746BoundActive) {
+      const key = mBtn.dataset.fi746Metric;
+      const metric = v746BoundMetrics.find((m) => m.key === key);
+      if (!metric) return;
+      v746.selectedMetric = key;
+      const wrap = byId('fi746MatrixWrap');
+      wrap?.querySelectorAll('tr.fi746-selected').forEach((r) => r.classList.remove('fi746-selected'));
+      wrap?.querySelectorAll('button.fi746-link[aria-pressed="true"]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      mBtn.closest('tr')?.classList.add('fi746-selected');
+      mBtn.setAttribute('aria-pressed', 'true');
+      v746RenderDetail(v746BoundActive, metric);
+      if (matchMedia('(max-width:1023px)').matches) {
+        const det = byId('fi746Detail');
+        if (det) {
+          det.tabIndex = -1;
+          det.focus({ preventScroll: true });
+          det.scrollIntoView({ block: 'start' });
+        }
+      }
+    }
+  }
+
+  let v746Pending = false;
+  function scheduleV746Render() {
+    if (v746Pending) return;
+    v746Pending = true;
+    queueMicrotask(() => {
+      v746Pending = false;
+      if (activePage() === 'peers') syncV746PeersDesk();
+    });
+  }
+
+  function syncV746PeersDesk() {
+    const peerPanel = byId('peerPanel');
+    if (!peerPanel) return;
+    if (!v746Desk) {
+      v746Desk = document.createElement('section');
+      v746Desk.id = 'fi746Desk';
+      v746Desk.setAttribute('aria-label', 'V74.6 통합 피어 비교 및 산업 벤치마킹');
+      v746Desk.addEventListener('click', v746HandleDeskClick);
+      const anchor = byId('peerOut');
+      if (anchor) anchor.after(v746Desk);
+      else peerPanel.append(v746Desk);
+    }
+    const gState = window.fi712GlobalIndustry?.getLastPeerState?.();
+    if (gState?.result?.ok && v746.global !== gState.result) {
+      v746.global = gState.result;
+      v746.dirty = true;
+    }
+    if (v746.dirty) renderV746Desk();
+  }
+
+  function v746OnCompanyChanged() {
+    v746.targetIdx = 0;
+    v746.dirty = true;
+    if (activePage() === 'peers' && v746Desk) scheduleV746Render();
+  }
+
+  window.addEventListener('fi746-peer-render', (e) => {
+    v746.peer = e.detail || null;
+    if (v746.peer) v746.source = 'peer';
+    else if (v746.source === 'peer') v746.source = 'auto';
+    v746.dirty = true;
+    if (activePage() === 'peers') scheduleV746Render();
+  });
+
+  window.addEventListener('fi746-industry-render', (e) => {
+    v746.industry = e.detail || null;
+    if (v746.industry?.peers?.length) v746.source = 'industry';
+    v746.dirty = true;
+    if (activePage() === 'peers') scheduleV746Render();
+  });
+
+  window.addEventListener('fi-v712-peers-updated', () => {
+    const st = window.fi712GlobalIndustry?.getLastPeerState?.() || null;
+    v746.global = st?.result?.ok ? st.result : null;
+    if (v746.global) v746.source = 'global';
+    else if (v746.source === 'global') v746.source = 'auto';
+    v746.dirty = true;
+    if (activePage() === 'peers') scheduleV746Render();
+  });
+
+  // --------------------------------------------------------------------------
+  // 12. Boot & Public Read-Only Shell API
   // --------------------------------------------------------------------------
   function boot() {
     enhanceNavIcons();
@@ -1605,7 +2614,7 @@
   }
 
   window.fi74Shell = {
-    version: '74.5.0',
+    version: '74.6.0',
     design: 'Ink Ledger',
     stats,
     theme: {

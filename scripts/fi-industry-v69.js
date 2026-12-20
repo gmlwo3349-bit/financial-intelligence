@@ -670,6 +670,9 @@
     }
     const rpt = rptRes.report;
     uiState.lastReport = rpt;
+    window.dispatchEvent(new CustomEvent('fi746-industry-render', {
+      detail: { report: rpt, sector: uiState.sector, target: uiState.target, peers: uiState.peers },
+    }));
     const kpiRows = Object.entries(rpt.kpiStats).map(([k, s]) => {
       const rk = rpt.rankings[k];
       return `<tr><td>${esc(k)}</td><td>${F(s.p25) ? s.p25.toFixed(1) : '—'}</td><td>${F(s.median) ? s.median.toFixed(1) : '—'}</td><td>${F(s.p75) ? s.p75.toFixed(1) : '—'}</td><td>${F(rk?.targetValue) ? rk.targetValue.toFixed(1) : '—'}</td><td>${F(rk?.percentile) ? rk.percentile.toFixed(0) + '%' : '—'}</td><td>${s.missingCount}</td></tr>`;
