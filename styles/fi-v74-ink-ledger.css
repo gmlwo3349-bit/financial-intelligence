@@ -2428,13 +2428,13 @@ html[data-fi-theme="dark"] {
 /* Skip layout and paint below the viewport. Retain measured sizes on
    return visits and leave print layout unconstrained. */
 @media screen {
-  :is(#peerTable, #peerSources, #ovCharts, #ovStructure, #ovRatios,
+  :is(#ovCharts, #ovStructure, #ovRatios,
       #fi63Panel, #scPanel, #fi711GlobalValPanel) {
     content-visibility:auto;
     contain-intrinsic-block-size:auto 440px;
   }
-  #peerTable { contain-intrinsic-block-size:auto 580px; }
-  #peerSources { contain-intrinsic-block-size:auto 124px; }
+  .fi746-no-idle #peerTable { content-visibility:auto; contain-intrinsic-block-size:auto 580px; }
+  .fi746-no-idle #peerSources { content-visibility:auto; contain-intrinsic-block-size:auto 124px; }
   #ovRatios, #fi63Panel { contain-intrinsic-block-size:auto 545px; }
 }
 /* The integrated matrix follows the V8 results. Preserve its measured

@@ -2602,6 +2602,8 @@
     const peerPanel = byId('peerPanel');
     if (!peerPanel) return;
     if (!v746Desk) {
+      // Keep the V8 tables in one layout pass where idle rendering is available.
+      if (!window.requestIdleCallback) peerPanel.classList.add('fi746-no-idle');
       v746Desk = document.createElement('section');
       v746Desk.id = 'fi746Desk';
       v746Desk.setAttribute('aria-label', 'V74.6 통합 피어 비교 및 산업 벤치마킹');
