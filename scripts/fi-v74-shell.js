@@ -2665,6 +2665,8 @@
     mountOverviewWorkspace();
     if (matchMedia('(max-width: 760px)').matches && companyPanel && !companyPanel.hidden) companyToggle?.click();
     syncCloudAlertIndicators();
+    // An early click can precede the workspace listener and the deferred industry module.
+    if (activePage() === 'peers') window.fi69Industry?.ensurePanel?.();
     syncPageVisibility();
   }
 
