@@ -660,7 +660,9 @@
     lastReport: null,
   };
 
-  function renderTerminalBody() {
+  let cancelTerminalPreview = null;
+  function renderTerminalBody(initial = false) {
+    cancelTerminalPreview?.();
     const body = document.getElementById('fi69TerminalBody');
     if (!body) return;
     const rptRes = generateIndustryReport(uiState.sector, uiState.target, uiState.peers, { riskItems: uiState.risks });
@@ -670,6 +672,37 @@
     }
     const rpt = rptRes.report;
     uiState.lastReport = rpt;
+    window.dispatchEvent(new CustomEvent('fi746-industry-render', {
+      detail: { report: rpt, sector: uiState.sector, target: uiState.target, peers: uiState.peers },
+    }));
+    // Keep the report and export ready immediately. Only defer the initial
+    // empty cohort's tables and charts, below both peer workspaces.
+    if (initial && !uiState.peers.length && window.IntersectionObserver) {
+      const section = document.getElementById('fi69IndustryPanel');
+      function cancel() {
+        observer.disconnect();
+        cancelTerminalPreview = null;
+        window.removeEventListener('beforeprint', reveal);
+        section.removeEventListener('focusin', reveal);
+      }
+      function reveal() {
+        if (cancelTerminalPreview !== cancel) return;
+        cancel();
+        renderTerminalReport(body, rpt);
+      }
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) reveal();
+      }, { rootMargin: '400px' });
+      cancelTerminalPreview = cancel;
+      section.addEventListener('focusin', reveal);
+      window.addEventListener('beforeprint', reveal);
+      observer.observe(body);
+      return;
+    }
+    renderTerminalReport(body, rpt);
+  }
+
+  function renderTerminalReport(body, rpt) {
     const kpiRows = Object.entries(rpt.kpiStats).map(([k, s]) => {
       const rk = rpt.rankings[k];
       return `<tr><td>${esc(k)}</td><td>${F(s.p25) ? s.p25.toFixed(1) : '—'}</td><td>${F(s.median) ? s.median.toFixed(1) : '—'}</td><td>${F(s.p75) ? s.p75.toFixed(1) : '—'}</td><td>${F(rk?.targetValue) ? rk.targetValue.toFixed(1) : '—'}</td><td>${F(rk?.percentile) ? rk.percentile.toFixed(0) + '%' : '—'}</td><td>${s.missingCount}</td></tr>`;
@@ -778,7 +811,7 @@
       if (out) { out.className = 'notice'; out.textContent = `산업 보고서 HTML 생성 완료 (${html.length} bytes · A4 인쇄 지원)`; }
     });
 
-    renderTerminalBody();
+    renderTerminalBody(true);
     return section;
   }
 

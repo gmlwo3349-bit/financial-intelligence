@@ -443,6 +443,9 @@
   cellsCleanPages.add(activeTarget());
  }
 
+ function finishPageEnter(event){
+  event.currentTarget.classList.remove('fi59-page-enter');
+ }
  function syncNavUi(){
   stats.navSyncs++;
   const cur=activeTarget();
@@ -497,7 +500,8 @@
    const els=document.querySelectorAll(`main [data-page="${cur}"]:not([hidden])`);
    els.forEach(el=>{
     el.classList.add('fi59-page-enter');
-    el.addEventListener('animationend',()=>el.classList.remove('fi59-page-enter'),{once:true});
+    // Reuse the listener if navigation interrupted the previous animation.
+    el.addEventListener('animationend',finishPageEnter,{once:true});
    });
    stats.forcedReflowAvoided++;
   }

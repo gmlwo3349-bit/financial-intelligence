@@ -10,6 +10,8 @@ test.describe('V60.1 V58 Palette Restoration, Optimized Company Search & Transit
   test('1. Restores V58 charcoal/neutral palette while preserving V59 7-group layout and Apple-inspired transitions', async ({ page }) => {
     await openApp(page);
 
+    // Network inactivity can precede the deferred workspace initialization.
+    await page.waitForFunction(() => typeof window.fi61Perf?.flushAll === 'function');
     const style = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
       const sidebar = getComputedStyle(document.querySelector('.sidebar'));

@@ -171,7 +171,8 @@ test.describe('V69.0 Industry Intelligence & V68.1 Reporting Assurance Fixes', (
 
   test('3. Lazy UI mounts #fi69IndustryPanel on peers page & maintains zero horizontal overflow', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => Boolean(window.fi69Industry));
+    // Before deferred scripts run the matching script ID also resolves on window.
+    await page.waitForFunction(() => typeof window.fi69Industry?.onPageFlush === 'function');
 
     expect(await page.locator('#fi69IndustryPanel').count()).toBe(0);
     await page.evaluate(() => document.querySelector('.nav-item[data-target="peers"]')?.click());
@@ -181,5 +182,17 @@ test.describe('V69.0 Industry Intelligence & V68.1 Reporting Assurance Fixes', (
     await expect(page.locator('#fi69Out')).toContainText('반도체');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+
+    // Navigate after parsing, before deferred listeners attach. No second click.
+    await page.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState === 'interactive') {
+          document.querySelector('.sidebar .nav-item[data-target="peers"]').click();
+        }
+      });
+    });
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('.sidebar .nav-item[data-target="peers"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#fi69IndustryPanel')).toBeVisible();
   });
 });
