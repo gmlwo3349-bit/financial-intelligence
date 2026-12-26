@@ -1514,7 +1514,7 @@
     const cur = activePage();
     setAttr(document.body, 'data-fi74-page', cur);
     if (ovWorkspace) {
-      ovWorkspace.hidden = cur !== 'overview';
+      setHidden(ovWorkspace, cur !== 'overview');
     }
     if (cur === 'overview') {
       if (overviewDirty || !cachedView) renderOverviewPartial(true);
@@ -2580,7 +2580,8 @@
       else if (v746Idle === null) {
         v746Idle = window.requestIdleCallback
           ? window.requestIdleCallback(render, { timeout: 500 })
-          : setTimeout(render, 0);
+          // Allow immediate navigation to cancel offscreen work on WebKit.
+          : setTimeout(render, 500);
       }
     }, { rootMargin: '300px' });
     v746Observer = observer;
@@ -2601,7 +2602,6 @@
     const peerPanel = byId('peerPanel');
     if (!peerPanel) return;
     if (!v746Desk) {
-      if (!window.requestIdleCallback) peerPanel.classList.add('fi746-no-idle');
       v746Desk = document.createElement('section');
       v746Desk.id = 'fi746Desk';
       v746Desk.setAttribute('aria-label', 'V74.6 통합 피어 비교 및 산업 벤치마킹');
